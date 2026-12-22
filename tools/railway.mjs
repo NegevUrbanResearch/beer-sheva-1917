@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { readFile, writeFile } from 'node:fs/promises'
 import * as T from 'three'
 import { railPaths, railway } from '../src/railway.ts'
-import { crossingTime, train } from '../src/train.ts'
+import { train } from '../src/train.ts'
 import { terrainHeight } from '../src/world.ts'
 
 const world = JSON.parse(await readFile('public/world.json', 'utf8'))
@@ -12,7 +12,7 @@ const data = await readFile('public/ground.bin')
 const height = terrainHeight(world.axis, new Int16Array(data.buffer, data.byteOffset, data.length / 2))
 const scene = new T.Scene()
 const earth = new T.MeshBasicMaterial()
-const { floor, main, station } = railway(scene, world, height, earth)
+const { floor, main, route } = railway(scene, world, height, earth)
 
 const tiles = new Map()
 const cell = x => Math.floor(x / 3)
@@ -95,6 +95,53 @@ for (const [name, points] of Object.entries(world.tracks)) {
   console.log(name, sections, 'track sections checked')
 }
 
+const yardBuildings = ['station-0', 'shed-4', 'shed-5', 'shed-6'].map(id =>
+  world.buildings.find(b => b.id === id))
+function clearance({ x, z }, { at, bearing, width, depth }) {
+  const c = Math.cos(bearing), s = Math.sin(bearing)
+  const dx = x - at[0], dz = z - at[1]
+  const along = Math.max(0, Math.abs(dx * c + dz * s) - width / 2)
+  const cross = Math.max(0, Math.abs(dz * c - dx * s) - depth / 2)
+  return Math.hypot(along, cross)
+}
+const platform = world.tracks.platform
+for (const joint of [platform[0], platform.at(-1)]) {
+  const index = world.tracks.main.findIndex(([x, z]) => x === joint[0] && z === joint[1])
+  assert.ok(index > 0 && index < world.tracks.main.length - 1, 'Platform joins main')
+  const branch = joint === platform[0] ? platform[1] : platform.at(-2)
+  const approach = world.tracks.main[index + (joint === platform[0] ? -1 : 1)]
+  const before = new T.Vector2(...joint).sub(new T.Vector2(...approach))
+  const after = new T.Vector2(...branch).sub(new T.Vector2(...joint))
+  assert.ok(T.MathUtils.radToDeg(before.angleTo(after)) < 5, 'Smooth platform turnout')
+}
+const gaps = yardBuildings.map(() => Infinity)
+let previousBed
+for (let s = -128; s <= 165; s += 0.25) {
+  const p = route.at(route.station + s)
+  if (previousBed) assert.ok(Math.abs(p.y - previousBed.y) < 0.02501 * 0.25, 'Passenger route grade at ' + s)
+  previousBed = p
+  for (const [i, b] of yardBuildings.entries()) gaps[i] = Math.min(gaps[i], clearance(p, b))
+  for (const side of [-0.56, 0.56]) {
+    const rail = route.at(route.station + s, side)
+    assert.ok(Math.abs(top(rail.x, rail.z) - rail.y - 0.221) < 0.015, 'Passenger route on rails at ' + s)
+  }
+}
+for (const [i, b] of yardBuildings.entries()) {
+  assert.ok(gaps[i] > 3, b.id + ' platform track clearance')
+  console.log(b.id, 'centerline to footprint (m)', gaps[i].toFixed(2))
+}
+for (const offset of [-12, 0, 12]) {
+  const center = route.at(route.station + offset)
+  const wall = clearance(center, { ...yardBuildings[0], depth: 10 })
+  assert.ok(wall >= 3.3 && wall <= 4, 'Centerline to modeled 10 m wide station')
+  for (let d = 2; d < 10; d += 0.25) {
+    const { x, z } = route.at(route.station + offset, -d)
+    const bed = top(x, z, true)
+    assert.ok(bed > height(x, z), 'Missing packed gravel between tracks')
+    assert.ok(Math.abs(floor(x, z, height(x, z)) - bed) < 0.03, 'Gravel walking height at ' + d)
+  }
+}
+
 const slopes = scene.children.filter(mesh => mesh.material === earth)
 const probe = new T.Raycaster(new T.Vector3(), new T.Vector3(0, -1, 0))
 for (const { at, id, offset, length } of world.crossings) {
@@ -117,7 +164,7 @@ for (const { at, id, offset, length } of world.crossings) {
 }
 
 const rollingStock = new T.Group()
-const { update, locomotive } = train(rollingStock, main, station)
+const { update, locomotive, crossingTime, stageStation } = train(rollingStock, route)
 const wheels = rollingStock.getObjectByName('wheelsets')
 const boxcars = rollingStock.getObjectByName('boxcars')
 function instance(mesh, index) {
@@ -130,7 +177,9 @@ update(7)
 const stopped = locomotive.position.clone()
 const parked = instance(wheels, 0)
 assert.ok(approach.distanceTo(stopped) > 15, 'Train approaches the station')
-assert.ok(stopped.distanceTo(main.at(station)) < 15, 'Stop beside passenger platform')
+assert.ok(clearance(stopped, yardBuildings[0]) < 4, 'Stop beside passenger platform')
+assert.ok(clearance(new T.Vector3().setFromMatrixPosition(instance(boxcars, 1)), yardBuildings[0]) < 4,
+  'Boxcars stop at the passenger platform')
 update(16)
 assert.ok(stopped.equals(locomotive.position) && parked.equals(instance(wheels, 0)), 'Station dwell')
 update(18)
@@ -138,8 +187,27 @@ assert.ok(stopped.distanceTo(locomotive.position) > 0.4, 'Departure from rest')
 assert.ok(new T.Vector3().setFromMatrixColumn(parked, 0)
   .angleTo(new T.Vector3().setFromMatrixColumn(instance(wheels, 0), 0)) > 1, 'Driving wheels turn')
 assert.ok(boxcars.count >= 3 && boxcars.count <= 4)
+stageStation()
+const scan = JSON.parse(await readFile('data/cameras.json', 'utf8')).find(view => view.id === 'station')
+const camera = new T.PerspectiveCamera(scan.fov, scan.width / scan.height)
+camera.position.fromArray(scan.position)
+camera.rotation.set(scan.pitch, scan.yaw, scan.roll, 'YXZ')
+camera.updateMatrixWorld()
+const vertices = locomotive.geometry.getAttribute('position')
+const cab = new T.Box2()
+for (let i = 0; i < vertices.count; i++) {
+  const vertex = new T.Vector3().fromBufferAttribute(vertices, i)
+  if (vertex.x < 3 || vertex.y < 3.2) continue
+  const { x, y } = locomotive.localToWorld(vertex).project(camera)
+  cab.expandByPoint(new T.Vector2((x + 1) * scan.width / 2, (1 - y) * scan.height / 2))
+}
+console.log('Station cab roof (scan px)', cab.min.x.toFixed(1), cab.max.x.toFixed(1), cab.min.y.toFixed(1))
+assert.ok(Math.abs(cab.min.x - 232) < 20 && Math.abs(cab.min.y - 274) < 10,
+  'Cab roof at LOC 13709-00142')
+update(10)
+assert.ok(stopped.equals(locomotive.position), 'Timetable resumes after photo staging')
 for (const { id, offset, at } of world.crossings) {
-  const t = crossingTime(station, offset)
+  const t = crossingTime(offset)
   update(t)
   assert.ok(Math.hypot(locomotive.position.x - at[0], locomotive.position.z - at[1]) < 0.1, id + ' center')
   for (let i = 0; i < boxcars.count; ++i) {

@@ -5,14 +5,14 @@ import { goodsShed, type Building, type Height, type Point, type World } from '.
 type Crossing = World['crossings'][number]
 type Position = (distance: number, side?: number, up?: number) => T.Vector3
 const sides = [-1, 1]
-const earth = 0xb1946f
+const stationPhoto = { along: 53.3, bed: 14.62 }
 const limestone = 0xd5bb90
 const shoulder = 1.42
 const deckHalf = 2.08
 const lerp = T.MathUtils.lerp
 type Bed = { y: number; nx: number; nz: number; junction: boolean }
 
-export function railPaths({ main, turn, loop, goods, east }: World['tracks']) {
+export function railPaths({ main, platform, turn, loop, goods, east }: World['tracks']) {
   const tangents = new Map<string, T.Vector2>()
   function registerTangents(points: Point[]) {
     const vertices = points.map(p => new T.Vector2(...p))
@@ -43,7 +43,7 @@ export function railPaths({ main, turn, loop, goods, east }: World['tracks']) {
     return path
   }
   registerTangents(main)
-  return { main, turn: curve(turn), loop: curve(loop), goods: curve(goods), east: curve(east) }
+  return { main, platform: curve(platform), turn: curve(turn), loop: curve(loop), goods: curve(goods), east: curve(east) }
 }
 
 function alignment(points: Point[], bridges: Crossing[], height: Height, vertices: Map<string, Bed>) {
@@ -453,40 +453,76 @@ function embankments(lines: Line[], height: Height) {
   return mesh
 }
 
-function trackside(parts: Parts, line: Line, building: Building, height: Height) {
-  const [x, z] = building.at
-  const passenger = building.kind === 'station'
-  const half = passenger ? 38 : 21
-  const near = passenger ? shoulder : 1.55
-  const projections = line.sections.map(({ x0, z0, dx, dz, start, length }) => {
+function project(line: Line, x: number, z: number) {
+  let center = 0, distance = Infinity, sign = 0
+  for (const { x0, z0, dx, dz, start, length } of line.sections) {
     const along = T.MathUtils.clamp((x - x0) * dx + (z - z0) * dz, 0, length)
-    const distance = Math.hypot(x - x0 - along * dx, z - z0 - along * dz)
-    return { center: start + along, distance, sign: Math.sign((z - z0) * dx - (x - x0) * dz) }
-  })
-  const { center, distance, sign } = projections.sort((a, b) => a.distance - b.distance)[0]
-  const back = distance - building.depth / 2 + (passenger ? 0.9 : 1.8)
-  const threshold = height(x, z) + (passenger ? 0.08 : 0.51)
+    const gap = Math.hypot(x - x0 - along * dx, z - z0 - along * dz)
+    if (gap >= distance) continue
+    center = start + along
+    distance = gap
+    sign = Math.sign((z - z0) * dx - (x - x0) * dz)
+  }
+  return { center, distance, sign }
+}
+
+function passengerRoute(main: Line, platform: Line, center: number) {
+  const first = platform.at(0), last = platform.at(platform.length)
+  const entry = project(main, first.x, first.z).center
+  const exit = project(main, last.x, last.z).center
+  const extra = platform.length - (exit - entry)
+  const at: Position = (s, side, up) => {
+    if (s < entry) return main.at(s, side, up)
+    if (s > entry + platform.length) return main.at(s - extra, side, up)
+    return platform.at(s - entry, side, up)
+  }
+  const station = entry + center
+  return { at, station, photo: station + stationPhoto.along, length: main.length + extra, extra }
+}
+
+export type PassengerRoute = ReturnType<typeof passengerRoute>
+
+function trackside(parts: Parts, line: Line, building: Building, height: Height, main?: Line) {
+  const [x, z] = building.at
+  const { center, distance, sign } = project(line, x, z)
+  const half = main ? 78 : 21
+  const near = main ? shoulder - 0.1 : 1.55
+  const back = distance - building.depth / 2 + (main ? 0.9 : 1.8)
+  const threshold = height(x, z) + (main ? 0.08 : 0.51)
+  function yard(s: number, outer: Line) {
+    const p = line.at(s)
+    const gap = project(outer, p.x, p.z)
+    return { far: gap.distance - near, y: outer.at(gap.center).y }
+  }
   function level(s: number, side: number) {
-    const edge = line.at(s).y + (passenger ? 0.09 : 0.74)
-    const t = (side - near) / (back - near)
-    const rise = Math.min(1, (half - Math.abs(s - center)) / 6)
     const p = line.at(s, side * sign)
     const ground = height(p.x, p.z)
-    const y = lerp(edge, threshold, t)
-    return p.setY(lerp(ground, passenger ? Math.max(ground + 0.025, y) : y, rise))
+    const rise = Math.min(1, (half - Math.abs(s - center)) / 6)
+    let y
+    if (main && side < 0) {
+      const edge = yard(s, main)
+      if (-side > edge.far) return p.setY(ground)
+      const t = (-side - near) / (edge.far - near)
+      y = lerp(p.y, edge.y, t) - 0.08 * Math.sin(t * Math.PI)
+    } else {
+      y = lerp(p.y + (main ? 0 : 0.74), threshold, (side - near) / (back - near))
+    }
+    return p.setY(lerp(ground, main ? Math.max(ground + 0.025, y) : y, rise))
   }
   for (let i = -half; i < half; i++) {
     const a = level(center + i, near), b = level(center + i + 1, near)
-    if (passenger) {
-      let left = a, right = b
+    if (main) {
+      const s = center + i
+      const left = yard(s, main), right = yard(s + 1, main)
+      let from = level(s, -near), to = level(s + 1, -near)
       for (let j = 1; j <= 12; j++) {
-        const cross = lerp(near, back, j / 12)
-        const nextLeft = level(center + i, cross), nextRight = level(center + i + 1, cross)
-        parts.face(left, right, nextRight, nextLeft, 0xbca685)
-        left = nextLeft
-        right = nextRight
+        const nextFrom = level(s, -lerp(near, left.far, j / 12))
+        const nextTo = level(s + 1, -lerp(near, right.far, j / 12))
+        parts.face(from, to, nextTo, nextFrom, 0xbca685)
+        from = nextFrom
+        to = nextTo
       }
-      parts.face(a, b, line.at(center + i + 1, sign * (near - 0.35)), line.at(center + i, sign * (near - 0.35)), earth)
+      parts.face(a, b, level(s + 1, back), level(s, back), 0xbca685)
       continue
     }
     const c = level(center + i + 1, back), d = level(center + i, back)
@@ -503,7 +539,9 @@ function trackside(parts: Parts, line: Line, building: Building, height: Height)
   }
   function surface(s: number, cross: number, ground: number) {
     const side = cross * sign
-    if (Math.abs(s - center) > half || side < near - 0.16 || side > back) return ground
+    if (Math.abs(s - center) > half || side > back) return ground
+    if (main && side <= -near) return level(s, side).y
+    if (side < near - 0.16) return ground
     return level(s, Math.max(near, side)).y
   }
   return { center, surface }
@@ -512,13 +550,23 @@ function trackside(parts: Parts, line: Line, building: Building, height: Height)
 export function railway(scene: T.Scene, world: World, height: Height, groundMaterial: T.Material) {
   const parts = new Parts()
   const vertices = new Map<string, Bed>()
-  const { main, turn, loop, goods, east } = world.tracks
+  const { main, platform, turn, loop, goods, east } = world.tracks
   const lines = {
     main: alignment(main, world.crossings, height, vertices),
+    platform: alignment(platform, [], height, vertices),
     turn: alignment(turn, [], height, vertices),
     loop: alignment(loop, [], height, vertices),
     goods: alignment(goods, [], height, vertices),
     east: alignment(east, [], height, vertices),
+  }
+  const stationBuilding = world.buildings.find(b => b.kind === 'station')!
+  const platformCenter = project(lines.platform, ...stationBuilding.at).center
+  const start = lines.platform.at(platformCenter).y
+  for (const [i, sample] of lines.platform.samples.entries()) {
+    const along = lines.platform.cuts[i] - platformCenter
+    if (along < 12 || along > 78) continue
+    const t = T.MathUtils.smoothstep(along, 12, stationPhoto.along - 6)
+    sample.bed.y = Math.max(sample.bed.y, lerp(start, stationPhoto.bed, t))
   }
   const routes = Object.values(lines)
   grade(routes)
@@ -526,7 +574,7 @@ export function railway(scene: T.Scene, world: World, height: Height, groundMate
   fills.castShadow = fills.receiveShadow = true
   scene.add(fills)
   const ramp = levelCrossings(scene, groundMaterial, parts, lines.main, world.roads, height)
-  const station = trackside(parts, lines.main, world.buildings.find(b => b.kind === 'station')!, height)
+  const station = trackside(parts, lines.platform, stationBuilding, height, lines.main)
   const loading = trackside(parts, lines.goods, world.buildings.find(b => b.id === goodsShed)!, height)
   for (const line of routes) {
     const { at, cuts, length, bridges } = line
@@ -572,13 +620,12 @@ export function railway(scene: T.Scene, world: World, height: Height, groundMate
         const distance = Math.hypot(Math.max(0, side - shoulder), s - edge)
         const t = distance / runout(at(edge), height)
         if (t <= 1) y = Math.max(y, lerp(p.y + 0.1, ground, t))
-        if (line === lines.main) {
-          y = Math.max(y, lerp(ground, p.y + 0.2, ramp(s, cross)), station.surface(s, cross, ground))
-        }
+        if (line === lines.main) y = Math.max(y, lerp(ground, p.y + 0.2, ramp(s, cross)))
+        if (line === lines.platform) y = Math.max(y, station.surface(s, cross, ground))
         if (line === lines.goods) y = Math.max(y, loading.surface(s, cross, ground))
       }
     }
     return y
   }
-  return { floor, main: lines.main, station: station.center }
+  return { floor, main: lines.main, route: passengerRoute(lines.main, lines.platform, station.center) }
 }

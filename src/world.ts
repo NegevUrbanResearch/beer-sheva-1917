@@ -47,7 +47,7 @@ const schema = z.object({
   buildings: z.array(building),
   inferredTrees: z.array(z.tuple([z.enum(['palm', 'cypress', 'tamarisk']), z.number(), z.number(), positive])),
   roads: z.array(z.object({ id: z.string(), width: positive, points: line })),
-  tracks: z.object({ main: line, turn: line, loop: line, goods: line, east: line }),
+  tracks: z.object({ main: line, platform: line, turn: line, loop: line, goods: line, east: line }),
   wells: z.array(point),
   cultivation: z.array(line),
   channels: z.array(z.array(z.tuple([z.number(), z.number(), positive]))),

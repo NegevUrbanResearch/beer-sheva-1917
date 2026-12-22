@@ -56,10 +56,10 @@ export function destinations(world: World) {
       id: 'station',
       pin: { name: 'Station', at: station, dx: 0, dy: -54 },
       name: 'Railway station',
-      description: 'Watch the steam train stop beside the gravel platform. The timetable is imagined.',
+      description: 'Watch the steam train stop on the inner track. The passing loop and timetable are inferred.',
       train: 'station' as const,
-      at: offset(station, 24, -8),
-      target: offset(station, 6, -19),
+      at: offset(station, 29, -6),
+      target: offset(station, 5, -7),
       tilt: 0.05,
     },
     {

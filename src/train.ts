@@ -1,6 +1,6 @@
 import * as T from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
-import type { Line } from './railway.ts'
+import type { PassengerRoute } from './railway.ts'
 import { noise } from './relief.ts'
 
 const speed = 11
@@ -12,10 +12,6 @@ const pitch = 7.5
 const carCount = 3
 const drivers = 0.49
 const sides = [-1, 1]
-
-export function crossingTime(station: number, offset: number) {
-  return arrival + dwell + ramp / 2 + (offset - station - stopOffset) / speed
-}
 
 function timetable(length: number, station: number) {
   const start = carCount * pitch + 4
@@ -232,7 +228,7 @@ function softSpot() {
   return texture
 }
 
-function exhaust(parent: T.Group, spot: T.Texture, main: Line, distance: (seconds: number) => number) {
+function exhaust(parent: T.Group, spot: T.Texture, route: PassengerRoute) {
   const count = 9
   const lobes = [[0, 0, 0, 1], [-0.29, 0.13, 0.08, 0.7], [0.24, 0.08, -0.17, 0.8], [0.05, 0.26, 0.2, 0.64]]
   const n = count * lobes.length + 1
@@ -250,9 +246,9 @@ function exhaust(parent: T.Group, spot: T.Texture, main: Line, distance: (second
   }
   parent.add(new T.Points(geometry, material))
   const charcoal = new T.Color(0x383430), vapor = new T.Color(0xefe9dc), tint = new T.Color()
-  return (seconds: number) => {
+  return (seconds: number, distance: (time: number) => number) => {
     const stack = distance(seconds) - 2.65
-    const tip = main.at(stack, 0, 3.61)
+    const tip = route.at(stack, 0, 3.61)
     positions.setXYZ(0, tip.x, tip.y, tip.z)
     colors.setXYZW(0, charcoal.r, charcoal.g, charcoal.b, 0.26 + 0.13 * Math.sin(seconds * 21))
     widths.setX(0, 0.97)
@@ -266,7 +262,7 @@ function exhaust(parent: T.Group, spot: T.Texture, main: Line, distance: (second
       const moving = T.MathUtils.smoothstep(run, 0, 2)
       const pulling = T.MathUtils.smoothstep(acceleration, 0, 0.26)
       const along = T.MathUtils.lerp(s - 2.65, stack, 0.46 * (1 - age) ** 2)
-      const plume = main.at(along, 0, 3.54 + age * (4.1 + 1.9 * moving + 0.78 * Math.sin(5 * i)))
+      const plume = route.at(along, 0, 3.54 + age * (4.1 + 1.9 * moving + 0.78 * Math.sin(5 * i)))
       plume.x += age * (1.6 + 0.5 * Math.sin(i * 4))
       plume.z -= age * (1.7 + 0.7 * Math.cos(i * 2))
       const size = (0.88 + 3.9 * age) * (0.95 + 0.14 * Math.sin(i * 7) + 0.32 * moving)
@@ -284,8 +280,11 @@ function exhaust(parent: T.Group, spot: T.Texture, main: Line, distance: (second
   }
 }
 
-export function train(parent: T.Group, main: Line, station: number) {
-  const distance = timetable(main.length, station)
+export function train(parent: T.Group, route: PassengerRoute) {
+  const distance = timetable(route.length, route.station)
+  function crossingTime(offset: number) {
+    return arrival + dwell + ramp / 2 + (offset + route.extra - route.station - stopOffset) / speed
+  }
   const material = new T.MeshLambertMaterial({ vertexColors: true })
   material.onBeforeCompile = shader => {
     shader.vertexShader = 'varying vec2 board;\n' + shader.vertexShader.replace('#include <begin_vertex>', `
@@ -324,21 +323,21 @@ export function train(parent: T.Group, main: Line, station: number) {
     new T.MeshBasicMaterial({ map: spot, color: 0x1b1108, transparent: true, opacity: 0.63, depthWrite: false }),
     carCount + 1,
   )
-  const puff = exhaust(parent, spot, main, distance)
+  const puff = exhaust(parent, spot, route)
   parent.add(locomotive, wagons, wheels, contacts)
   const car = new T.Object3D()
   const wheel = new T.Object3D()
   const matrix = new T.Matrix4()
   const driveAxles = [-1.56, 0, 1.56]
   const wagonAxles = [-2.18, 2.18]
-  function update(seconds: number) {
-    const s = distance(seconds)
+  function update(seconds: number, position = distance) {
+    const s = position(seconds)
     let index = 0
     for (let i = 0; i <= wagons.count; i++) {
       const center = s - i * pitch
       const axles = i ? wagonAxles : driveAxles
-      const rear = main.at(center + axles[0], 0, 0.221)
-      const front = main.at(center - axles[0], 0, 0.221)
+      const rear = route.at(center + axles[0], 0, 0.221)
+      const front = route.at(center - axles[0], 0, 0.221)
       car.position.lerpVectors(rear, front, 0.5)
       const { x, y, z } = front.sub(rear)
       car.rotation.set(0, -Math.atan2(z, x), Math.atan2(y, Math.hypot(x, z)), 'YXZ')
@@ -363,8 +362,9 @@ export function train(parent: T.Group, main: Line, station: number) {
       mesh.instanceMatrix.needsUpdate = true
       mesh.computeBoundingSphere()
     }
-    puff(seconds)
+    puff(seconds, position)
   }
   update(0)
-  return { update, locomotive }
+  const stageStation = () => update(10, () => route.photo)
+  return { update, locomotive, crossingTime, stageStation }
 }

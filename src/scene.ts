@@ -7,7 +7,7 @@ import { planting } from './planting'
 import { railPaths, railway } from './railway'
 import { carriage } from './carriage'
 import { street } from './street'
-import { crossingTime, train } from './train'
+import { train } from './train'
 
 function poses(group: T.Group) {
   const figure = group.children[0]
@@ -66,7 +66,7 @@ export async function town(canvas: HTMLCanvasElement, structural = false, captur
   world.tracks = railPaths(world.tracks)
   const { sky: updateLandscape, groundMaterial } = landscape(scene, terrain)
   const wall = structures(scene, terrain, annex.scene, cloth.scene)
-  const { floor, main, station } = railway(scene, world, height, groundMaterial)
+  const { floor, main, route } = railway(scene, world, height, groundMaterial)
   const { obstacle, gravel } = planting(scene, terrain, gardener.scene, fountain.scene, cloth.scene.position, main)
   function sky(lens: T.PerspectiveCamera) {
     updateLandscape(lens)
@@ -78,7 +78,7 @@ export async function town(canvas: HTMLCanvasElement, structural = false, captur
   daily.add(gardener.scene, cloth.scene)
   const parked = carriage(daily, terrain, coach.scene)
   const residents = street(daily, terrain)
-  const service = train(daily, main, station)
+  const service = train(daily, route)
   scene.add(daily)
   if (structural) {
     renderer.shadowMap.enabled = false
@@ -101,7 +101,7 @@ export async function town(canvas: HTMLCanvasElement, structural = false, captur
   let seconds = 0, railTime = 0
   function showTrain(place: 'station' | 'bridge', still: boolean) {
     const bridge = world.crossings.find(b => b.id === 'south')!
-    railTime = place === 'station' ? (still ? 10 : 0) : crossingTime(station, bridge.offset) - (still ? 0 : 3)
+    railTime = place === 'station' ? (still ? 10 : 0) : service.crossingTime(bridge.offset) - (still ? 0 : 3)
     service.update(railTime)
   }
   function inView(position: T.Vector3, radius: number, range: number) {
@@ -131,6 +131,6 @@ export async function town(canvas: HTMLCanvasElement, structural = false, captur
   }
   return {
     renderer, camera, scene, daily, terrain, sky, solid, floor, animate,
-    showTrain, advanceTrain, locomotive: service.locomotive,
+    showTrain, advanceTrain, stageStation: service.stageStation, locomotive: service.locomotive,
   }
 }
