@@ -4,13 +4,13 @@ Entry points: [AGENTS.md](../AGENTS.md) (guardrails & thread-stop rules) · [roa
 
 ## Current State Summary
 
-Milestone 2D is complete locally on `codex/spring-1917`. **Phase 3 is next.** You can walk, ride, fly, compare photographs, and follow the moving train. Only spring 1917 is active. The local viewer has matte ground, dry wadi channels and railway fills that follow the banks. It retains 16 synchronized photo pairs, a moving train, a two-horse carriage and 14 animated townspeople. The 4 km square terrain, 34 roads and surveyed building locations remain fixed. The mosque faces south. The Serai retains the 15 m garden cut based on the May 1918 aerial. The Governor's Residence and the gabled house across the garden are separate buildings.
+Milestone 2D is complete locally on `codex/spring-1917`. **Milestone 2E is next** (before Phase 3): mounted horse in `Ride`, unified Map+Places with distance-aware GTA fly-to, simplified `Follow train` with free orbit, true live-canvas Photo Mode, and player-caught bug fixes. Only spring 1917 is active. The local viewer has matte ground, dry wadi channels and railway fills that follow the banks. It retains 16 synchronized photo pairs, a moving train, a two-horse carriage and 14 animated townspeople. The 4 km square terrain, 34 roads and surveyed building locations remain fixed. The mosque faces south. The Serai retains the 15 m garden cut based on the May 1918 aerial. The Governor's Residence and the gabled house across the garden are separate buildings.
 
 The [published viewer](https://negevurbanresearch.github.io/beer-sheva-1917/) remains at the earlier nine-photo build. Keep all work local unless the user approves publishing.
 
 ## Immediate Next Steps
 
-Start **Phase 3** with the [kickoff prompt](next-thread.md). Use the [roadmap](roadmap.md) to separate 1917 data from the viewer. Test era changes locally before adding any later town. Keep the locomotive, maps, camera list, and Places thumbnails tied to the active era.
+Start **Milestone 2E** with the [kickoff prompt](next-thread.md): add a low-profile first-person horse/reins in `Ride`, unify `Map` and `Places` behind the clickable minimap with distance-aware GTA fly-to, simplify train tracking to `Follow train` with free orbit, convert Photo Mode into a true live-canvas overlay/split, and fix the player-caught bugs before starting Phase 3.
 
 ## Important Context
 
@@ -167,7 +167,8 @@ The gallery shows the local 2D build. The separate depth and earlier Serai studi
 - **Town details.** Individual yards, upper floors, and plant species remain uncertain. No local evidence established a prickly-pear hedge. Tower record 123 comes from the separate full inventory.
 - **Railway and street life.** The locomotive class, fuel, colors, dimensions, service pattern, civilian activity and exact carriage location remain inferred or unknown.
 - **Wadi and fields.** The modern elevation grid and the photographs cannot establish the exact spring 1917 channels, bank profiles, field corners or vegetation.
-- **Phase 3.** Later dates remain inactive. Era loading, disposal, and switching tests are still open.
+- **Milestone 2E (active next) — UX, mounted horse & player-caught bugs.** `Ride` mode currently has no horse/reins silhouette; `Places` and `Town map` are separate overlays (minimap clickability isn't obvious and `#mini-train` overlaps `"N"` in `bridge.jpg`); map fly-to leaves travel-mode pill stale and uses high altitude even for short hops; `Jump to train` duplicates `Follow train` and orbiting cancels follow silently; Photo Mode Overlay/Split renders over a static snapshot instead of the live playable canvas; Civic Garden west-gate collider snags beside the carriage; OSM subtitle disappears inside Civic Garden; bright OS scrollbars show in dark modals; wadi map caps end abruptly; orphaned `↗` arrows appear on wraps; Residence tamarisk partially blocks `portrait` (10/16); pedestrian hip seam shows up close (`src/pedestrians.ts`, plus redundant per-actor `shade.instanceMatrix.needsUpdate = true`).
+- **Phase 3 decoupling notes.** Make `train` optional per era (railway closed in 1927, so hide `#follow`/`#mini-train`/`#train-pin` when absent), dispose all `EraLayer` resources (`landforms.png`, `surface.png`, `streetDetail`, `softSpot`, GLBs, `SkinnedMesh`/`InstancedMesh`, `src/sound.ts` `AudioContext`/buffers), clear `#plan` `.landmark` buttons & `#list` Places cards on switch, move `public/places/` to per-era paths, replace `view.id === 'arrival'` with `hideActivity?: boolean` + `era` in `data/cameras.json`, and remove the `src/banks.ts` → `src/map.ts` layering inversion. Later dates remain inactive.
 - **Unresolved historical/GIS items (do not tunnel-vision):**
   - ~200 m east–west registration gap between the civic district and railway bridge (`docs/registration.md`); linear stretch kept until independent eastern ground control exists.
   - Low house roof projects 15–31 px too high in photo 5; 2-storey hipped building behind the fountain and longer building near the reservoir remain unidentified.
