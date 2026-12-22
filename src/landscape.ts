@@ -46,7 +46,8 @@ const ground = `
   vec2 plot = mat2(garden.z, -garden.w, garden.w, garden.z) * offset;
   vec2 bed = abs(plot);
   float radius = length(bed);
-  float boundary = max(max(bed.x-25.4,bed.y-24.4), (plot.y-plot.x-34.8)*.7071);
+  float boundary = -100.;
+  for (int i=0; i<GARDEN_SIDES; i++) boundary = max(boundary,dot(borders[i],vec3(plot,1.)));
   float axis = min(bed.x,bed.y);
   float path = min(axis,min(abs(radius-14.5),abs(radius-3.9)));
   float edge = path + (dust-.5)*.14 + (clods-.5)*.16;
@@ -59,8 +60,10 @@ const ground = `
   float sparse = smoothstep(7.,11.,-plot.x) * smoothstep(3.,7.,-plot.y) * smoothstep(15.,18.,radius);
   earth = mix(earth,vec3(.351,.258,.165),sparse*(.64+.25*dust));
   worn *= 1.-.55*sparse;
-  float field = (1.-smoothstep(23.,26.,abs(plot.y+5.))) * smoothstep(45.5,46.,-plot.x) * (1.-smoothstep(82.,96.,-plot.x));
+  float field = (1.-smoothstep(20.6,21.5,abs(plot.y+5.5))) * smoothstep(46.7,47.5,-plot.x) * (1.-smoothstep(82.,96.,-plot.x));
   sand = mix(sand,vec3(.31,.237,.149),field*(.71+.17*clods));
+  float rows = abs(fract((plot.x+drift.y*.35)*.54)-.5);
+  sand *= 1. - field*(.09+.17*patches)*smoothstep(.22,.49,rows);
   sand = mix(sand,earth,insideBed);
   vec2 nursery = abs(plot - vec2(9.5,56.25));
   float soil = 1.-smoothstep(-.4,.36,max(nursery.x-15.,nursery.y-10.75)+drift.x*.23);
@@ -71,7 +74,10 @@ const ground = `
   float gate = abs(court.x - 7.45 + .13*(court.y-8.) + drift.x*.76);
   float approach = (1.-smoothstep(.65,2.6,gate+drift.y*.43))*(1.-smoothstep(6.,14.,abs(court.y-17.)));
   sand = mix(sand,vec3(.563,.445,.304),max(approach,road));
-  sand = mix(sand,vec3(.642,.516,.366),worn);
+  float walk = smoothstep(-.08,.24,boundary) * (1.-smoothstep(2.1,3.1,boundary+drift.x*.72));
+  float scuff = smoothstep(.18,.8,patches+.45*drift.y+.18*(dust-.5));
+  sand = mix(sand,vec3(.61,.485,.337),walk*(.64+.29*scuff));
+  sand = mix(sand,vec3(.642,.516,.366),worn*(.84+.16*scuff));
   sand = mix(sand,earth,1.-smoothstep(-.21,.1,border));
   float verge = 4.*road*(1.-road);
   float rut = detail.g + .12*(dust-.5) + drift.y*.08;
@@ -83,6 +89,7 @@ const ground = `
   tone *= 1.-.35*exp(-abs(border)*3.2)-.31*insideBed*exp(-abs(edge-1.34)*6.);
   tone *= 1.-.3*exp(-abs(boundary)*4.)*smoothstep(1.36,1.62,axis);
   tone *= 1.-.24*smoothstep(.32,.81,clods+.45*drift.x)*verge;
+  tone *= 1. - walk*(.21*(1.-scuff)+.12*clods) - .22*field*(1.-scuff);
   float relief = (.003*grit+.009*dust+.008*chips+.014*stones)*scatter-.12*tracks-.026*worn;
   tone += (fine-.5)*.35 + (grit-.5)*.29 + (dust-.5)*.28 + (clods-.5)*.21 + (patches-.5)*.18 + (hills-.5)*.11;
   tone *= 1. - .53 * mask.g * (1.-mask.g) - .18 * mask.g * (1.-smoothstep(.28,.52,patches));
@@ -116,6 +123,7 @@ export function landscape(scene: T.Scene, { world, heights, surface }: Terrain) 
   surface.flipY = false
   surface.anisotropy = 4
   mat.onBeforeCompile = (s) => {
+    s.defines = { ...s.defines, GARDEN_SIDES: detail.borders.value.length }
     Object.assign(s.uniforms, {
       ...detail,
       survey: { value: surface },
@@ -126,7 +134,7 @@ export function landscape(scene: T.Scene, { world, heights, surface }: Terrain) 
       'varying vec2 vGround;\n' +
       s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvGround=position.xz;')
     s.fragmentShader =
-      'varying vec2 vGround; uniform sampler2D grain, survey, street, gravel; uniform vec3 town; uniform vec4 garden, mosque; uniform float extent;\n' +
+      'varying vec2 vGround; uniform sampler2D grain, survey, street, gravel; uniform vec3 town; uniform vec4 garden, mosque; uniform vec3 borders[GARDEN_SIDES]; uniform float extent;\n' +
       s.fragmentShader
         .replace('#include <map_fragment>', ground)
         .replace('#include <normal_fragment_maps>', reliefNormal)

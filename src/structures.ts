@@ -415,41 +415,67 @@ function build(b: Building, y: number, walls: Batch, detail: Batch, sacks: Batch
 }
 
 function enclosure(b: Building, terrain: Terrain['height'], walls: Batch, detail: Batch) {
-  const c = Math.cos(b.bearing),
-    s = Math.sin(b.bearing)
+  const c = Math.cos(b.bearing), s = Math.sin(b.bearing)
   const [x, z] = b.at
-  // The aerial shows a compound. The two short returns leave its garden side open.
+  const front = 9.8
+  const gateLeft = -17.5, gateRight = -13
   const runs = [
     [-27, -27, 27, -27],
-    [-27, -27, -27, 5],
-    [27, -27, 27, 5],
-    [-27, 5, -11, 5],
-    [11, 5, 27, 5],
+    [-27, -27, -27, front],
+    [27, -27, 27, front],
+    [-27, front, gateLeft, front],
+    [gateRight, front, 27, front],
   ]
-  for (const [left, back, right, front] of runs) {
-    const n = Math.round(Math.hypot(right - left, front - back) / 4)
-    const angle = b.bearing + Math.atan2(front - back, right - left)
-    const length = Math.hypot(right - left, front - back) / n
-    for (let j = 0; j < n; j++) {
-      const u = left + ((right - left) * (j + 0.5)) / n,
-        v = back + ((front - back) * (j + 0.5)) / n
-      const a = x + c * u - s * v,
-        e = z + s * u + c * v
-      const y = terrain(a, e) + 1.85
-      walls.add(0xcdb995, a, y - 1.35, e, length, 2.7, 0.48, angle)
-      detail.add(0xe0cfb0, a, y + 0.08, e, length - 0.014, 0.16, 0.58, angle)
-      if (left === right && j === 0) continue
-      const px = a - (Math.cos(angle) * length) / 2,
-        pz = e - (Math.sin(angle) * length) / 2
-      pier(px, pz)
+  for (const [left, back, right, end] of runs) {
+    const railing = back === front
+    const distance = Math.hypot(right - left, end - back)
+    const n = Math.round(distance / 4)
+    const angle = b.bearing + Math.atan2(end - back, right - left)
+    const length = distance / n
+    const dx = Math.cos(angle), dz = Math.sin(angle)
+    const startX = x + c * left - s * back, startZ = z + s * left + c * back
+    for (let j = 0; j <= n; j++) {
+      const px = startX + j * length * dx, pz = startZ + j * length * dz
+      if (left !== right || (j > 0 && j < n)) {
+        const gate = railing && ((j === 0 && left === gateRight) || (j === n && right === gateLeft))
+        pier(px, pz, gate ? 'gate' : railing ? 'railing' : 'wall')
+      }
+      if (j === n) break
+      const a = px + dx * length / 2, e = pz + dz * length / 2
+      const top = terrain(a, e) + (railing ? 0.3 : 1.68)
+      const thick = railing ? 0.33 : 0.46
+      const height = railing ? 0.68 : 2.3
+      walls.add(0xc3ad89, a, top - height / 2, e, length, height, thick, angle)
+      const slabs = Math.round(length / 0.68)
+      for (let i = 0; i < slabs; i++) {
+        const offset = length * ((i + 0.5) / slabs - 0.5)
+        detail.add(i % 3 ? 0xe0cfb0 : 0xd4be9f, a + dx * offset, top + 0.06, e + dz * offset,
+          length / slabs - 0.012, 0.12, thick + 0.1, angle)
+      }
+      if (!railing) continue
+      for (const level of [0.24, 0.86])
+        detail.add(0x494239, a, top + level, e, length, 0.037, 0.043, angle)
+      const bars = Math.round(length / 0.14)
+      for (let i = 2; i < bars - 1; i++) {
+        const t = length * i / bars
+        detail.add(0x484139, px + dx * t, top + 0.57, pz + dz * t, 0.022, 0.92, 0.022, angle)
+      }
     }
-    if (left !== right) pier(x + c * right - s * front, z + s * right + c * front)
   }
-  function pier(px: number, pz: number) {
-    const y = terrain(px, pz) + 1.85
-    detail.add(0xb8a080, px, y - 1.25, pz, 0.67, 3.02, 0.67, b.bearing)
-    detail.add(0xe5d4b0, px, y + 0.33, pz, 0.8, 0.14, 0.8, b.bearing)
+  function pier(px: number, pz: number, kind: 'gate' | 'railing' | 'wall') {
+    const y = terrain(px, pz)
+    const width = kind === 'gate' ? 0.76 : kind === 'railing' ? 0.4 : 0.57
+    const h = kind === 'gate' ? 2.78 : kind === 'railing' ? 1.26 : 1.92
+    walls.add(0xd7c3a0, px, y + h / 2, pz, width, h, width, b.bearing)
+    detail.add(0xb9a283, px, y + 0.13, pz, width + 0.12, 0.62, width + 0.12, b.bearing)
+    detail.add(0xe1cfac, px, y + h, pz, width + 0.17, 0.14, width + 0.17, b.bearing)
+    if (kind === 'wall') return
+    for (let k = 0; k < 4; k++) {
+      const size = (width + 0.1) * (1 - k * 0.23)
+      detail.add(0xe6d6bb, px, y + h + 0.1 + k * 0.055, pz, size, 0.06, size, b.bearing)
+    }
   }
+
   return (a: number, e: number) => {
     const u = c * (a - x) + s * (e - z),
       v = c * (e - z) - s * (a - x)
@@ -459,6 +485,7 @@ function enclosure(b: Building, terrain: Terrain['height'], walls: Batch, detail
 
 export function structures(scene: T.Scene, { world, height }: Terrain, annex: T.Group, cloth: T.Group) {
   const walls = new Batch(new T.BoxGeometry(), surface('stone')),
+    compound = new Batch(new T.BoxGeometry(), surface('limestone')),
     timber = new Batch(new T.BoxGeometry(), surface('boards')),
     detail = new Batch()
   const sacks = new Batch(sackGeometry())
@@ -468,7 +495,7 @@ export function structures(scene: T.Scene, { world, height }: Terrain, annex: T.
       y = height(x, z)
     let { width, depth } = b
     if (b.kind === 'mosque' || b.kind === 'residence' || b.kind === 'gabled' || b.kind === 'palace' || b.kind === 'station') {
-      if (b.kind === 'residence') footprints.push(enclosure(b, height, walls, detail))
+      if (b.kind === 'residence') footprints.push(enclosure(b, height, compound, detail))
       const model = landmark(b.kind, width, depth)
       model.position.set(x, y, z)
       model.rotation.y = -b.bearing
@@ -538,6 +565,7 @@ export function structures(scene: T.Scene, { world, height }: Terrain, annex: T.
   }
   timber.draw(scene)
   sacks.draw(scene)
+  compound.draw(scene)
   walls.draw(scene)
   detail.draw(scene)
   return (x: number, z: number) => footprints.some((hit) => hit(x, z))

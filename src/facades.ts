@@ -32,7 +32,7 @@ const boards = `
   float relief = .0015 * grainLine - .005 * fade * joint;
 `
 
-export function surface(finish: 'stone' | 'boards') {
+export function surface(finish: 'stone' | 'limestone' | 'boards') {
   const material = new T.MeshLambertMaterial()
   material.customProgramCacheKey = () => finish
   material.onBeforeCompile = (shader) => {
@@ -53,9 +53,9 @@ export function surface(finish: 'stone' | 'boards') {
         '#include <color_fragment>',
         `
           #include <color_fragment>
-          vec2 p = faceUV;
+          vec2 p = faceUV * ${finish === 'limestone' ? 'vec2(1.35, 1.48)' : '1.'};
           float pixel = length(fwidth(p));
-          ${finish === 'stone' ? stone : boards}
+          ${finish === 'boards' ? boards : stone}
         `,
       ).replace('#include <normal_fragment_maps>', reliefNormal)
   }

@@ -138,10 +138,11 @@ function streetDetail(world: World) {
 }
 
 export function groundUniforms(world: World) {
-  const { x, z, angle } = civicGarden(world)
+  const { x, z, angle, planes } = civicGarden(world)
   const { at, bearing } = world.buildings.find((b) => b.kind === 'mosque')!
   return {
     mosque: { value: new T.Vector4(...at, Math.cos(bearing), Math.sin(bearing)) },
+    borders: { value: planes.map(([x, y, z]) => new T.Vector3(x, y, z)) },
     garden: { value: new T.Vector4(x, z, Math.cos(angle), Math.sin(angle)) },
     town: { value: town },
     street: { value: streetDetail(world) },

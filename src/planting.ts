@@ -31,21 +31,9 @@ export function planting(scene: T.Scene, { world, height }: Terrain, gardener: T
           if (inside(x, z, points)) tree(x + rng(), z + rng(), 3 + rng() * 1.6)
       continue
     }
-    const { x, z, angle, point: garden, local, cut, diagonal, halfWidth, halfDepth, basinRadius, post, clearance } = civicGarden(world)
-    barriers.push((a, b) => {
-      const [u, v] = local(a, b)
-      if (v >= -25.8 && v <= 15.8 && Math.abs(u + 46) < clearance) return true
-      if (u <= cut - halfWidth && v >= halfDepth - cut)
-        return Math.abs(v - u - diagonal) < clearance * Math.SQRT2
-      const dx = Math.abs(u)
-      const dz = Math.abs(v)
-      if (dx * dx + dz * dz < (basinRadius + 0.4) ** 2) return true
-      if (Math.min(dx, dz) < post - clearance) return false
-      return (
-        (Math.abs(dx - halfWidth) < clearance && dz < halfDepth + clearance) ||
-        (Math.abs(dz - halfDepth) < clearance && dx < halfWidth + clearance)
-      )
-    })
+    const { x, z, angle, point: garden, outside, fences, basinRadius } = civicGarden(world)
+    barriers.push((a, b) => Math.hypot(a - x, b - z) < basinRadius + 0.4 ||
+      fences.some(fence => fence.blocks(a, b)))
     const [footX, footZ] = garden(1.9, -15.9)
     const ground = height(footX, footZ)
     gardener.position.set(footX, ground, footZ)
@@ -61,66 +49,64 @@ export function planting(scene: T.Scene, { world, height }: Terrain, gardener: T
     }
     contact(x, center, z, 7.5)
     contact(footX, ground, footZ, 1.15)
-    function fence(edge: (distance: number) => Point, bearing: number, end: number, side: 'long' | 'short' | 'plain') {
-      const start = post - 0.14
-      const length = end - start + (side === 'short' ? -0.11 : 0.11)
-      const count = Math.round(length)
-      const block = length / count
+    const posts = new Set<Point>()
+    for (const { kind, bays, from, to, at, length, ux, uz } of fences) {
+      const bearing = Math.atan2(uz, ux)
+      const field = kind === 'field'
+      const span = length / bays
+      const top = field ? 1.07 : 1.55
+      const levels = field ? [0.34, 0.67, 0.98] : [0.31, 0.68, 1.05, 1.39]
+      function beam(start: number, end: number, low: number, high: number, size: number, color: number) {
+        const [a, b] = at(start), [c, d] = at(end)
+        const y = height(a, b) + low, h = height(c, d) + high
+        wood.add(color, (a + c) / 2, (h + y) / 2, (b + d) / 2,
+          Math.hypot(end - start, h - y), size, size, bearing, Math.atan2(h - y, end - start))
+      }
+      for (let i = 0; i <= bays; i++) {
+        const s = i * span
+        const [a, b] = at(s)
+        if (i) {
+          for (const level of levels) beam(s - span, s, level, level, 0.009, 0x807461)
+        }
+        const end = i === 0 ? from : i === bays ? to : undefined
+        if (end && posts.has(end)) continue
+        if (end) posts.add(end)
+        const width = end ? 0.1 : 0.071
+        const h = top + (end ? 0.07 : 0.035 * Math.sin(i * 7))
+        wood.add(field ? 0x917a5d : 0xeadbc1, a, height(a, b) + h / 2, b, width, h, width, bearing)
+      }
+      const brace = field ? 0.84 : 1.22
+      const paint = field ? 0x887457 : 0xe3d2b6
+      beam(0, brace, top - 0.17, 0.04, 0.076, paint)
+      beam(length - brace, length, 0.04, top - 0.17, 0.076, paint)
+      if (kind === 'gate') {
+        for (let i = 0; i < 3; i++) {
+          const [a, b] = at(-0.1 - i * 0.2)
+          wood.add(i === 1 ? 0xad9473 : 0xc6b18f, a, height(a, b) + 0.045, b, 0.193, 0.32, 0.22, bearing)
+        }
+      }
+    }
+    function curb(start: Point, end: Point) {
+      const [a, b] = garden(...start), [c, d] = garden(...end)
+      const bearing = Math.atan2(d - b, c - a)
+      const length = Math.hypot(c - a, d - b)
+      const count = Math.round(length / 0.66)
       for (let i = 0; i < count; i++) {
-        const [a, b] = edge(start + (i + 0.5) * block)
-        const stone = beds() < 0.4 ? 0xb6a082 : 0xc4b08d
-        wood.add(stone, a, height(a, b) - 0.06, b, block - 0.012, 0.35 + beds() * 0.04, 0.22, bearing)
-      }
-      const posts = Math.round((end - post) / 3.8)
-      const span = (end - post) / posts
-      for (let i = 0; i <= posts; i++) {
-        const d = post + i * span
-        const [a, b] = edge(d)
-        const y = height(a, b)
-        if (i === 0 && side !== 'plain') {
-          wood.add(0xe3d4b8, a, y + 0.87, b, 0.115, 1.78, 0.115, bearing)
-          const [u, v] = edge(d + 1.16)
-          const base = height(u, v) + 0.12
-          const rise = y + 1.52 - base
-          wood.add(0xd5c3a4, (u + a) / 2, base + rise / 2, (v + b) / 2,
-            Math.hypot(1.16, rise), 0.084, 0.084, bearing, -Math.atan2(rise, 1.16))
-        } else if (i !== posts || side !== 'short') {
-          const h = 1.15 + beds() * 0.1
-          wood.add(i % 2 ? 0xa69578 : 0x99846c, a, y + h / 2, b, 0.086, h, 0.086, bearing)
-        }
-        if (!i) continue
-        const [m, n] = edge(d - span)
-        const last = height(m, n)
-        const slope = Math.atan2(y - last, span)
-        for (const level of [0.38, 0.72, 1.06]) {
-          wood.add(
-            0x65533d,
-            (a + m) / 2,
-            (y + last) / 2 + level,
-            (b + n) / 2,
-            span,
-            0.014,
-            0.014,
-            bearing,
-            slope,
-          )
-        }
+        const t = (i + 0.5) / count
+        const u = a + t * (c - a), v = b + t * (d - b)
+        const h = 0.105 + 0.014 * Math.sin(i * 8)
+        wood.add(i % 4 ? 0xe2d2b3 : 0xd3bd9b, u, height(u, v) + h - 0.15, v,
+          length / count - 0.012, 0.3, 0.21, bearing)
       }
     }
-    for (const sign of [-1, 1]) {
-      for (const direction of [-1, 1]) {
-        const bearing = direction === 1 ? angle : angle + Math.PI
-        const long = sign === 1 && direction === -1 ? halfWidth - cut : halfWidth
-        const short = sign === -1 && direction === 1 ? halfDepth - cut : halfDepth
-        fence((d) => garden(direction * d, sign * halfDepth), bearing, long, 'long')
-        fence((d) => garden(sign * halfWidth, direction * d), bearing + Math.PI / 2, short, 'short')
-      }
+    curb([-25, -25], [27, -25])
+    curb([-25, -25], [-26.9, -9])
+    curb([27, -25], [30, -2])
+    curb([30, 1.8], [28.7, 26])
+    curb([28.7, 26], [3, 26])
+    for (let i = -7; i <= 7; i++) {
+      if (i !== 0) tree(...garden(i * 3.15, -24.55), 2.65 + 0.28 * Math.sin(7 * i), angle)
     }
-    fence(d => {
-      const t = (d - post) / Math.SQRT2
-      return garden(t - halfWidth, halfDepth - cut + t)
-    }, angle + Math.PI / 4, cut * Math.SQRT2 + post, 'plain')
-    fence(d => garden(-46, d - 27.5), angle + Math.PI / 2, 43.3, 'plain')
     const nursery = random(351)
     for (let i = 0; i < 8; i++) {
       const u = -4 + i * 3.75
@@ -136,7 +122,9 @@ export function planting(scene: T.Scene, { world, height }: Terrain, gardener: T
     }
     for (const u of [-8, 8, 14, 20]) tree(...garden(u, 26.8), 2.6 + nursery() * 0.5, angle)
     tree(...garden(-52, 9), 6.4)
-    for (let v = -24; v < 15; v += 2) shrub(...garden(-46.5, v), 0.32 + nursery() * 0.55)
+    for (let v = -24; v < 15; v += 2) {
+      if (Math.abs(v) > 2) shrub(...garden(-47.7, v), 0.32 + nursery() * 0.55)
+    }
     tree(...garden(-31, 6), 4.2)
     const outerBed = (u: number, v: number) => u < -8 && v < -4 && Math.hypot(u, v) > 16
     for (let i = -4; i <= 4; i++)
@@ -145,7 +133,7 @@ export function planting(scene: T.Scene, { world, height }: Terrain, gardener: T
         const dx = i * 5.1 + rng() - 0.5,
           dz = j * 4.9 + rng() - 0.5
         const h = 1.28 + rng() * 1.96 + (j < -1 && i > 1 ? 1.25 : 0)
-        if (dz - dx > diagonal - 1.4) continue
+        if (outside(dx, dz) > -1) continue
         if (outerBed(dx, dz)) rosette(...garden(dx, dz), 0.32)
         else tree(...garden(dx, dz), Math.hypot(dx, dz) < 12 ? h * 0.78 : h)
       }
@@ -155,7 +143,7 @@ export function planting(scene: T.Scene, { world, height }: Terrain, gardener: T
         const dx = i * 2.51 + rng() * 0.7 - 0.35,
           dz = j * 2.47 + rng() * 0.7 - 0.35
         const radius = Math.hypot(dx, dz)
-        if (dz - dx > diagonal - 1.7 || radius < 5.7 || Math.abs(radius - 14.5) < 2.1) continue
+        if (outside(dx, dz) > -1.2 || radius < 5.7 || Math.abs(radius - 14.5) < 2.1) continue
         const room = Math.min(Math.abs(dx), Math.abs(dz), Math.abs(radius - 14.5)) - 1.25
         const h = 0.62 + rng() ** 1.42 * 1.25
         if (outerBed(dx, dz)) {
@@ -195,6 +183,7 @@ export function planting(scene: T.Scene, { world, height }: Terrain, gardener: T
   const angle = Math.atan2(z1 - z0, x1 - x0)
   for (let s = 142; s < 318; s += 9) {
     for (const edge of [-1, 1]) {
+      if (edge === 1 && s < 235) continue
       if (s < 184 || Math.abs(s - 244) < 8 || Math.abs(s - 312) < 10) continue
       tree(
         x0 + s * Math.cos(angle) - edge * 7.8 * Math.sin(angle),
@@ -208,8 +197,8 @@ export function planting(scene: T.Scene, { world, height }: Terrain, gardener: T
   const [gx, gz] = gardenStreet.points[2],
     [px, pz] = gardenStreet.points[3]
   const bearing = Math.atan2(pz - gz, px - gx)
-  const edge = gardenStreet.width / 2 + 0.5
-  for (const distance of [-22, -16, -10, 10, 14.5, 19, 23.5, 28, 32.5, 39, 44, 49, 54, 59]) {
+  const edge = gardenStreet.width / 2 + 1.7
+  for (const distance of [-22, -16, -10, 10, 14.5, 19, 23.5, 28, 31.8, 37.05, 44, 49, 54, 59]) {
     tree(
       gx + Math.cos(bearing) * distance - Math.sin(bearing) * edge,
       gz + Math.sin(bearing) * distance + Math.cos(bearing) * edge,

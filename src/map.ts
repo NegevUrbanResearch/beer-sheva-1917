@@ -150,9 +150,10 @@ export function nearby(world: World) {
   return (x: number, z: number) => {
     const [u, v] = garden.local(x, z)
     const fromMarket = streetDistance(market.points, x, z)
-    const outside = Math.max(Math.abs(u) - garden.halfWidth, Math.abs(v) - garden.halfDepth, (v - u - garden.diagonal) / Math.SQRT2)
-    const mosqueApproach = v < 0 && Math.abs(u) < 6 && outside < 16
-    const approach = mosqueApproach || (outside < 10 && Math.min(Math.abs(u), Math.abs(v)) < 16)
+    const outside = garden.outside(u, v)
+    const mosqueApproach = v < 0 && v > -40.4 && Math.abs(u) < 6
+    const approach = mosqueApproach || (Math.abs(u) < 35.4 && Math.abs(v) < 16) ||
+      (Math.abs(v) < 34.4 && Math.abs(u) < 16)
     if (outside <= 0 || (approach && fromMarket > market.width / 2)) return 'Civic garden'
     let nearest = Math.hypot(x + 250, z - 320) < 405 ? 'Old City' : 'Negev'
     let distance = 170
@@ -227,12 +228,7 @@ export function mapView(world: World, canvas: HTMLCanvasElement, streets: Street
     for (const g of world.gardens) {
       ctx.beginPath()
       if (g.kind === 'garden') {
-        const { point, halfWidth: w, halfDepth: d, cut } = garden
-        ctx.moveTo(...point(-w, -d))
-        ctx.lineTo(...point(w, -d))
-        ctx.lineTo(...point(w, d))
-        ctx.lineTo(...point(cut - w, d))
-        ctx.lineTo(...point(-w, d - cut))
+        for (const corner of garden.corners) ctx.lineTo(...garden.point(...corner))
       } else for (const [a, b] of g.points) ctx.lineTo(a, b)
       ctx.fill()
     }
@@ -244,18 +240,15 @@ export function mapView(world: World, canvas: HTMLCanvasElement, streets: Street
       ctx.lineWidth = 2.5
       ctx.beginPath()
       ctx.arc(0, 0, 14.5, 0, Math.PI * 2)
-      ctx.moveTo(-garden.halfWidth, 0)
-      ctx.lineTo(garden.halfWidth, 0)
-      ctx.moveTo(0, -garden.halfDepth)
-      ctx.lineTo(0, garden.halfDepth)
+      for (const gate of garden.gates) {
+        ctx.moveTo(0, 0)
+        ctx.lineTo(...gate)
+      }
       ctx.stroke()
       ctx.fillStyle = '#fff5d9'
-      for (const sign of [-1, 1]) {
+      for (const gate of garden.gates) {
         ctx.beginPath()
-        ctx.arc(sign * garden.halfWidth, 0, 2.4, 0, Math.PI * 2)
-        ctx.fill()
-        ctx.beginPath()
-        ctx.arc(0, sign * garden.halfDepth, 2.4, 0, Math.PI * 2)
+        ctx.arc(...gate, 2.4, 0, Math.PI * 2)
         ctx.fill()
       }
       ctx.restore()
