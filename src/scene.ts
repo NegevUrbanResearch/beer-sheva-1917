@@ -41,10 +41,11 @@ function clothShop(group: T.Group) {
   }
 }
 
-export async function town(canvas: HTMLCanvasElement, structural = false) {
+export async function town(canvas: HTMLCanvasElement, structural = false, capture = false) {
   const renderer = new T.WebGLRenderer({
     canvas,
     antialias: true,
+    preserveDrawingBuffer: capture,
     logarithmicDepthBuffer: true,
     powerPreference: 'high-performance',
   })
@@ -67,11 +68,11 @@ export async function town(canvas: HTMLCanvasElement, structural = false) {
   const wall = structures(scene, terrain, annex.scene, cloth.scene)
   const { floor, main, station } = railway(scene, world, height, groundMaterial)
   const { obstacle, gravel } = planting(scene, terrain, gardener.scene, fountain.scene, cloth.scene.position, main)
-  function sky(lens: T.Camera) {
+  function sky(lens: T.PerspectiveCamera) {
     updateLandscape(lens)
     const reach = 0.18 * canvas.height * lens.projectionMatrix.elements[5]
     for (const tile of gravel)
-      tile.visible = lens !== camera || tile.boundingSphere!.distanceToPoint(lens.position) < reach
+      tile.visible = lens.view?.enabled || tile.boundingSphere!.distanceToPoint(lens.position) < reach
   }
   const daily = new T.Group()
   daily.add(gardener.scene, cloth.scene)

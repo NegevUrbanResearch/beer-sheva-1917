@@ -208,9 +208,8 @@ export function nearby(world: World) {
 
 type Street = { name: string; he: string; points: number[][] }
 
-export function modernStreet(streets: Street[], x: number, z: number) {
+export function modernStreet(streets: Street[], x: number, z: number, distance = 25) {
   let closest: Street | undefined
-  let distance = 25
   for (const street of streets) {
     const d = streetDistance(street.points, x, z)
     if (d < distance) {
@@ -227,9 +226,18 @@ function drawPlan(
 ) {
   ctx.lineCap = 'round'
   ctx.lineJoin = 'round'
+  const reach = Math.hypot(ctx.canvas.width, ctx.canvas.height) / scale
   for (const channel of world.channels) {
+    function extend(i: number, j: number) {
+      const [x, z, width] = channel[i], [a, b] = channel[j]
+      if (world.channels.some(other => other !== channel && streetDistance(other, x, z) < width)) return
+      const k = reach / Math.hypot(x - a, z - b)
+      ctx.lineTo(x + (x - a) * k, z + (z - b) * k)
+    }
     ctx.beginPath()
+    extend(0, 1)
     for (const [a, b] of channel) ctx.lineTo(a, b)
+    extend(channel.length - 1, channel.length - 2)
     ctx.lineWidth = channel[0][2] * 0.78
     ctx.strokeStyle = '#718987'
     ctx.stroke()
@@ -315,13 +323,15 @@ export function mapView(world: World, canvas: HTMLCanvasElement, streets: Street
   const marker = document.getElementById('mini-train')!
   function track(x: number, z: number, scale: number) {
     const dx = (train.x - x) * scale, dz = (train.z - z) * scale
-    const outside = Math.hypot(dx, dz) > 136
+    const distance = Math.hypot(dx, dz)
+    const outside = distance > 136
     if (marker.hidden !== outside) marker.hidden = outside
     if (outside) return
-    marker.style.left = 50 + dx * 100 / 288 + '%'
-    marker.style.top = 50 + dz * 100 / 288 + '%'
+    const k = Math.min(1, 106 / distance)
+    marker.style.left = 50 + dx * k * 100 / 288 + '%'
+    marker.style.top = 50 + Math.max(-68, dz * k) * 100 / 288 + '%'
   }
-  return (x: number, z: number, yaw: number, altitude: number, redraw: boolean) => {
+  return (x: number, z: number, yaw: number, altitude: number, redraw: boolean, destination?: string) => {
     const scale = 144 / Math.min(2150, Math.max(80, altitude * 3.2))
     track(x, z, scale)
     if (!redraw) return
@@ -359,9 +369,10 @@ export function mapView(world: World, canvas: HTMLCanvasElement, streets: Street
     for (const path of plots) {
       if (ctx.isPointInPath(path, x, z)) nearest = 'Orange garden'
     }
-    const place = altitude > 220 ? 'Beer Sheva' : nearest
+    const place = destination ?? (altitude > 220 ? 'Beer Sheva' : nearest)
     if (label.textContent !== place) label.textContent = place
-    const street = altitude < 60 ? modernStreet(streets, x, z) : undefined
+    const radius = nearest === 'Civic garden' ? Infinity : undefined
+    const street = altitude < 60 ? modernStreet(streets, x, z, radius) : undefined
     today.hidden = !street
     if (street && english.textContent !== street.name) {
       english.textContent = street.name
@@ -395,14 +406,32 @@ export function townMap(world: World, places: Place[], train: Position, go: (pla
   const ctx = canvas.getContext('2d')!
   const garden = civicGarden(world)
   const marker = document.getElementById('train-pin')!
-  const pins = places.flatMap(place => {
-    if (!place.pin) return []
-    const button = document.createElement('button')
-    button.className = 'landmark'
-    button.textContent = place.pin.name
-    button.onclick = () => go(place)
-    plan.append(button)
-    return [{ ...place.pin, button }]
+  const highlight = document.getElementById('place-pin')!
+  const list = document.getElementById('list')!
+  const sites = places.map(place => {
+    const card = document.createElement('button')
+    const image = new Image()
+    image.alt = ''
+    image.fetchPriority = 'low'
+    image.src = './places/' + place.id + '.jpg'
+    const label = document.createElement('span')
+    const description = document.createElement('small')
+    description.textContent = place.description
+    label.append(place.name, description)
+    card.append(image, label)
+    card.dataset.place = place.id
+    card.onclick = () => go(place)
+    list.append(card)
+    let button: HTMLButtonElement | undefined
+    if (place.pin) {
+      button = document.createElement('button')
+      button.className = 'landmark'
+      button.textContent = place.pin.name
+      button.dataset.place = place.id
+      button.onclick = card.onclick
+      plan.append(button)
+    }
+    return { place, card, button, at: place.pin?.at ?? place.at }
   })
   function draw(x: number, z: number, yaw: number) {
     const w = plan.clientWidth, h = plan.clientHeight
@@ -410,7 +439,7 @@ export function townMap(world: World, places: Place[], train: Position, go: (pla
     canvas.width = w * density
     canvas.height = h * density
     ctx.scale(density, density)
-    const points = [...world.tracks.main, ...pins.map(pin => pin.at)]
+    const points = [...world.tracks.main, ...sites.map(site => site.at)]
     const xs = points.map(at => at[0]).concat(x)
     const zs = points.map(at => at[1]).concat(z)
     const midX = (Math.min(...xs) + Math.max(...xs)) / 2
@@ -430,20 +459,40 @@ export function townMap(world: World, places: Place[], train: Position, go: (pla
     const metres = scale > 0.25 ? 200 : 500
     ctx.fillRect(16, h - 14, metres * scale, 2)
     ctx.fillText(metres + ' m', 16 + metres * scale / 2, h - 21)
-    const sites: Point[] = pins.map(({ at }) => [left + at[0] * scale, top + at[1] * scale])
+    const locations: Point[] = sites.map(({ at }) => [left + at[0] * scale, top + at[1] * scale])
     const route = world.tracks.main.map(([a, b]) => [left + a * scale, top + b * scale])
     const labels: Point[] = []
-    for (const { at, dx, dy, button } of pins) {
-      const px = left + at[0] * scale, py = top + at[1] * scale
+    const labelWidth = plan.querySelector<HTMLElement>('.landmark')!.offsetWidth
+    const inset = labelWidth / 2 + 6
+    const offset = labelWidth / 2 - 16
+    highlight.hidden = true
+    for (const [i, { place, card, button }] of sites.entries()) {
+      const [px, py] = locations[i]
+      const show = () => {
+        highlight.dataset.place = place.id
+        highlight.style.left = px + 'px'
+        highlight.style.top = py + 'px'
+        highlight.hidden = false
+        button?.classList.add('highlight')
+      }
+      button?.classList.remove('highlight')
+      if (card.matches(':hover, :focus-visible')) show()
+      card.onmouseenter = card.onfocus = show
+      card.onmouseleave = card.onblur = () => {
+        if (highlight.dataset.place === place.id) highlight.hidden = true
+        button?.classList.remove('highlight')
+      }
+      if (!place.pin || !button) continue
+      const { dx, dy } = place.pin
       let bx = px + dx, by = py + dy, best = Infinity
-      for (let u = 50; u <= w - 50; u += 8) {
+      for (let u = inset; u <= w - inset; u += 8) {
         for (let v = 28; v <= h - 28; v += 8) {
           const score = (u - px - dx) ** 2 + (v - py - dy) ** 2
           if (score >= best) continue
-          if (labels.some(([a, b]) => Math.abs(a - u) < 96 && Math.abs(b - v) < 50)) continue
-          if (sites.some(([a, b]) => Math.abs(a - u) < 54 && Math.abs(b - v) < 32)) continue
-          const clearance = streetDistance(route, u, v)
-          const cost = score + 12 * Math.max(0, 60 - clearance) ** 2
+          if (labels.some(([a, b]) => Math.abs(a - u) < labelWidth + 6 && Math.abs(b - v) < 50)) continue
+          if (locations.some(([a, b]) => Math.abs(a - u) < inset + 4 && Math.abs(b - v) < 32)) continue
+          const clearance = Math.min(streetDistance(route, u - offset, v), streetDistance(route, u + offset, v))
+          const cost = score + 100 * Math.max(0, 46 - clearance) ** 2
           if (cost < best) {
             bx = u
             by = v

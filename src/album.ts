@@ -2,20 +2,17 @@ import * as T from 'three'
 import cameras from '../data/cameras.json'
 
 const photographs = cameras.filter(camera => camera.public)
-type View = (typeof photographs)[number]
+export type View = (typeof photographs)[number]
 
 export function album(
-  renderer: T.WebGLRenderer,
-  scene: T.Scene,
-  daily: T.Group,
-  sky: (camera: T.Camera) => void,
-  resize: () => void,
+  canvas: HTMLCanvasElement,
+  menu: HTMLDialogElement,
   open: () => void,
-  fly: (view: View) => void,
+  lock: (view: View) => void,
+  release: (explore: boolean) => void,
 ) {
   const el = (id: string) => document.getElementById(id)!
   const archive = el('archive') as HTMLImageElement
-  const canvas = el('reproduction') as HTMLCanvasElement
   const credit = el('credit') as HTMLAnchorElement
   const status = el('photo-status')
   archive.onload = () => {
@@ -34,7 +31,7 @@ export function album(
   const range = adjust.querySelector('input')!
   const divider = el('divider')
   const settings = { pair: 100, overlay: 50, split: 50 }
-  let mode: keyof typeof settings = 'pair'
+  let mode: keyof typeof settings = 'overlay'
 
   function adjustPhoto() {
     const value = range.valueAsNumber
@@ -45,20 +42,19 @@ export function album(
     divider.style.left = value + '%'
   }
   range.oninput = adjustPhoto
-  for (const id of ['pair', 'overlay', 'split'] as const) {
-    el(id).onclick = () => {
-      mode = id
-      for (const key of Object.keys(settings)) el(key).setAttribute('aria-pressed', String(key === mode))
-      comparison.classList.toggle('stacked', mode !== 'pair')
-      const parent = mode === 'pair' ? el('original') : model
-      parent.append(scan)
-      divider.hidden = mode !== 'split'
-      adjust.hidden = mode === 'pair'
-      el('setting').textContent = mode === 'overlay' ? 'Photo opacity' : 'Split position'
-      range.valueAsNumber = settings[mode]
-      adjustPhoto()
-    }
+  function compare(id: keyof typeof settings) {
+    mode = id
+    for (const key of Object.keys(settings)) el(key).setAttribute('aria-pressed', String(key === mode))
+    comparison.classList.toggle('stacked', mode !== 'pair')
+    const parent = mode === 'pair' ? el('original') : model
+    parent.append(scan)
+    divider.hidden = mode !== 'split'
+    adjust.hidden = mode === 'pair'
+    el('setting').textContent = mode === 'overlay' ? 'Photo opacity' : 'Split position'
+    range.valueAsNumber = settings[mode]
+    adjustPhoto()
   }
+  for (const id of ['pair', 'overlay', 'split'] as const) el(id).onclick = () => compare(id)
   divider.ontouchstart = e => e.preventDefault()
   divider.onpointerdown = e => {
     e.stopPropagation()
@@ -125,7 +121,7 @@ export function album(
     magnify(1)
     index = (i + photographs.length) % photographs.length
     const view = photographs[index]
-    const { width, height, caption, position, pitch, yaw, roll, fov, title } = view
+    const { width, height, caption, title } = view
     comparison.classList.toggle('portrait', height > width)
     comparison.style.setProperty('--aspect', String(width / (height + caption)))
     el('subject').textContent = title
@@ -133,7 +129,10 @@ export function album(
     el('comparison').textContent = view.note
     el('count').textContent = index + 1 + ' / ' + photographs.length
     credit.href = view.source
-    credit.textContent = view.credit + ' ↗'
+    const last = view.credit.lastIndexOf(' ') + 1
+    const tail = document.createElement('span')
+    tail.textContent = view.credit.slice(last) + ' ↗'
+    credit.replaceChildren(view.credit.slice(0, last), tail)
     status.hidden = false
     status.textContent = 'Loading photograph…'
     archive.style.visibility = 'hidden'
@@ -141,45 +140,36 @@ export function album(
     archive.width = width
     archive.height = height + caption
     archive.alt = title + ', ' + view.date
-    canvas.setAttribute('aria-label', title + ' reconstructed in the viewer')
-
-    const lens = new T.PerspectiveCamera(fov, width / height, 0.14, 9700)
-    lens.position.fromArray(position)
-    lens.rotation.set(pitch, yaw, roll, 'YXZ')
-    lens.setViewOffset(width, height, 0, 0, width, height + caption)
-    renderer.setDrawingBufferSize(width, height + caption, Math.max(1, 2048 / width))
-    const visible = daily.visible
-    try {
-      if (view.id === 'arrival') daily.visible = false
-      sky(lens)
-      renderer.render(scene, lens)
-      canvas.width = renderer.domElement.width
-      canvas.height = renderer.domElement.height
-      canvas.getContext('2d')!.drawImage(renderer.domElement, 0, 0)
-    } finally {
-      daily.visible = visible
-      resize()
-    }
+    lock(view)
     query.searchParams.set('photo', view.id)
     history.replaceState(null, '', query)
   }
 
-  const launch = () => {
+  function launch() {
     open()
+    model.prepend(canvas)
+    compare(mode)
     show(Math.max(0, index))
   }
+  function close(explore: boolean) {
+    if (canvas.parentElement !== model) return
+    document.body.prepend(canvas)
+    canvas.style.removeProperty('transform')
+    query.searchParams.delete('photo')
+    history.replaceState(null, '', query)
+    release(explore)
+    menu.close()
+    canvas.focus()
+  }
+
   el('photos').onclick = launch
   el('next').onclick = () => show(index + 1)
   el('prev').onclick = () => show(index - 1)
-  el('explore').onclick = () => fly(photographs[index])
-  const menu = document.querySelector<HTMLDialogElement>('#menu')!
+  const explore = () => close(true)
+  el('explore').onclick = explore
   menu.addEventListener('close', () => {
-    if (menu.open && !comparison.hidden) return
-    if (query.searchParams.has('photo')) {
-      canvas.width = 0
-      query.searchParams.delete('photo')
-      history.replaceState(null, '', query)
-    }
+    if (!menu.open) close(false)
   })
   if (index >= 0) launch()
+  return { explore }
 }

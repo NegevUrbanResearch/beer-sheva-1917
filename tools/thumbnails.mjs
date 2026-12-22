@@ -13,7 +13,7 @@ try {
   await page.goto(server.resolvedUrls.local[0])
   await page.waitForSelector('#scene[data-view]')
   for (const [i, place] of places.entries()) {
-    await page.locator('#places').click()
+    await page.locator('#open-map').click()
     const button = page.locator('#list button').nth(i)
     assert.ok((await button.innerText()).startsWith(place.name))
     await button.click()

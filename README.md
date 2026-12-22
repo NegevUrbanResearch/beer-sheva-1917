@@ -25,9 +25,9 @@ Open the local URL Vite prints. The generated terrain and scene are in Git. You 
 | Look around | Drag, use the arrow keys, or double-click for mouse look. Escape releases the pointer. |
 | Change mode | Press R to mount or dismount. Press F to fly or land on foot. Use **Walk** for narrow gates. |
 | Change altitude | Press E to rise or Q to descend in flight. |
-| Compare photographs | Open **Photos**. Choose **Pair**, adjust the opacity in **Overlay**, or drag the divider in **Split**. |
-| Visit a landmark | Select a card in **Places**. For a flight to a landmark, open the [map](docs/views/map.jpg) with M or the small map. |
-| Find the train | On the map, select the locomotive to jump to it, or choose [**Follow train**](docs/views/follow.jpg). Move or press Escape to stop following. |
+| Compare photographs | Open **Photos**. Adjust the opacity in **Overlay**, drag the divider in **Split**, or choose **Pair**. Use **Explore from here**, Escape, or WASD to fly from the photograph. Close with × to return to your previous view. |
+| Visit a landmark | Select the small map or press M to open [**Town Map & Places**](docs/views/map.jpg). Select a pin or a card to fly there. |
+| Find the train | Select the locomotive on the map or choose [**Follow train**](docs/views/follow.jpg). Drag to orbit. Use WASD, Escape, or **Stop following** to leave. |
 | Hear wind near the garden | Open **?** and enable simulated wind. Sound starts off. |
 | Hide or restore the display | Press H. |
 | Use a touchscreen | Move with the left pad. Drag the scene to look and use the arrows to change height. |

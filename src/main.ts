@@ -2,10 +2,11 @@ import * as T from 'three'
 import { town } from './scene'
 import { streets } from '../data/streets.json'
 import streetUrl from '../data/streets.json?url'
-import { album } from './album'
+import { album, type View } from './album'
 import { destinations, mapView, townMap, type Place } from './map'
 import { civicGarden } from './garden'
 import { gardenSound } from './sound'
+import { mount } from './mount'
 
 const canvas = document.querySelector<HTMLCanvasElement>('#scene')!
 const loading = document.querySelector<HTMLElement>('#loading')!
@@ -22,19 +23,27 @@ type Mode = keyof typeof modes
 
 async function start() {
   $('street-data').setAttribute('href', streetUrl)
-  const structural = new URLSearchParams(location.search).has('structural')
+  const params = new URLSearchParams(location.search)
+  const structural = params.has('structural')
+  const capture = params.has('capture')
   const {
     renderer, camera, scene, daily, terrain, sky, solid, floor,
     animate, showTrain, advanceTrain, locomotive,
-  } = await town(canvas, structural)
+  } = await town(canvas, structural, capture)
   const reduced = matchMedia('(prefers-reduced-motion: reduce)')
   const { height, world } = terrain
   const listen = gardenSound(camera, terrain)
-  let resized = true
+  let photo: View | undefined
+  let viewDirty = true
   function resize() {
-    resized = true
-    renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5, 1850 / innerWidth))
-    renderer.setSize(innerWidth, innerHeight, false)
+    viewDirty = true
+    if (photo) {
+      const { width, height, caption } = photo
+      const scale = capture ? Math.max(1, 2048 / width) : Math.min(1800 / width, 1800 / (height + caption))
+      renderer.setDrawingBufferSize(width, height + caption, scale)
+      return
+    }
+    renderer.setDrawingBufferSize(innerWidth, innerHeight, Math.min(devicePixelRatio, 1.5, 1850 / innerWidth))
     camera.aspect = innerWidth / innerHeight
     camera.fov = T.MathUtils.clamp(65 / Math.sqrt(camera.aspect), 65, 76)
     camera.updateProjectionMatrix()
@@ -46,8 +55,11 @@ async function start() {
   const drawMap = townMap(world, places, locomotive.position, flyTo)
   let trackTrain: (() => void) | undefined
   const unfollow = $('unfollow')
+  const orbit = new T.Vector2()
+  let destination: Place | undefined
   const garden = civicGarden(world)
-  const p = camera.position
+  const p = new T.Vector3()
+  let horse: ReturnType<typeof mount> | undefined
   let mode: Mode = 'walk'
   let eye = modes.walk.eye
   let stride = 0
@@ -57,10 +69,15 @@ async function start() {
   let yaw = 0,
     pitch = 0,
     hideAt = 0
-  function setMode(next: Mode, mount = false) {
-    unfollow.hidden = true
+  function setMode(next: Mode, easeHeight = false) {
     const feet = p.y - eye
-    if (!mount || mode === 'fly' || reduced.matches) eye = modes[next].eye
+    if (!easeHeight || mode === 'fly' || reduced.matches) eye = modes[next].eye
+    if (next === 'ride' && !structural && !horse) {
+      horse = mount(camera)
+      camera.add(horse.root)
+      scene.add(camera)
+    }
+    viewDirty = true
     mode = next
     velocity.set(0, 0, 0)
     if (mode !== 'fly') {
@@ -88,35 +105,24 @@ async function start() {
   function bearing({ at, target }: Place) {
     return Math.atan2(at[0] - target[0], at[1] - target[1])
   }
-  function visit(place: Place, stageTrain = false) {
+  function visit(place: Place) {
     const { at, altitude, tilt } = place
-    if (stageTrain && place.train) showTrain(place.train, reduced.matches)
-    eye = modes.walk.eye
+    if (place.train) showTrain(place.train, reduced.matches)
+    const next = altitude ? 'fly' : mode === 'ride' ? 'ride' : 'walk'
+    eye = modes[next].eye
     p.set(at[0], height(...at) + (altitude ?? eye), at[1])
     yaw = bearing(place)
     pitch = tilt
-    setMode(altitude ? 'fly' : 'walk')
+    setMode(next)
+    destination = place
     menu.close()
     canvas.focus()
   }
-  for (const place of places) {
-    const button = document.createElement('button')
-    const image = new Image()
-    image.alt = ''
-    image.fetchPriority = 'low'
-    image.src = './places/' + place.id + '.jpg'
-    const label = document.createElement('span')
-    const description = document.createElement('small')
-    description.textContent = place.description
-    label.append(place.name, description)
-    button.append(image, label)
-    button.onclick = () => visit(place, true)
-    $('list').append(button)
-  }
-  const sections = { atlas: 'Town map', destinations: 'Places', album: 'Photos', about: 'Controls and sources' }
+  const sections = { atlas: 'Town Map & Places', album: 'Photos', about: 'Controls and sources' }
   function open(section: keyof typeof sections) {
     stop()
     finish()
+    if (document.pointerLockElement) document.exitPointerLock()
     for (const id of Object.keys(sections)) $(id).hidden = id !== section
     menu.className = section === 'album' ? 'photos' : section
     menu.setAttribute('aria-label', sections[section])
@@ -128,28 +134,39 @@ async function start() {
   addEventListener('resize', () => {
     if (menu.open && trackTrain) trackTrain = drawMap(p.x, p.z, yaw)
   })
-  function trainView() {
+  function trainView(dt: number) {
+    orbit.x += dt * 1.68 * (down('ArrowLeft') - down('ArrowRight') - stick.x)
+    orbit.y += dt * 1.35 * (down('ArrowDown') - down('ArrowUp') + stick.y)
+    orbit.y = T.MathUtils.clamp(orbit.y, -0.14, 1.37)
     const engine = locomotive.position
-    const distance = camera.aspect < 1 ? 1.5 : 1
-    p.set(10 * distance, 0, 12 * distance).applyQuaternion(locomotive.quaternion).add(engine)
-    p.y = Math.max(engine.y + 7, height(p.x, p.z) + 5)
-    yaw = Math.atan2(p.x - engine.x, p.z - engine.z) + 0.12
+    const distance = camera.aspect < 1 ? 24 : 16
+    const radius = distance * Math.cos(orbit.y)
+    const angle = Math.atan2(10, 12) + orbit.x
+    p.set(radius * Math.sin(angle), 0, radius * Math.cos(angle)).applyQuaternion(locomotive.quaternion).add(engine)
+    p.y = Math.max(engine.y + 1.6 + distance * Math.sin(orbit.y), height(p.x, p.z) + 1.8)
+    yaw = Math.atan2(p.x - engine.x, p.z - engine.z)
     pitch = Math.atan2(engine.y + 1.6 - p.y, Math.hypot(p.x - engine.x, p.z - engine.z))
   }
-  function goToTrain(follow: boolean) {
-    setMode('fly')
-    unfollow.hidden = !follow
-    trainView()
-    menu.close()
-    canvas.focus()
+  function follow(active: boolean) {
+    if (active) setMode('fly')
+    unfollow.hidden = !active
+    $('follow').querySelector('span')!.textContent = active ? 'Stop following' : 'Follow train'
+    for (const button of document.querySelectorAll<HTMLButtonElement>('nav .modes button, #photos, #list button, .landmark'))
+      button.disabled = active
+    $('vertical').hidden = active || mode !== 'fly'
+    if (active) {
+      destination = undefined
+      orbit.set(0, camera.aspect < 1 ? 0.23 : 0.33)
+      hint.textContent = 'Drag to orbit     WASD or Esc to stop following'
+      menu.close()
+    } else {
+      hint.textContent = modes[mode].hint
+    }
+    if (!menu.open) canvas.focus()
   }
-  $('jump').onclick = $('train-pin').onclick = () => goToTrain(false)
-  $('follow').onclick = () => goToTrain(true)
-  unfollow.onclick = () => {
-    unfollow.hidden = true
-    canvas.focus()
-  }
-  $('places').onclick = () => open('destinations')
+  $('train-pin').onclick = () => follow(true)
+  $('follow').onclick = () => follow(Boolean(unfollow.hidden))
+  unfollow.onclick = () => follow(false)
   $('help').onclick = () => open('about')
   menu.onclick = (e) => {
     if (e.target !== menu) return
@@ -175,25 +192,34 @@ async function start() {
   }
   addEventListener('blur', stop)
   addEventListener('keydown', (e) => {
-    if (menu.open || e.ctrlKey || e.metaKey || e.altKey) return
-    if (e.code === 'Escape') unfollow.hidden = true
+    if (e.ctrlKey || e.metaKey || e.altKey) return
+    if (photo && (e.code === 'Escape' || /^Key[WASD]$/.test(e.code))) {
+      e.preventDefault()
+      photos.explore()
+    }
+    if (menu.open) return
+    if (!unfollow.hidden) {
+      if (e.code === 'Escape' || /^Key[WASD]$/.test(e.code)) follow(false)
+      else if (/^Key[FREQ]$/.test(e.code)) return
+    }
     if (e.code === 'KeyM' && !e.repeat) open('atlas')
     if (e.code === 'KeyH' && !e.repeat) document.body.classList.toggle('clean')
     if (!/^(Key[WASDFREQ]|Arrow(Up|Down|Left|Right)|Shift(Left|Right))$/.test(e.code)) return
     e.preventDefault()
-    unfollow.hidden = true
     finish()
     if (e.code === 'KeyF' && !e.repeat) setMode(mode === 'fly' ? 'walk' : 'fly')
     if (e.code === 'KeyR' && !e.repeat) setMode(mode === 'ride' ? 'walk' : 'ride', true)
     keys.add(e.code)
   })
   addEventListener('keyup', (e) => keys.delete(e.code))
+  canvas.ontouchstart = e => e.preventDefault()
   canvas.onpointerdown = (e) => {
-    unfollow.hidden = true
+    if (photo) return
     finish()
     if (!document.pointerLockElement) canvas.setPointerCapture(e.pointerId)
   }
   canvas.ondblclick = () => {
+    if (photo) return
     if (!document.pointerLockElement && matchMedia('(pointer:fine)').matches) {
       canvas.requestPointerLock?.().catch(() => {
         hint.textContent = 'Drag to look around'
@@ -203,14 +229,19 @@ async function start() {
     }
   }
   canvas.onpointermove = (e) => {
+    if (photo) return
     if (!canvas.hasPointerCapture(e.pointerId) && document.pointerLockElement !== canvas) return
     const sensitivity = e.pointerType === 'touch' ? 0.005 : 0.003
+    if (!unfollow.hidden) {
+      orbit.x -= e.movementX * sensitivity
+      orbit.y += e.movementY * sensitivity
+      return
+    }
     yaw -= e.movementX * sensitivity
     pitch = T.MathUtils.clamp(pitch - e.movementY * sensitivity, -1.53, 1.53)
   }
   const pad = $('stick')
   pad.onpointerdown = (e) => {
-    unfollow.hidden = true
     finish()
     pad.setPointerCapture(e.pointerId)
   }
@@ -227,7 +258,6 @@ async function start() {
   for (const [i, button] of Array.from($('vertical').querySelectorAll('button')).entries()) {
     const code = i ? 'KeyQ' : 'KeyE'
     button.onpointerdown = (e) => {
-      unfollow.hidden = true
       finish()
       button.setPointerCapture(e.pointerId)
       keys.add(code)
@@ -288,10 +318,11 @@ async function start() {
   }
   let transition: ((dt: number) => void) | undefined
   function travel(place: Place, seconds: number, sample: (t: number) => void) {
-    unfollow.hidden = true
     menu.close()
     canvas.focus()
     if (reduced.matches) return visit(place)
+    destination = undefined
+    canvas.setAttribute('aria-busy', 'true')
     let elapsed = 0
     transition = dt => {
       elapsed += dt
@@ -306,12 +337,26 @@ async function start() {
     const start = p.clone()
     const startYaw = yaw, startPitch = pitch
     const [x, z] = place.at
-    const endY = floor(x, z, height(x, z)) + modes.walk.eye
+    const ground = height(x, z)
+    const endY = place.altitude
+      ? ground + place.altitude
+      : floor(x, z, ground) + (mode === 'ride' ? modes.ride.eye : modes.walk.eye)
     const range = Math.hypot(x - p.x, z - p.z)
-    const peak = Math.max(start.y, endY) + T.MathUtils.clamp(range * 0.24, 55, 440)
     const turn = bearing(place) - yaw
     const delta = Math.atan2(Math.sin(turn), Math.cos(turn))
     const { lerp, smoothstep } = T.MathUtils
+    if (range < 120) {
+      const lift = 15 + range / 12
+      travel(place, 1.15 + range / 180, t => {
+        const across = smoothstep(t, 0, 1)
+        const arc = Math.sin(Math.PI * t) ** 2
+        p.set(lerp(start.x, x, across), lerp(start.y, endY, across) + lift * arc, lerp(start.z, z, across))
+        yaw = startYaw + delta * across
+        pitch = lerp(startPitch, place.tilt, across) - 0.48 * arc
+      })
+      return
+    }
+    const peak = Math.max(start.y, endY) + T.MathUtils.clamp(range * 0.24, 55, 440)
     travel(place, 2.4 + Math.min(range / 1100, 1.6), t => {
       const across = smoothstep(t, 0.18, 0.82)
       const up = smoothstep(t, 0, 0.38), down = smoothstep(t, 0.62, 1)
@@ -324,6 +369,7 @@ async function start() {
     transition?.(Infinity)
   }
   reduced.onchange = () => {
+    viewDirty = true
     if (reduced.matches) finish()
     else wake()
   }
@@ -338,29 +384,48 @@ async function start() {
       pitch = places[0].tilt - 0.77 * t
     })
   }
-  album(
-    renderer,
-    scene,
-    daily,
-    sky,
-    resize,
-    () => open('album'),
-    (view) => {
-      p.fromArray(view.position)
-      yaw = view.yaw
-      pitch = view.pitch
+  function reportView(position: T.Vector3, heading: number, tilt: number) {
+    const { x, y, z } = position
+    const values = [x, y, z, heading, tilt, y - height(x, z)]
+    canvas.dataset.view = JSON.stringify(values.map(v => +v.toFixed(3)))
+  }
+
+  function lockPhoto(view: View) {
+    photo = view
+    if (horse) horse.root.visible = false
+    const { width, height, caption, position, pitch, yaw, roll, fov } = view
+    camera.position.fromArray(position)
+    camera.rotation.set(pitch, yaw, roll, 'YXZ')
+    camera.fov = fov
+    camera.setViewOffset(width, height, 0, 0, width, height + caption)
+    daily.visible = !structural && view.id !== 'arrival'
+    resize()
+    sky(camera)
+    renderer.render(scene, camera)
+    reportView(camera.position, yaw, pitch)
+    viewDirty = false
+  }
+
+  function releasePhoto(explore: boolean) {
+    if (explore) {
+      destination = undefined
+      p.copy(camera.position)
+      yaw = camera.rotation.y
+      pitch = camera.rotation.x
       setMode('fly')
-      menu.close()
-      canvas.focus()
-    },
-  )
-  const previous = new T.Vector3()
+    }
+    photo = undefined
+    daily.visible = !structural
+    camera.clearViewOffset()
+    resize()
+  }
+  const photos = album(canvas, menu, () => open('album'), lockPhoto, releasePhoto)
   let last = performance.now(),
     lastMap = 0,
     mapDirty = true
   let scheduled = false
   function paused() {
-    return document.hidden || (menu.open && (!trackTrain || reduced.matches || structural))
+    return document.hidden || (menu.open && !photo && (!trackTrain || reduced.matches || structural))
   }
   function wake() {
     last = performance.now()
@@ -372,7 +437,7 @@ async function start() {
     if (trackTrain && (!menu.open || $('atlas').hidden)) {
       trackTrain = undefined
       document.querySelector<HTMLCanvasElement>('#plan canvas')!.width = 0
-      resized = true
+      viewDirty = true
     }
     wake()
   })
@@ -386,30 +451,47 @@ async function start() {
     last = now
     const live = !reduced.matches && !structural
     if (live) advanceTrain(dt)
+    if (photo) {
+      if (viewDirty || (live && daily.visible && animate(dt))) renderer.render(scene, camera)
+      viewDirty = false
+      requestAnimationFrame(frame)
+      return
+    }
     if (menu.open) {
       trackTrain?.()
       requestAnimationFrame(frame)
       return
     }
     if (transition) transition(dt)
-    else if (!unfollow.hidden) trainView()
+    else if (!unfollow.hidden) trainView(dt)
     else move(dt)
-    const moving = resized || !previous.equals(p) || camera.rotation.x !== pitch || camera.rotation.y !== yaw
+    const moving = viewDirty || !camera.position.equals(p) || camera.rotation.x !== pitch || camera.rotation.y !== yaw
+    const refreshMap = viewDirty
     if (moving) {
+      camera.position.copy(p)
       camera.rotation.set(pitch, yaw, 0, 'YXZ')
       listen()
       sky(camera)
-      previous.copy(p)
-      resized = false
+      viewDirty = false
       mapDirty = true
     }
-    const animated = live && animate(dt)
+    const riding = mode === 'ride' && !transition
+    if (horse) {
+      horse.root.visible = riding
+      if (riding) horse.update(dt, stride, velocity.length(), yaw, reduced.matches)
+    }
+    const animated = live && (animate(dt) || riding)
     if (moving || animated) renderer.render(scene, camera)
-    if ((live || mapDirty) && now - lastMap > 80) {
+    if ((live || mapDirty) && (now - lastMap > 80 || refreshMap)) {
       const agl = p.y - height(p.x, p.z)
-      map(p.x, p.z, yaw, agl, mapDirty)
+      if (destination && mapDirty) {
+        const [x, z] = destination.at
+        if (Math.hypot(p.x - x, p.z - z, agl - (destination.altitude ?? eye)) > 1) destination = undefined
+      }
+      map(p.x, p.z, yaw, agl, mapDirty, destination?.name)
       if (mapDirty) {
-        canvas.dataset.view = JSON.stringify([p.x, p.y, p.z, yaw, pitch, agl].map((v) => +v.toFixed(3)))
+        reportView(p, yaw, pitch)
+        if (!transition) canvas.removeAttribute('aria-busy')
         mapDirty = false
       }
       lastMap = now

@@ -45,8 +45,8 @@ try {
   const mosque = await page.evaluate(() => level())
   await page.keyboard.press('Escape')
   async function visit(name) {
-    await page.locator('#places').tap()
-    await page.getByRole('button', { name }).tap()
+    await page.locator('#open-map').tap()
+    await page.locator('#list').getByRole('button', { name }).tap()
   }
   await visit(/^Civic garden/)
   await page.waitForFunction((far) => level() > far * 2, mosque)

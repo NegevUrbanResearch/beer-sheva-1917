@@ -65,13 +65,13 @@ function figure(index: number, bones: T.Bone[], parts: T.BufferGeometry[]) {
     geometry.setAttribute('color', colors)
     geometry.setAttribute('skinIndex', joints)
     geometry.setAttribute('skinWeight', weights)
+    geometry.deleteAttribute('uv')
     parts.push(geometry)
   }
   function cloth(bone: T.Bone, color: number, depth: number, profile: Point[]) {
     const shape = new T.LatheGeometry(profile.map(([y, r]) => new T.Vector2(r, y)), 12)
     add(bone, color, shape.scale(1, 1, depth))
   }
-  cloth(hips, trousers, 0.72, [[-0.084, 0], [-0.081, 0.18], [-0.002, 0.202], [0.073, 0.161]])
   cloth(chest, vest, 0.69, [[-0.02, 0.162], [0.11, 0.177], [0.27, 0.212], [0.34, 0.217], [0.38, 0.176], [0.409, 0.075]])
   for (const y of [0.15, 0.21, 0.27, 0.33])
     add(chest, 0xb59561, oval.clone().scale(0.009, 0.009, 0.008), 0, y, 0.12 + 0.028 * T.MathUtils.smoothstep(y, 0.105, 0.25))
@@ -112,11 +112,57 @@ function figure(index: number, bones: T.Bone[], parts: T.BufferGeometry[]) {
     add(elbow, ivory, new T.CylinderGeometry(0.052, 0.047, 0.038, 8), 0, -0.247)
     add(elbow, skin, oval.clone().scale(0.037, 0.095, 0.044), 0, -0.316)
     add(elbow, skin, oval.clone().scale(0.018, 0.045, 0.019).rotateX(-0.35), -side * 0.016, -0.319, 0.039)
-    cloth(thigh, trousers, 1.14, [[-0.46, 0.075], [-0.36, 0.094], [-0.19, 0.103], [-0.067, 0.099], [0.007, 0.088]])
     cloth(shin, trousers, 1.1, [[-0.429, 0.061], [-0.38, 0.057], [-0.1, 0.086], [0.058, 0.082]])
     add(ankle, shoe, oval.clone().scale(0.069, 0.059, 0.145), 0, -0.024, 0.056)
     return { side, shoulder, elbow, thigh, shin, ankle }
   })
+  function joinTrousers() {
+    const points: number[] = [], faces: number[] = []
+    function vertex(x: number, y: number, z: number) {
+      points.push(x, y, z)
+      return points.length / 3 - 1
+    }
+    function join(lower: number[], upper: number[]) {
+      for (let i = 0; i < lower.length; i++) {
+        const j = (i + 1) % lower.length
+        faces.push(lower[i], lower[j], upper[i], upper[j], upper[i], lower[j])
+      }
+    }
+    function waist(y: number, radius: number) {
+      return Array.from({ length: 16 }, (_, i) => {
+        const a = i * Math.PI / 8
+        return vertex(radius * Math.sin(a), y, 0.72 * radius * Math.cos(a))
+      })
+    }
+    const seat = waist(-0.054, 0.202)
+    join(seat, waist(0.046, 0.185))
+    const inseam = [vertex(0, -0.098, -0.076), vertex(0, -0.11, 0), vertex(0, -0.098, 0.076)]
+    const legs = limbs.map(({ side, thigh }) => {
+      const start = points.length / 3
+      function leg(y: number, radius: number) {
+        return Array.from({ length: 12 }, (_, i) => {
+          const a = (i - 1) * Math.PI / 6
+          return vertex(thigh.position.x + side * radius * Math.sin(a), y, side * radius * 1.14 * Math.cos(a))
+        })
+      }
+      const knee = leg(-0.46, 0.075), lower = leg(-0.36, 0.094), upper = leg(-0.2, 0.097)
+      join(knee, lower)
+      join(lower, upper)
+      const opening = side > 0
+        ? [...seat.slice(0, 9), ...inseam]
+        : [...seat.slice(8), seat[0], ...inseam.slice().reverse()]
+      join(upper, opening)
+      return { start, end: points.length / 3, slot: bones.push(thigh) - 1 }
+    })
+    const shape = new T.BufferGeometry()
+    shape.setAttribute('position', new T.Float32BufferAttribute(points, 3))
+    shape.setIndex(faces)
+    shape.computeVertexNormals()
+    add(hips, trousers, shape)
+    for (const { start, end, slot } of legs)
+      for (let i = start; i < end; i++) shape.attributes.skinIndex.setX(i, slot)
+  }
+  joinTrousers()
   function pose(seconds: number, stride: number, pace: number) {
     const t = seconds * (0.84 + index % 5 * 0.048) + index * 2.05
     const sway = Math.sin(2 * Math.PI * stride)
@@ -188,7 +234,6 @@ export function pedestrians(parent: T.Group, height: Height) {
           shadow.makeTranslation(px + Math.cos(yaw) * r, y + 0.014, pz - Math.sin(yaw) * r)
           shade.setMatrixAt(2 * i + side, shadow)
         }
-        shade.instanceMatrix.needsUpdate = true
       }
       updates.push(seconds => {
         if (!walking) {
@@ -209,6 +254,7 @@ export function pedestrians(parent: T.Group, height: Height) {
       })
       return root
     })
+    updates.push(() => { shade.instanceMatrix.needsUpdate = true })
     const mesh = new T.SkinnedMesh(mergeGeometries(parts), new T.MeshLambertMaterial({ vertexColors: true }))
     mesh.add(...roots)
     mesh.bind(new T.Skeleton(bones))

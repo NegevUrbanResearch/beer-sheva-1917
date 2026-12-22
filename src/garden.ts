@@ -34,24 +34,27 @@ export function civicGarden(world: World) {
     return distance
   }
 
-  function run(from: Point, to: Point, bays: number, kind: 'gate' | 'cut' | 'field' = 'gate') {
+  function run(from: Point, to: Point, bays: number, kind: 'gate' | 'cut' | 'field' = 'gate', inset = 0) {
     const [a, b] = point(...from)
     const [r, t] = point(...to)
     const length = Math.hypot(r - a, t - b)
     const ux = (r - a) / length, uz = (t - b) / length
     const at = (s: number): Point => [a + ux * s, b + uz * s]
+    function nearest(px: number, pz: number) {
+      return Math.max(inset, Math.min(length, (px - a) * ux + (pz - b) * uz))
+    }
     function blocks(px: number, pz: number) {
-      const along = Math.max(0, Math.min(length, (px - a) * ux + (pz - b) * uz))
+      const along = nearest(px, pz)
       return Math.hypot(px - a - along * ux, pz - b - along * uz) < 0.43
     }
-    return { kind, bays, from, to, at, blocks, length, ux, uz }
+    return { kind, bays, from, to, at, blocks, nearest, length, ux, uz }
   }
   const fieldCorner: Point = [-47.2, -26.6]
   const fences = [
     run([-1.7, near[1]], near, 7), run([1.7, near[1]], east, 8),
     run([27.25, -2.7], east, 4), run([27.34, 1.8], far, 5),
     run([1.7, far[1]], far, 7), run([-1.7, far[1]], cutStart, 3),
-    run([palace[0], 1.7], cutEnd, 2), run([-25.18, -1.7], near, 7),
+    run([palace[0], 1.7], cutEnd, 2, 'gate', 0.2), run([-25.18, -1.7], near, 7, 'gate', 0.2),
     run(cutStart, cutEnd, 6, 'cut'),
     run(fieldCorner, [-47.2, -1.4], 7, 'field'),
     run([-47.2, 2.2], [-47.2, 15.8], 4, 'field'),
@@ -64,10 +67,12 @@ export function civicGarden(world: World) {
       const tangent = ((a - x) * dz - (b - z) * dx) / (radius * radius)
       return [a - (b - z) * tangent, b + (a - x) * tangent]
     }
-    for (const { blocks, ux, uz } of fences) {
+    for (const { blocks, at, nearest } of fences) {
       if (!blocks(a + dx, b + dz)) continue
-      const step = dx * ux + dz * uz
-      return [a + step * ux, b + step * uz]
+      const [x, z] = at(nearest(a, b))
+      const nx = a - x, nz = b - z
+      const inward = (nx * dx + nz * dz) / (nx * nx + nz * nz)
+      return [a + dx - nx * inward, b + dz - nz * inward]
     }
   }
 

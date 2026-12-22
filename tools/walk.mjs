@@ -26,6 +26,11 @@ const stops = town ? [
   ['inside', -371.66, 182.78, -377, 189],
   ['rim', -377.085, 188.66, -377, 189],
   ['pass', -378, 193, -377, 189],
+  ['west-path', -382, 193, -396, 171],
+  ['west-inside', -394.3, 174.9, -399.44, 170.12],
+  ['west-exit', -399.44, 170.12, -395.75, 171.44],
+  ['west-outside', -397.36, 167.86, -392.21, 172.61],
+  ['west-return', -392.21, 172.61, -377, 189],
 ] : [
   ['landing', -374.93, 135.48, -379.43, 99.58, 0.17],
   ['gate', -376, 115, -377, 107, 0.16],
@@ -77,8 +82,8 @@ try {
   await page.goto(server.resolvedUrls.local[0])
   await page.waitForFunction(() => document.querySelector('#loading').hidden, null, { polling: 100 })
   if (town) {
-    await page.locator('#places').click()
-    await page.getByRole('button', { name: /^Market street/ }).click()
+    await page.locator('#open-map').click()
+    await page.locator('#list').getByRole('button', { name: /^Market street/ }).click()
   }
   await page.evaluate(() => window.advance(150))
   if (!town && !edges) {
@@ -170,10 +175,18 @@ try {
     await writeFile(out + '/breeze.png', gust)
     await writeFile(out + '/lifted.png', lifted)
     await writeFile(out + '/rest.png', rest)
-    await page.locator('#places').click()
-    assert.equal(await page.evaluate(() => window.advance(1000)), 0, 'Modal left an animation loop running')
-    await page.getByRole('button', { name: /^Railway station/ }).click()
+    await page.locator('#help').click()
+    assert.equal(await page.evaluate(() => window.advance(1000)), 0, 'Help left an animation loop running')
+    await page.keyboard.press('Escape')
+    await page.locator('#open-map').click()
+    await page.locator('#list').getByRole('button', { name: /^Railway station/ }).click()
     await page.waitForFunction(() => window.advance(50) > 0, null, { polling: 100 })
+    await page.evaluate(() => {
+      window.dispatchEvent(new KeyboardEvent('keydown', { code: 'ShiftLeft' }))
+      window.dispatchEvent(new KeyboardEvent('keyup', { code: 'ShiftLeft' }))
+      window.advance(100)
+    })
+    assert.equal(await page.locator('#near').textContent(), 'Railway station')
     const station = () => page.screenshot({ clip: { x: 300, y: 180, width: 700, height: 400 } })
     const arriving = await station()
     const pending = await page.evaluate(() => {

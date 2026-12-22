@@ -23,7 +23,7 @@ try {
 
   async function capture(structural) {
     const file = structural ? 'structural.png' : 'canvas.png'
-    await page.goto(server.resolvedUrls.local[0] + '?photo=' + selected[0].id + (structural ? '&structural' : ''))
+    await page.goto(server.resolvedUrls.local[0] + '?capture&photo=' + selected[0].id + (structural ? '&structural' : ''))
     await page.waitForSelector('#album:visible')
     for (const camera of cameras.slice(cameras.indexOf(selected[0]))) {
       const { id, image, width, height, caption } = camera
@@ -34,7 +34,7 @@ try {
           return [img.src.split('/').pop(), img.naturalWidth, img.naturalHeight]
         })
         assert.deepEqual(source, [image, width, height + caption])
-        const png = await page.locator('#reproduction').evaluate(canvas => canvas.toDataURL())
+        const png = await page.locator('#model #scene').evaluate(canvas => canvas.toDataURL())
         assert.deepEqual(errors, [])
         await mkdir(join(out, id), { recursive: true })
         await writeFile(join(out, id, file), Buffer.from(png.split(',')[1], 'base64'))

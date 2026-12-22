@@ -37,8 +37,8 @@ async function measure(url) {
   await page.goto(url)
   await page.waitForSelector('#scene[data-view]')
   async function turn(length) {
-    await page.locator('#places').click()
-    await page.getByRole('button', { name: new RegExp('^' + stop) }).click()
+    await page.locator('#open-map').click()
+    await page.locator('#list').getByRole('button', { name: new RegExp('^' + stop) }).click()
     await page.waitForFunction(name => document.querySelector('#near').textContent === name, stop)
     await page.waitForTimeout(350)
     return page.evaluate(async ({ length, code }) => {

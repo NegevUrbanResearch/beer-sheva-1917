@@ -61,12 +61,11 @@
             <circle cx="12" cy="13" r="4" /></svg
           ><span>Photos</span>
         </button>
-        <button id="places" aria-haspopup="dialog">Places</button>
         <button id="help" aria-label="Controls and sources" aria-haspopup="dialog">?</button>
       </nav>
     </header>
     <div id="location">
-      <button id="open-map" aria-label="Open town map" aria-haspopup="dialog" title="Open town map (M)">
+      <button id="open-map" aria-label="Open Town Map &amp; Places" aria-haspopup="dialog" aria-keyshortcuts="M">
         <canvas id="map" width="288" height="288" aria-hidden="true"></canvas>
         <span id="mini-train" hidden>
           <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -78,9 +77,7 @@
             <use href="#engine"/>
           </svg>
         </span>
-        <svg class="expand" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-          <path d="M2 7V2h5m2 12h5V9M2 2l4 4m8 8-4-4"/>
-        </svg>
+        <span class="map-label">Map · M</span>
       </button>
       <div class="locality">
         <div id="near"></div>
@@ -101,21 +98,16 @@
     <dialog id="menu" aria-label="Explore Beer Sheva">
       <form method="dialog"><button aria-label="Close">×</button></form>
       <section id="atlas" hidden>
-        <h2>Town map</h2>
+        <h2>Town Map &amp; Places</h2>
         <div id="plan">
           <canvas aria-label="Beer Sheva in spring 1917, north up"></canvas>
-          <button id="train-pin" aria-label="Go to locomotive" title="Jump to train">
+          <span id="place-pin" hidden></span>
+          <button id="train-pin" aria-label="Follow locomotive" title="Follow train">
             <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#engine"/></svg>
           </button>
         </div>
-        <div id="train-actions">
-          <button id="jump"><svg width="22" height="22" aria-hidden="true"><use href="#engine"/></svg>Jump to train</button>
-          <button id="follow">Follow train</button>
-        </div>
-      </section>
-      <section id="destinations">
-        <h2>Places</h2>
-        <div id="list"></div>
+        <button id="follow"><svg width="22" height="22" aria-hidden="true"><use href="#engine"/></svg><span>Follow train</span></button>
+        <div id="list" role="group" aria-label="Places"></div>
       </section>
       <section id="album" hidden>
         <h2 id="subject"></h2>
@@ -145,7 +137,6 @@
           <figure>
             <figcaption>Spring 1917 · Reconstruction</figcaption>
             <div class="frame" id="model">
-              <canvas id="reproduction" role="img"></canvas>
               <div id="divider" hidden></div>
             </div>
             <span id="lens">Estimated camera position and lens</span>
@@ -161,7 +152,7 @@
           <button id="prev" aria-label="Previous photograph">←</button>
           <span id="count" aria-live="polite"></span>
           <button id="next" aria-label="Next photograph">→</button>
-          <button id="explore">Fly from here</button>
+          <button id="explore">Explore from here</button>
         </footer>
       </section>
       <section id="about">
@@ -178,9 +169,9 @@
           Press R to ride on horseback or dismount. Walk through narrow gates and courtyards.
           Press F to fly or land on foot. Use E to rise or Q to descend. Press H to hide or show the controls.
         </p>
-        <p>Open the small map or press M. Choose a landmark to fly there. Move to skip the flight.</p>
-        <p>Select the locomotive to jump to its current position. Choose Follow train to travel alongside it.
-          Move or press Escape to stop following.</p>
+        <p>Open the small map or press M. Choose a pin or a place to fly there. Move to skip the flight.</p>
+        <p>Select the locomotive or Follow train to travel alongside it. Drag to orbit the train.
+          Use WASD, Escape or Stop following to leave it.</p>
         <p>
           On touchscreens, move with the left pad and drag the view to look. Use the arrows to change height
           in flight.
@@ -206,7 +197,8 @@
           which stood in spring 1917. The eastern routes and airfield are particularly uncertain.
         </p>
         <p>
-          The location label gives the nearest mapped modern street within 25 metres. Historical map
+          The location label gives the nearest mapped modern street in the Civic garden.
+          Elsewhere it shows streets within 25 metres. Historical map
           alignment varies, especially in the east. The original street names are uncertain.
         </p>
         <p>
@@ -230,7 +222,8 @@
         </p>
         <p>
           In Photos, compare the views side by side, adjust photo opacity in Overlay or drag the divider in Split.
-          Select a detail to zoom. The camera angles are estimates.
+          Select a detail to zoom. Choose Explore from here, press Escape or use WASD to leave the photo
+          at the same viewpoint. The camera angles are estimates.
           November photographs show the town after the battle.
           The gardener, traders and passersby are imagined. Wartime photographs guide the horse carriage
           and steam train. Their colors, journeys and timing are inferred. The procession appears only
