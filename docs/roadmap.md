@@ -40,13 +40,13 @@ Chronological plan for Beer Sheva Old City reconstruction. Work one milestone pe
 - [x] Merge or instance repeated geometry. Pause continuous rendering in hidden tabs and under dialogs. Freeze animation under reduced motion.
 - [x] Check the close-ups, nine structural comparisons, both npm suites and the breeze and town walks. See [2B evidence and limits](handoff.md#milestone-2b-evidence).
 
-### Milestone 2C (active next) · Realistic Negev ground, wadi banks and embankment transitions
-- [ ] Upgrade `tools/terrain.py`, `src/landscape.ts`, `src/relief.ts`, and `src/railway.ts` from flat white-noise Lambert shading to historically faithful matte PBR terrain (`MeshStandardMaterial`, high matte roughness `0.85–0.98`, mipmapped + anisotropic detail normal/roughness maps with anti-tiling UV blending).
-- [ ] Pre-bake DEM-derived macro terrain detail (slope, micro-curvature/erosion gullies, drainage braids, and subtle outskirts fallow/field borders visible in `B02020.jpg` and the March 1917 aerial) so aerial views match the tonal richness and relief of the real photographs without looking artificial.
-- [ ] Add slope-driven rough eroded loess, exposed stone/scree, and instanced 3D rubble/rock clusters + dry scrub tufts along wadi bluffs and where raised railway bridge embankments/piers meet natural ground (keeping rails/ballast crisp), verified against `A01993C`, `H12284`, `B02020`, and `aerial`.
-- **Done when:** Bridge embankment connections, wadi banks, streets, and aerial views show crisp, natural matte earth detail without tiling artifacts or frame-rate regression, and all tests pass.
+### Milestone 2C (complete locally) · Negev ground, wadi banks and railway fills
+- [x] Share a matte `MeshStandardMaterial` across terrain, ramps and fills. Blend rotated, mipmapped soil detail at two scales with anisotropic filtering and roughness between 0.85 and 0.98.
+- [x] Bake slope, curvature and runoff from the elevation grid. Add inferred dry braids and six field patches near the wadi. Keep the walking grid unchanged.
+- [x] Blend railway fills into the banks. Add exposed stone, clustered rubble and sparse dry scrub at bluffs, fill edges and pier feet.
+- [x] Inspect close-ups and four archival comparisons. Check crossing profiles, fill heights, GPU time, both npm suites, both walks and the animated scenes. See [2C evidence and limits](handoff.md#milestone-2c-evidence).
 
-### Milestone 2D (after 2C) · Exploration UX, horseback riding and timeline-ready HUD
+### Milestone 2D (active next) · Exploration UX, horseback riding and timeline-ready HUD
 - [ ] Add a 3-mode exploration switcher (`Walk` · `Ride` · `Fly`): smooth mounted horseback riding (~2.25 m eye height, ~2.5× speed, subtle feel, keeping `Walk` for narrow garden gates, courtyards, and shopfronts).
 - [ ] Upgrade `src/album.ts` with a live **Photo Overlay mode** (opacity slider / split-wipe directly over the 3D render) alongside side-by-side comparison.
 - [ ] Make the minimap clickable to open a **fullscreen interactive map** with highlighted landmark pins (Palace, Mosque, Station, Viaduct, Market, Orchard, Trestle) and smooth **GTA-style fly-to camera transitions** (rise → glide → descend; instant on reduced motion).

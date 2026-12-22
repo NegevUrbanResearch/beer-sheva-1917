@@ -12,32 +12,56 @@ function filtered(texture: T.DataTexture) {
   return texture
 }
 
-function gravel() {
+function soilDetail() {
   const rng = random(414)
   const n = 512
-  const pixels = new Uint8Array(n * n).fill(128)
-  for (let i = 0; i < 3400; i++) {
+  const pixels = new Uint8ClampedArray(n * n * 4)
+  const heights = new Float32Array(n * n)
+  const wrapped = (x: number, z: number) => ((z + n) % n) * n + (x + n) % n
+  const toneChannel = 2, roughnessChannel = 3
+  for (let i = 0; i < heights.length; i++) {
+    const grain = rng() - 0.5
+    heights[i] = grain * 0.19
+    pixels[4 * i + toneChannel] = 128 + grain * 50
+    pixels[4 * i + roughnessChannel] = 240 + rng() * 10
+  }
+  for (let i = 0; i < 4600; i++) {
     const x = Math.floor(rng() * n),
       z = Math.floor(rng() * n)
-    const radius = 0.9 + 3.6 * rng() ** 4
+    const radius = 0.85 + 4.4 * rng() ** 4
     const angle = rng() * Math.PI,
       c = Math.cos(angle),
       s = Math.sin(angle)
-    const aspect = 1 + rng(),
-      tone = 90 + rng() * 114
+    const aspect = 1 + rng()
+    const tone = 96 + rng() * 103
+    const roughness = 217 + 20 * rng()
     const range = Math.ceil(radius * 1.5)
     for (let j = -range; j <= range; j++) {
       for (let k = -range; k <= range; k++) {
         const u = (k * c + j * s) / radius
         const v = ((j * c - k * s) * aspect) / radius
-        const r = u * u + v * v + (rng() - 0.5) * 0.38
-        const index = ((z + j + n) % n) * n + ((x + k + n) % n)
-        if (r < 1) pixels[index] = Math.min(255, tone + (j * 51 - k * 32) / radius)
-        else if (r < 1.9) pixels[index] = 60 + (r - 1) * 75
+        const r = u * u + v * v + (rng() - 0.5) * 0.34
+        const p = wrapped(x + k, z + j)
+        if (r < 1) {
+          heights[p] = radius * 0.35 * Math.sqrt(1 - r)
+          pixels[4 * p + toneChannel] = tone
+          pixels[4 * p + roughnessChannel] = roughness
+        } else if (r < 1.7 && heights[p] < 0.1) {
+          pixels[4 * p + toneChannel] *= 0.6 + (r - 1) * 0.57
+        }
       }
     }
   }
-  const texture = filtered(new T.DataTexture(pixels, n, n, T.RedFormat))
+  for (let z = 0; z < n; z++) {
+    for (let x = 0; x < n; x++) {
+      const i = wrapped(x, z) * 4
+      const normalX = heights[wrapped(x - 1, z)] - heights[wrapped(x + 1, z)]
+      const normalZ = heights[wrapped(x, z - 1)] - heights[wrapped(x, z + 1)]
+      pixels[i] = 128 + 64 * normalX
+      pixels[i + 1] = 128 + 64 * normalZ
+    }
+  }
+  const texture = filtered(new T.DataTexture(new Uint8Array(pixels.buffer), n, n))
   texture.wrapS = texture.wrapT = T.RepeatWrapping
   return texture
 }
@@ -149,6 +173,6 @@ export function groundUniforms(world: World) {
     garden: { value: new T.Vector4(x, z, Math.cos(angle), Math.sin(angle)) },
     town: { value: town },
     street: { value: streetDetail(world) },
-    gravel: { value: gravel() },
+    soilDetail: { value: soilDetail() },
   }
 }

@@ -64,14 +64,15 @@ export type Height = (x: number, z: number) => number
 export const goodsShed = 'shed-17'
 
 export async function load() {
-  const [json, binary, surface] = await Promise.all([
+  const [json, binary, surface, landforms] = await Promise.all([
     fetch('./world.json').then((r) => r.json()),
     fetch('./ground.bin').then((r) => r.arrayBuffer()),
     new T.TextureLoader().loadAsync('./surface.png'),
+    new T.TextureLoader().loadAsync('./landforms.png'),
   ])
   const world = schema.parse(json)
   const heights = new Int16Array(binary)
-  return { world, height: terrainHeight(world.axis, heights), surface, heights }
+  return { world, height: terrainHeight(world.axis, heights), surface, landforms, heights }
 }
 
 export function terrainHeight(axis: number[], heights: Int16Array): Height {

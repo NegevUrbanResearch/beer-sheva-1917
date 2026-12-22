@@ -1,6 +1,8 @@
 import * as T from 'three'
+import { bankDetails } from './banks'
 import { civicGarden } from './garden'
 import { streetDistance } from './map'
+import type { Line } from './railway'
 import { Batch } from './structures'
 import { trees } from './trees'
 import { random, type Point, type Terrain } from './world'
@@ -14,11 +16,13 @@ function inside(x: number, z: number, points: Point[]) {
   return inPlot
 }
 
-export function planting(scene: T.Scene, { world, height }: Terrain, gardener: T.Group, fountain: T.Group, counter: T.Vector3) {
+export function planting(scene: T.Scene, { world, height }: Terrain, gardener: T.Group, fountain: T.Group, counter: T.Vector3, main: Line) {
   const rng = random(604)
   const beds = random(884)
   const wood = new Batch()
-  const stones = new Batch(new T.IcosahedronGeometry(0.5))
+  const pebble = new T.IcosahedronGeometry(0.5)
+  const stones = new Batch(pebble)
+  const roadGravel = new Map<string, Batch>()
   const plants = trees(height)
   const { tree, shrub, tuft, rosette, contact, draw } = plants
   contact(counter.x, height(counter.x, counter.z), counter.z, 2.3)
@@ -353,15 +357,21 @@ export function planting(scene: T.Scene, { world, height }: Terrain, gardener: T
           x = a + t * (c - a) - s * (d - b),
           z = b + t * (d - b) + s * (c - a)
         const h = 0.018 + rng() ** 3 * 0.08
-        stones.add(j % 2 ? 0xb39871 : 0x988168, x, height(x, z), z, h * 1.8, h * 0.61, h, rng() * 6)
+        const tile = `${Math.floor(x / 256)},${Math.floor(z / 256)}`
+        if (!roadGravel.has(tile)) roadGravel.set(tile, new Batch(pebble))
+        roadGravel.get(tile)!.add(j % 2 ? 0xb39871 : 0x988168, x, height(x, z), z, h * 1.8, h * 0.61, h, rng() * 6)
       }
     }
   }
   for (const [species, x, z, h] of world.inferredTrees) plants[species](x, z, h)
+  bankDetails(scene, world, height, main, plants)
   wood.draw(scene)
   stones.draw(scene, false)
+  const gravel = Array.from(roadGravel.values(), batch => batch.draw(scene, false))
+  for (const tile of gravel) tile.computeBoundingSphere()
   const trunk = draw(scene)
   const person = gardener.position
-  return (x: number, z: number) =>
+  const obstacle = (x: number, z: number) =>
     barriers.some((blocked) => blocked(x, z)) || Math.hypot(x - person.x, z - person.z) < 0.78 || trunk(x, z)
+  return { obstacle, gravel }
 }

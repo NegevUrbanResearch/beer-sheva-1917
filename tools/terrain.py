@@ -2,6 +2,7 @@ import hashlib
 import json
 from pathlib import Path
 
+import cv2
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
 from pyproj import Transformer
@@ -46,6 +47,97 @@ def channel_mask(channels, x, z):
             radius = np.hypot(u - t * (c-a), v - t * (d-b)) / (w + (h-w) * t)
             mask[iz, ix] = np.maximum(mask[iz, ix], np.clip((.61 - radius) * 5, 0, 1))
     return mask
+
+
+def runoff(elevation, slope, rng):
+    dz, dx = np.gradient(elevation)
+    speed = np.maximum(np.hypot(dx, dz), 1e-6)
+    dx /= speed
+    dz /= speed
+    flow = np.zeros_like(elevation)
+    z, x = np.nonzero((slope > .03) & (rng.random(slope.shape) < .15))
+    u, v = x.astype(np.float32), z.astype(np.float32)
+    for _ in range(28):
+        u -= dx[z, x]
+        v -= dz[z, x]
+        i = np.rint(u).astype(int).clip(0, flow.shape[1]-1)
+        j = np.rint(v).astype(int).clip(0, flow.shape[0]-1)
+        downhill = elevation[j, i] < elevation[z, x]
+        x, z, u, v = i[downhill], j[downhill], u[downhill], v[downhill]
+        np.add.at(flow, (z, x), 1)
+    return cv2.GaussianBlur(np.clip((flow-3)/12, 0, 1), (0, 0), .7)
+
+
+def dry_braids(channels, rng):
+    bed = np.zeros((EXTENT, EXTENT), np.float32)
+    for channel in channels:
+        x, z, widths = np.array(channel).T
+        distance = np.r_[0, np.cumsum(np.hypot(np.diff(x), np.diff(z)))]
+        along = np.arange(0, distance[-1], 2)
+        center = np.column_stack([np.interp(along, distance, a) for a in (x, z)])
+        width = np.interp(along, distance, widths)
+        normal = np.gradient(center, axis=0)[:, ::-1] * [-.5, .5]
+
+        def meander():
+            offsets = rng.normal(0, .13, (1, len(along)//46 + 1))
+            return cv2.resize(offsets, (len(along), 1), interpolation=cv2.INTER_CUBIC).ravel()
+
+        for offset, radius in [(-.15, .017), (.04, .039), (.16, .024)]:
+            path = center + normal * ((offset + meander()) * width)[:, None]
+            spread = normal * (np.maximum(.004, radius + .18*meander()) * width)[:, None]
+            polygon = np.vstack([path + spread, (path - spread)[::-1]])
+            cv2.fillPoly(bed, [np.rint((polygon + EXTENT - 1)/2).astype(np.int32)], 1.)
+    return .65*cv2.GaussianBlur(bed, (0, 0), .9) + .35*cv2.GaussianBlur(bed, (0, 0), 3.)
+
+
+def inferred_fallow():
+    plots = [
+        [(-218, 863), (-120, 816), (-47, 919), (-166, 966)],
+        [(-120, 816), (-14, 793), (64, 905), (-47, 919)],
+        [(-14, 793), (94, 795), (144, 877), (64, 905)],
+        [(161, 675), (250, 701), (287, 669), (193, 629)],
+        [(250, 701), (358, 747), (423, 681), (287, 669)],
+        [(358, 747), (514, 818), (557, 710), (423, 681)],
+    ]
+    fields = np.zeros((EXTENT, EXTENT), np.float32)
+    for i, plot in enumerate(plots):
+        p = (np.array(plot, np.int32) + EXTENT) // 2
+        cv2.fillPoly(fields, [p], -.17 if i % 2 else -.25)
+        cv2.polylines(fields, [p], True, .12, 1)
+    return cv2.GaussianBlur(fields, (0, 0), .6)
+
+
+def landforms(ground, channels, surface):
+    rng = np.random.default_rng(1917)
+
+    def noise(metres):
+        n = EXTENT*2 // metres
+        samples = rng.standard_normal((n, n), dtype=np.float32)
+        return cv2.resize(samples, (EXTENT, EXTENT), interpolation=cv2.INTER_CUBIC)
+
+    z, x = np.indices((EXTENT, EXTENT), dtype=np.float32)
+    u, v = (axis + 1.5*noise(35) + .6*noise(12) for axis in (x, z))
+    dem = cv2.remap(ground.astype(np.float32), (u+.5)/4, (v+.5)/4,
+                    cv2.INTER_LINEAR, borderMode=cv2.BORDER_REFLECT)
+    dem = cv2.GaussianBlur(dem, (0, 0), 1.35)
+    slope = np.hypot(*np.gradient(dem, 2))
+    curvature = dem - cv2.GaussianBlur(dem, (0, 0), 5.)
+    clods = cv2.remap(noise(7), u, v, cv2.INTER_LINEAR)
+    patches = cv2.remap(noise(42), u, v, cv2.INTER_LINEAR)
+    exposure = np.clip((slope-.033)*5.2, 0, 1) * (.75+.16*clods+.16*patches)
+    rills = runoff(dem + .13*noise(16) + .04*clods, slope, rng)
+    bed = cv2.remap(dry_braids(channels, rng), u, v, cv2.INTER_LINEAR)
+    masks = surface.convert("RGB").resize((EXTENT, EXTENT))
+    road, wash, garden = np.moveaxis(np.asarray(masks, np.float32), -1, 0) / 255
+    open_ground = 1 - np.maximum(road, garden)
+    rills *= (.78 + .19*clods) * (1 - .65*wash)
+    drainage = np.maximum(rills, bed*wash*(.58+.25*patches+.15*clods+.13*noise(14)))
+    fields = inferred_fallow() * (1 - wash) * (.93 + .09*clods)
+    tone = .07*noise(167) + .05*patches + .035*clods + fields
+    tone += .19*np.tanh(2*curvature) - .17*drainage
+    rgb = np.stack([exposure, drainage, tone], axis=2) * open_ground[:, :, None]
+    rgb[:, :, 2] += .5
+    return Image.fromarray(np.uint8(np.clip(np.rint(rgb*64)*4, 0, 255)))
 
 
 def shadow_volumes(building):
@@ -121,8 +213,10 @@ def generate_terrain(tile, world, output):
             for t in np.arange(0, height, .75):
                 shadow.polygon([pixel(p + t * offset) for p in corners], fill=118)
     shade = shade.filter(ImageFilter.GaussianBlur(1.35))
-    Image.merge("RGBA", (surface.filter(ImageFilter.GaussianBlur(.8)), wash,
-                        grove.filter(ImageFilter.GaussianBlur(.55)), shade)).save(output / "surface.png")
+    cover = Image.merge("RGBA", (surface.filter(ImageFilter.GaussianBlur(.8)), wash,
+                                 grove.filter(ImageFilter.GaussianBlur(.55)), shade))
+    cover.save(output / "surface.png")
+    landforms(ground[area, area], world["channels"], cover).save(output / "landforms.png")
 
 
 if __name__ == "__main__":

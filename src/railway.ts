@@ -103,7 +103,12 @@ function alignment(points: Point[], bridges: Crossing[], height: Height, vertice
       lerp(a.z, b.z, t) + side * lerp(a.nz, b.nz, t),
     )
   }
-  return { cuts, sections, samples, bridges, at, levels, length: distances[distances.length - 1] }
+  function toe(s: number, side: number, angle = 0) {
+    const width = runout(at(s), height)
+    const p = at(s + width * Math.sin(angle), side * (shoulder + width * Math.cos(angle)))
+    return p.setY(height(p.x, p.z))
+  }
+  return { cuts, sections, samples, bridges, at, toe, levels, length: distances[distances.length - 1] }
 }
 
 function grade(lines: Line[]) {
@@ -398,32 +403,54 @@ function runout(p: T.Vector3, height: Height) {
   return 0.55 + 1.35 * (p.y - height(p.x, p.z))
 }
 
-function embankment(parts: Parts, line: Line, height: Height, a: number, b: number) {
-  const { at, levels } = line
-  const start = levels.some((c) => c.end === a)
-  const end = levels.some((c) => c.start === b)
-  for (const side of sides) {
-    function toe(s: number, along = 0, across = 1) {
-      const width = runout(at(s), height)
-      const p = at(s + along * width, side * (shoulder + across * width))
-      return p.setY(height(p.x, p.z) - 0.16)
+function embankments(lines: Line[], height: Height) {
+  const positions: number[] = [], indices: number[] = []
+  const steps = [0, 0.3, 0.6, 0.82, 1]
+  function profile(top: T.Vector3, toe: T.Vector3) {
+    const first = positions.length / 3
+    for (const t of steps) {
+      const x = lerp(top.x, toe.x, t), z = lerp(top.z, toe.z, t)
+      positions.push(x, lerp(top.y, height(x, z), t) - (t === 1 ? 0.04 : 0), z)
     }
-    parts.face(at(a, side * shoulder), at(b, side * shoulder), toe(b), toe(a), earth)
-    if (!start && !end) continue
-    const s = start ? a : b
-    const out = start ? -1 : 1
-    const top = at(s, side * shoulder)
-    let previous = toe(s)
-    for (let i = 1; i <= 8; i++) {
-      const angle = i * Math.PI / 16
-      const p = toe(s, out * Math.sin(angle), Math.cos(angle))
-      parts.face(top, previous, p, top, earth)
-      previous = p
-    }
-    const bottom = at(s + out * runout(at(s), height))
-    bottom.y = height(bottom.x, bottom.z) - 0.16
-    parts.face(top, previous, bottom, at(s), earth)
+    return first
   }
+  function connect(a: number, b: number, side: number) {
+    if (side > 0) [a, b] = [b, a]
+    for (let i = 1; i < steps.length; i++, a++, b++)
+      indices.push(a, b, a + 1, a + 1, b, b + 1)
+  }
+  for (const { at, toe, cuts, levels } of lines) {
+    for (const side of sides) {
+      let previous = -1
+      for (const s of cuts) {
+        if (levels.some(b => b.start < s && s < b.end)) continue
+        const direction = levels.some(b => b.start === s) ? 1 : levels.some(b => b.end === s) ? -1 : 0
+        const top = at(s, side * shoulder)
+        const edge = profile(top, toe(s, side))
+        if (previous >= 0 && direction !== -1) connect(previous, edge, side)
+        previous = edge
+        if (!direction) continue
+        let last = edge
+        for (let i = 1; i <= 8; i++) {
+          const next = profile(top, toe(s, side, direction * i * Math.PI / 16))
+          connect(last, next, side * direction)
+          last = next
+        }
+        connect(last, profile(at(s), toe(s, 0, direction * Math.PI / 2)), side * direction)
+      }
+    }
+  }
+  const mesh = new T.BufferGeometry()
+  mesh.setAttribute('position', new T.Float32BufferAttribute(positions, 3))
+  mesh.setIndex(indices)
+  mesh.computeVertexNormals()
+  const normals = mesh.getAttribute('normal')
+  for (let i = steps.length - 1; i < normals.count; i += steps.length) {
+    const x = positions[3 * i], z = positions[3 * i + 2]
+    const n = new T.Vector3(height(x - 4, z) - height(x + 4, z), 8, height(x, z - 4) - height(x, z + 4)).normalize()
+    normals.setXYZ(i, n.x, n.y, n.z)
+  }
+  return mesh
 }
 
 function trackside(parts: Parts, line: Line, building: Building, height: Height) {
@@ -495,6 +522,9 @@ export function railway(scene: T.Scene, world: World, height: Height, groundMate
   }
   const routes = Object.values(lines)
   grade(routes)
+  const fills = new T.Mesh(embankments(routes, height), groundMaterial)
+  fills.castShadow = fills.receiveShadow = true
+  scene.add(fills)
   const ramp = levelCrossings(scene, groundMaterial, parts, lines.main, world.roads, height)
   const station = trackside(parts, lines.main, world.buildings.find(b => b.kind === 'station')!, height)
   const loading = trackside(parts, lines.goods, world.buildings.find(b => b.id === goodsShed)!, height)
@@ -509,7 +539,6 @@ export function railway(scene: T.Scene, world: World, height: Height, groundMate
       const bridge = bridges.find((c) => Math.abs((a + b) / 2 - c.offset) < c.length / 2)
       const half = bridge ? deckHalf : shoulder
       parts.face(at(a, -half), at(b, -half), at(b, half), at(a, half), 0x8b795e, 0.94 + (i % 5) / 50)
-      if (!bridge) embankment(parts, line, height, a, b)
       for (const side of sides) {
         const rail = side * 0.56
         parts.beam(at(a, rail, 0.147), at(b, rail, 0.147), 0.07, 0.134, 0x51463d)

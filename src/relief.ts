@@ -19,3 +19,9 @@ export const reliefNormal = `
   float areaScale = dot(dx, cross(dy, normal));
   normal = normalize(normal - slope * sign(areaScale) / max(abs(areaScale), 1e-8));
 `
+
+export const soilNormal = `
+  ${reliefNormal}
+  vec3 grainNormal = mat3(viewMatrix) * vec3(pebbles.x, 0., pebbles.y);
+  normal = normalize(normal + (grainNormal - normal * dot(normal, grainNormal)) * scatter);
+`

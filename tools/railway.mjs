@@ -11,7 +11,8 @@ world.tracks = railPaths(survey)
 const data = await readFile('public/ground.bin')
 const height = terrainHeight(world.axis, new Int16Array(data.buffer, data.byteOffset, data.length / 2))
 const scene = new T.Scene()
-const { floor, main, station } = railway(scene, world, height, new T.MeshBasicMaterial())
+const earth = new T.MeshBasicMaterial()
+const { floor, main, station } = railway(scene, world, height, earth)
 
 const tiles = new Map()
 const cell = x => Math.floor(x / 3)
@@ -94,10 +95,25 @@ for (const [name, points] of Object.entries(world.tracks)) {
   console.log(name, sections, 'track sections checked')
 }
 
-for (const { at, id } of world.crossings) {
+const slopes = scene.children.filter(mesh => mesh.material === earth)
+const probe = new T.Raycaster(new T.Vector3(), new T.Vector3(0, -1, 0))
+for (const { at, id, offset, length } of world.crossings) {
   const ground = height(...at)
   assert.equal(floor(...at, ground), ground, id + ' below')
   assert.ok(floor(...at, 20) > ground + 3, id + ' above')
+  for (const end of [-1, 1]) {
+    for (const side of [-1, 1]) {
+      for (const distance of [2, 3, 4, 6, 8, 10, 12]) {
+        const { x, z } = main.at(offset + end * (length / 2 + 3), side * distance)
+        probe.ray.origin.set(x, 100, z)
+        const [hit] = probe.intersectObjects(slopes, false)
+        const terrain = height(x, z)
+        const visible = Math.max(terrain, hit?.point.y ?? -Infinity)
+        const error = Math.abs(floor(x, z, terrain) - visible)
+        assert.ok(error < 0.14, `${id} fill differs from walking height by ${error} m at ${x},${z}`)
+      }
+    }
+  }
 }
 
 const rollingStock = new T.Group()

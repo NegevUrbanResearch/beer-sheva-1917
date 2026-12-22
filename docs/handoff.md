@@ -4,17 +4,29 @@ Entry points: [AGENTS.md](../AGENTS.md) (guardrails & thread-stop rules) · [roa
 
 ## Current State Summary
 
-Milestone 2B is complete locally on `codex/spring-1917`. **Milestone 2C is next.** The local viewer has 16 synchronized photo pairs, a moving train, a two-horse carriage and 14 animated townspeople. It retains the 4 km square terrain, 34 roads and surveyed building locations. The mosque faces south. The Serai retains the 15 m garden cut based on the May 1918 aerial. The Governor's Residence and the gabled house across the garden are separate buildings.
+Milestone 2C is complete locally on `codex/spring-1917`. **Milestone 2D is next.** The local viewer has matte ground, dry wadi channels and railway fills that follow the banks. It retains 16 synchronized photo pairs, a moving train, a two-horse carriage and 14 animated townspeople. The 4 km square terrain, 34 roads and surveyed building locations remain fixed. The mosque faces south. The Serai retains the 15 m garden cut based on the May 1918 aerial. The Governor's Residence and the gabled house across the garden are separate buildings.
 
 The [published viewer](https://negevurbanresearch.github.io/beer-sheva-1917/) remains at the earlier nine-photo build. Keep all work local unless the user approves publishing.
 
 ## Immediate Next Steps
 
-Start **Milestone 2C** with the [kickoff prompt](next-thread.md). Compare the wadi, bridge and aerial views before changing the ground. Use the [roadmap](roadmap.md) for terrain materials, DEM detail and transitions at fills and piers. Preserve the rail profile, moving train, road crossings and walkable entrances. Leave horseback riding and the interface for 2D and multi-era work for Phase 3.
+Start **Milestone 2D** with the [kickoff prompt](next-thread.md). Follow the [roadmap](roadmap.md) for riding, photo overlays, map navigation, Places, the timeline and the gallery. Keep Walk available for tight spaces. Use the existing railway floor and terrain heights. Only 1917 is active. Phase 3 owns era switching.
 
 ## Important Context
 
 The survey controls the railway. No independent eastern control emerged. The existing 200 m east-west registration gap remains.
+
+### Milestone 2C evidence
+
+**Photographs.** The 1 March 1917 aerial shows divided fields near the wadi. AWM B02020, dated about 1917, shows the fork and traces of drainage. Shadow obscures much of the bed. AWM H12284, also dated about 1917, shows rough banks and sparse cover. The northern crossing remains a provisional match. AWM A01993C shows fill against the last stone arch in March 1919. It provides later evidence for the transition only.
+
+**Reconstruction.** `npm run generate` bakes `public/landforms.png` at 2 m per texel from the filtered modern elevation grid and modeled channels. Red marks slope exposure, green marks drainage, and blue varies tone around 128. The six field patches, erosion, braids, dry scrub, rubble and soil colors are inferred. The material adds relief without moving the walking surface. The fill mesh samples the existing rail and ground profiles and blends its outer normals into the bank. Some small stones sit partly under the fill.
+
+**Geometry and motion.** Regeneration reproduced the texture and left `ground.bin`, `surface.png` and `world.json` byte-identical to `b2da920`. All 11,562 rail sections passed. The five exported road profiles matched the baseline exactly. At 84 points across both sides of the six bridge approaches, the visible fill or ground was within 0.14 m of the walking height. Both npm suites, both walks and `node tools/life.mjs` passed. See `output/life/` for the pier, fill, trestle, bluff, wash, plain and street views.
+
+**Structural overlays.** Compare `output/2c-before` at `b2da920` with `output/2c-after`. Symmetric mean edge distance at the last arch and bank fell from 12.49 to 12.11 native scan pixels. The full trestle frame worsened from 42.75 to 42.76 px. Its right bank crop was unchanged. The March aerial stayed at 39.63 px to two decimals. The B02020 structural render was pixel-identical. Structural views hide the new material, rubble and scrub, so inspect the normal renders for those details.
+
+**Rendering cost.** The viewer skips terrain tiles outside the camera and distant road gravel during exploration. All four album cameras retained identical normal and structural pixels with these optimizations. Five alternating runs per production build timed 24 matching frames per turn in Chrome at 1440 × 900 on an RTX 5070 Ti. WebGL timer queries measured GPU work with cached shadows. Median GPU time fell at the bridge and market, with the smallest difference above town. More gravel batches added about five draw calls on Market Street. These checks do not establish phone performance. Local runs and ranges are in `output/2c-gpu.json`.
 
 ### Milestone 2B evidence
 
@@ -135,7 +147,7 @@ The linked gallery predates Milestone 1A. For current views, use the live album 
 - **Goods siding.** In the March aerial crop x = 125..234, y = 790..915, `line_angles` with a 35 px minimum found long edges near −79° in the scan and −67° in the render. Keep the survey trace. The number of parallel tracks remains uncertain.
 - **Town details.** Individual yards, upper floors, and plant species remain uncertain. No local evidence established a prickly-pear hedge. Tower record 123 comes from the separate full inventory.
 - **Railway and street life.** The locomotive class, fuel, colors, dimensions, service pattern, civilian activity and exact carriage location remain inferred or unknown.
-- **Negev ground & embankment seams (Milestone 2C).** Terrain currently uses 512² white-noise Lambert shading (`src/landscape.ts`, `src/relief.ts`) without matte PBR roughness/normals, DEM-derived slope/gully/erosion baking, or rough scree/scrub transitions where raised railway bridge embankments and wadi banks meet natural ground (compare `B02020`, `aerial`, `A01993C`, `H12284`).
+- **Wadi and fields.** The modern elevation grid and the photographs cannot establish the exact spring 1917 channels, bank profiles, field corners or vegetation.
 - **Exploration UX, riding & timeline-ready HUD (Milestone 2D).** Add `Ride` mode (`Walk` · `Ride` · `Fly`), photo overlay/split-wipe in `src/album.ts`, clickable fullscreen map with landmark pins and GTA-style fly-to transitions, thumbnail Places cards, era timeline bar shell (`1917` active), mobile/perf polish, and refreshed `docs/views/` gallery renders.
 - **Unresolved historical/GIS items (do not tunnel-vision):**
   - ~200 m east–west registration gap between the civic district and railway bridge (`docs/registration.md`); linear stretch kept until independent eastern ground control exists.
@@ -149,7 +161,8 @@ The linked gallery predates Milestone 1A. For current views, use the live album 
 - `npm run build` — production static build into `dist/`.
 - `npm run test:browser` — Playwright Chrome suite (navigation, 14 places, 16 photo pairs, touch layout, screenshots to `output/views/`).
 - `node tools/walk.mjs --breeze` checks the civic walk, cloth motion, pause and resume, and reduced motion. `node tools/walk.mjs --edges` checks collision sliding.
-- `node tools/life.mjs` captures normal close-ups in `output/life/` and checks motion and the 15 courtyard gates.
+- `node tools/life.mjs` captures normal close-ups of the terrain, railway and street life in `output/life/` and checks motion and the 15 courtyard gates.
+- `python tools/photo_diff.py wadi aerial bridge trestle --out output/2c-after` refreshes the four 2C pairs. Use `python tools/photo_report.py output/2c-before output/2c-after --views bridge trestle wadi aerial` for fixed crops.
 - `node tools/walk.mjs --town` checks the market, courtyard, and eastern streets. Screenshots and poses go to `output/town/`.
 - `node tools/sound.mjs` — opt-in wind audio checks.
 - Install the Python packages with `python -m pip install -r requirements.txt`. The capture uses the project's Playwright, Vite, and local Chrome.

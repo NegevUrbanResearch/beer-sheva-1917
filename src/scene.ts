@@ -63,10 +63,16 @@ export async function town(canvas: HTMLCanvasElement, structural = false) {
   ])
   const { height, world } = terrain
   world.tracks = railPaths(world.tracks)
-  const { sky, groundMaterial } = landscape(scene, terrain)
+  const { sky: updateLandscape, groundMaterial } = landscape(scene, terrain)
   const wall = structures(scene, terrain, annex.scene, cloth.scene)
-  const obstacle = planting(scene, terrain, gardener.scene, fountain.scene, cloth.scene.position)
   const { floor, main, station } = railway(scene, world, height, groundMaterial)
+  const { obstacle, gravel } = planting(scene, terrain, gardener.scene, fountain.scene, cloth.scene.position, main)
+  function sky(lens: T.Camera) {
+    updateLandscape(lens)
+    const reach = 0.18 * canvas.height * lens.projectionMatrix.elements[5]
+    for (const tile of gravel)
+      tile.visible = lens !== camera || tile.boundingSphere!.distanceToPoint(lens.position) < reach
+  }
   const daily = new T.Group()
   daily.add(gardener.scene, cloth.scene)
   const parked = carriage(daily, terrain, coach.scene)
@@ -81,7 +87,7 @@ export async function town(canvas: HTMLCanvasElement, structural = false) {
     const plain = new T.MeshLambertMaterial({ side: T.DoubleSide, color: 0xcccccc })
     const colored = new T.MeshLambertMaterial({ side: T.DoubleSide, vertexColors: true })
     scene.traverse(object => {
-      if (object.name === 'sky' || object.name === 'vegetation') object.visible = false
+      if (object.name === 'sky' || object.name === 'vegetation' || object.name === 'ground-detail') object.visible = false
       if (object instanceof T.Mesh) object.material = object.geometry.hasAttribute('color') ? colored : plain
     })
   }
