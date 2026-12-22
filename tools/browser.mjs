@@ -17,7 +17,9 @@ const nearbyStreets = destinations(world).map(({ at }) => modernStreet(streets, 
 assert.deepEqual(nearbyStreets.slice(0, 4), ['HaAtzmaut', 'HaAtzmaut', 'Keren Kayemet LeIsrael', 'HaAvot'])
 assert.equal(modernStreet(streets, 1800, 1800), undefined)
 for (const well of world.wells) assert.equal(locate(...well), 'Wells')
-for (const point of world.roads.find((r) => r.id === 'market-road').points)
+assert.equal(locate(-426, 191), 'Government palace')
+assert.equal(locate(-361.74, 169.03), 'Civic garden')
+for (const point of world.roads.find((r) => r.id === 'market-road').points.slice(1))
   assert.equal(locate(...point), 'Market street')
 
 const server = await preview({ preview: { host: '127.0.0.1', port: 0 } })

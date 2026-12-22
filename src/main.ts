@@ -9,6 +9,7 @@ import { structures } from './structures'
 import { planting } from './planting'
 import { railway } from './railway'
 import { destinations, mapView } from './map'
+import { civicGarden } from './garden'
 import { gardenSound } from './sound'
 
 const canvas = document.querySelector<HTMLCanvasElement>('#scene')!
@@ -55,6 +56,7 @@ async function start() {
   const floor = railway(scene, world, height)
   const map = mapView(world, document.querySelector<HTMLCanvasElement>('#map')!, streets)
   const places = destinations(world)
+  const garden = civicGarden(world)
   const p = camera.position
   const eye = 1.68
   const keys = new Set<string>()
@@ -219,8 +221,16 @@ async function start() {
     velocity.lerp(step, 1 - Math.exp(-dt * 12))
     const x = T.MathUtils.clamp(p.x + dt * velocity.x, -2000, 2000)
     const z = T.MathUtils.clamp(p.z + dt * velocity.z, -2000, 2000)
-    if (flying || !solid(x, p.z)) p.x = x
-    if (flying || !solid(p.x, z)) p.z = z
+    if (flying || !solid(x, z)) {
+      p.x = x
+      p.z = z
+    } else {
+      const slide = garden.slide(p.x, p.z, x - p.x, z - p.z)
+      if (slide) {
+        if (!solid(...slide)) [p.x, p.z] = slide
+      } else if (!solid(x, p.z)) p.x = x
+      else if (!solid(p.x, z)) p.z = z
+    }
     p.y = flying
       ? T.MathUtils.clamp(p.y + dt * velocity.y, height(p.x, p.z) + eye, 1350)
       : floor(p.x, p.z, p.y - eye) + eye

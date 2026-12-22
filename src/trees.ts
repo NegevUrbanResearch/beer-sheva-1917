@@ -90,9 +90,26 @@ function rootShade() {
 
 const greens = [0x899c6a, 0x657f52, 0x939d59, 0x879c62, 0x808949, 0x708663]
 
+function blade() {
+  const shape = new T.PlaneGeometry(1, 1, 2, 4)
+  const p = shape.getAttribute('position')
+  const colors = []
+  for (let i = 0; i < p.count; i++) {
+    const t = p.getY(i) + 0.5
+    const light = 0.23 + 0.77 * t
+    colors.push(light, light, light)
+    p.setXYZ(i, p.getX(i) * (1 - t ** 2), t - 0.34 * t ** 3, t * t * 0.53 - 0.024 * Math.abs(p.getX(i)))
+  }
+  shape.setAttribute('color', new T.Float32BufferAttribute(colors, 3))
+  shape.computeVertexNormals()
+  return new Batch(shape, new T.MeshLambertMaterial({ side: T.DoubleSide, vertexColors: true }))
+}
+
 export function trees(height: Height) {
   const rng = random(847)
+  const leaves = random(759)
   const foliage = leafSpray()
+  const blades = blade()
   const bark = new Batch(new T.CylinderGeometry(0.31, 0.5, 1, 7, 1, true))
   const guards = new Batch()
   const shade = rootShade()
@@ -140,20 +157,31 @@ export function trees(height: Height) {
     }
   }
 
-  function shrub(x: number, z: number, h: number) {
-    const color = greens[Math.floor(rng() * greens.length)]
+  function shrub(x: number, z: number, h: number, room = Infinity) {
+    const color = new T.Color(greens[Math.floor(rng() * greens.length)])
     const y = height(x, z)
     const root = new T.Vector3(x, y - 0.04, z)
-    const width = h * (0.61 + rng() * 0.55)
+    const width = Math.min(room * 0.76, h * (0.44 + rng() * 0.89))
     contact(x, y, z, width * 2.65)
     const phase = rng() * turn
     for (let j = 0; j < 6; j++) {
       const a = phase + j * 2.4
-      const size = h * (j ? 0.43 + 0.55 * rng() : 1.16)
+      const size = h * (j ? 0.33 + 0.66 * rng() : 1.16)
       const spread = j ? width * (0.22 + rng() * 0.31) : 0
       const tip = new T.Vector3(x + spread * Math.cos(a), y + size * 0.43, z + spread * Math.sin(a))
       branch(root, tip, h * 0.028, 0x705539)
-      tuft(tip, width * 1.16, size, color)
+      const tint = color.clone().multiplyScalar(0.39 + size / h * 0.82)
+      tuft(tip, width * 1.16, size, tint.getHex())
+    }
+  }
+
+  function rosette(x: number, z: number, h: number) {
+    const ground = height(x, z)
+    contact(x, ground, z, h * 1.65)
+    for (let i = 0; i < 15; i++) {
+      const length = h * (0.72 + leaves() * 0.54)
+      blades.add(i < 5 ? 0x788142 : 0x9eab73, x, ground - 0.02, z, length * 0.12, length, length,
+        i * 2.4 + leaves() * 0.34, 0, 0.54 - i * 0.075)
     }
   }
 
@@ -214,7 +242,7 @@ export function trees(height: Height) {
           a,
           0.091,
         )
-        for (const level of [0.26, 0.89, 1.56]) {
+        for (const level of [0.26, 0.89, 1.52]) {
           const half = (0.3 + (0.86 - level) * 0.091) * Math.SQRT1_2
           guards.add(
             level > 1 ? 0x817157 : 0x695f4c,
@@ -226,6 +254,20 @@ export function trees(height: Height) {
             half * 2 + 0.035,
             angle,
           )
+          if (level > 1) continue
+          const mid = half - 0.315 * 0.091 * Math.SQRT1_2
+          guards.add(
+            0x66533c,
+            x + mid * Math.cos(angle),
+            y + level + 0.315,
+            z + mid * Math.sin(angle),
+            0.018,
+            Math.hypot(0.63, 2 * mid),
+            0.023,
+            angle,
+            Math.atan(0.091 * Math.SQRT1_2),
+            Math.atan2(level < 0.5 ? 2 * mid : -2 * mid, 0.63),
+          )
         }
       }
     }
@@ -233,10 +275,11 @@ export function trees(height: Height) {
 
   function draw(scene: T.Scene) {
     foliage.draw(scene)
+    blades.draw(scene)
     bark.draw(scene)
     shade.draw(scene, false)
     guards.draw(scene)
     return (x: number, z: number) => trunks.some(([a, b]) => (x - a) ** 2 + (z - b) ** 2 < 0.29)
   }
-  return { tree, shrub, tuft, contact, draw }
+  return { tree, shrub, tuft, rosette, contact, draw }
 }

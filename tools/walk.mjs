@@ -3,9 +3,17 @@ import { mkdir, writeFile } from 'node:fs/promises'
 import { chromium } from 'playwright-core'
 import { preview } from 'vite'
 
-const [outDir = 'dist', out = 'output/walk'] = process.argv.slice(2)
+const args = process.argv.slice(2)
+const edges = args.includes('--edges')
+const [outDir = 'dist', out = edges ? 'output/edges' : 'output/walk'] = args.filter(a => a !== '--edges')
 const viewport = { width: 1280, height: 800 }
-const stops = [
+const stops = edges ? [
+  ['approach', -360.36, 164.63, -364.2, 174.7],
+  ['post', -364.2, 174.7, -377, 189],
+  ['inside', -371.66, 182.78, -377, 189],
+  ['rim', -377.085, 188.66, -377, 189],
+  ['pass', -378, 193, -377, 189],
+] : [
   ['landing', -374.93, 135.48, -379.43, 99.58, 0.17],
   ['gate', -376, 115, -377, 107, 0.16],
   ['turn', -376, 115, -396, 171],
@@ -91,7 +99,11 @@ try {
     await page.screenshot({ path: out + '/' + name + '.jpg', quality: 94 })
     assert.ok(samples.length && samples.every(p => p[5] === 1.68), 'Left walking height')
     captures.push({ name, ...result })
-    assert.ok(Math.hypot(pose[0] - x, pose[2] - z) < 0.25, 'Blocked before ' + name)
+    const radius = ([a, , b]) => Math.hypot(a + 377.085, b - 188.66)
+    assert.ok(samples.every(p => radius(p) >= 2.999), 'Entered the basin')
+    if (name === 'rim') assert.ok(radius(pose) < 3.12, 'Did not reach the rim')
+    else if (name === 'pass') assert.ok(pose[2] > 191, 'Stuck against the rim')
+    else if (name !== 'post') assert.ok(Math.hypot(pose[0] - x, pose[2] - z) < 0.25, 'Blocked before ' + name)
   }
   await writeFile(out + '/walk.json', JSON.stringify({ viewport, captures }))
   assert.deepEqual(errors, [])

@@ -1,5 +1,6 @@
 import * as T from 'three'
 import annex from '../data/annex.json'
+import { civicGarden } from './garden'
 import { size } from './landmarks'
 import { random, type World } from './world'
 
@@ -71,10 +72,12 @@ function streetDetail(world: World) {
         } else if (u < w + 0.15) {
           const along = a * c + b * s
           const across = b * c - a * s
-          const turn = Math.sin(along * 0.093 + x) * Math.min(0.48, (w - along) * 0.06, (w + along) * 0.06)
+          const taper = Math.min(1, (w - u) / 9)
+          const turn = (0.38 * Math.sin(along * 0.093 + x) + 0.08 * Math.sin(along * 0.42 + z)) * taper
           const rut = (offset: number) => 1 - Math.abs(Math.abs(across - offset) - 0.8) / 0.8
-          const passing = d > 0 ? 0.76 * rut(d - turn) : 0
-          pixels[index + 1] = Math.max(pixels[index + 1], 255 * Math.max(rut(turn), passing))
+          const passing = d > 0 ? 0.91 * rut(d - turn) : 0
+          const wear = 0.68 + 0.32 * taper
+          pixels[index + 1] = Math.max(pixels[index + 1], 255 * wear * Math.max(rut(turn), passing))
         }
       }
     }
@@ -135,12 +138,11 @@ function streetDetail(world: World) {
 }
 
 export function groundUniforms(world: World) {
-  const [[x, z], [a, b], , [c, d]] = world.gardens.find((g) => g.kind === 'garden')!.points
-  const angle = Math.atan2(b - z, a - x)
+  const { x, z, angle } = civicGarden(world)
   const { at, bearing } = world.buildings.find((b) => b.kind === 'mosque')!
   return {
     mosque: { value: new T.Vector4(...at, Math.cos(bearing), Math.sin(bearing)) },
-    garden: { value: new T.Vector4((a + c) / 2, (b + d) / 2, Math.cos(angle), Math.sin(angle)) },
+    garden: { value: new T.Vector4(x, z, Math.cos(angle), Math.sin(angle)) },
     town: { value: town },
     street: { value: streetDetail(world) },
     gravel: { value: gravel() },

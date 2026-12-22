@@ -1,3 +1,4 @@
+import { civicGarden } from './garden.ts'
 import type { Point, World } from './world'
 
 export function destinations(world: World) {
@@ -11,9 +12,7 @@ export function destinations(world: World) {
   const bridge = world.crossings.find((b) => b.id === 'south')!.at
   const wells = world.wells[1]
   const offset = ([x, z]: Point, u: number, v: number): Point => [x + u, z + v]
-  const [a, b, , d] = world.gardens.find((g) => g.kind === 'garden')!.points
-  const center: Point = [(b[0] + d[0]) / 2, (b[1] + d[1]) / 2]
-  const angle = Math.atan2(b[1] - a[1], b[0] - a[0])
+  const { angle, point } = civicGarden(world)
   return [
     {
       name: 'Great Mosque',
@@ -95,8 +94,8 @@ export function destinations(world: World) {
     {
       name: 'Garden fountain',
       description: 'Wartime photographs show the column and basin. The stonework and water level are estimates.',
-      at: offset(center, 11 * Math.cos(angle), 11 * Math.sin(angle)),
-      target: center,
+      at: point(11, 0),
+      target: point(0, 0),
       tilt: 0.14,
     },
     {
@@ -143,7 +142,10 @@ export function nearby(world: World) {
   for (const at of world.wells) sites.push({ name: 'Wells', at })
   for (const { at } of world.crossings) sites.push({ name: 'Railway bridge', at })
   const market = world.roads.find((r) => r.id === 'market-road')!.points
+  const garden = civicGarden(world)
   return (x: number, z: number) => {
+    const [u, v] = garden.local(x, z)
+    if (Math.abs(u) < garden.halfWidth + 5 && Math.abs(v) < garden.halfDepth + 5) return 'Civic garden'
     let nearest = Math.hypot(x + 250, z - 320) < 405 ? 'Old City' : 'Negev'
     let distance = 170
     for (const site of sites) {
@@ -153,6 +155,7 @@ export function nearby(world: World) {
         distance = d
       }
     }
+    if (nearest === 'Government palace' && distance < 39) return nearest
     if (streetDistance(market, x, z) < 14) nearest = 'Market street'
     return nearest
   }
@@ -176,18 +179,25 @@ export function modernStreet(streets: Street[], x: number, z: number) {
 export function mapView(world: World, canvas: HTMLCanvasElement, streets: Street[]) {
   const ctx = canvas.getContext('2d')!
   const locate = nearby(world)
-  const plots = world.gardens.map((g) => {
+  const garden = civicGarden(world)
+  const landmarks = world.buildings.flatMap(({ at, kind, id }) => {
+    if (kind === 'mosque') return [{ at, name: 'Mosque' }]
+    if (kind === 'palace') return [{ at, name: 'Palace' }]
+    if (id === 'garden-east.0.0') return [{ at, name: 'Shops' }]
+    return []
+  })
+  const plots = world.gardens.filter(g => g.kind === 'orchard').map((g) => {
     const path = new Path2D()
     for (const p of g.points) path.lineTo(...p)
     path.closePath()
-    return { name: g.kind === 'garden' ? 'Civic garden' : 'Orange garden', path }
+    return path
   })
   const label = document.querySelector<HTMLElement>('#near')!
   const today = document.getElementById('today')!
   const english = document.getElementById('english')!
   const hebrew = document.getElementById('hebrew')!
   return (x: number, z: number, yaw: number, altitude: number) => {
-    const scale = 144 / Math.min(2150, Math.max(170, altitude * 3.2))
+    const scale = 144 / Math.min(2150, Math.max(80, altitude * 3.2))
     ctx.fillStyle = '#162420d9'
     ctx.clearRect(0, 0, 288, 288)
     ctx.fillRect(0, 0, 288, 288)
@@ -209,6 +219,30 @@ export function mapView(world: World, canvas: HTMLCanvasElement, streets: Street
       ctx.beginPath()
       for (const [a, b] of g.points) ctx.lineTo(a, b)
       ctx.fill()
+    }
+    if (altitude < 35) {
+      ctx.save()
+      ctx.translate(garden.x, garden.z)
+      ctx.rotate(garden.angle)
+      ctx.strokeStyle = '#fae6bd'
+      ctx.lineWidth = 2.5
+      ctx.beginPath()
+      ctx.arc(0, 0, 14.5, 0, Math.PI * 2)
+      ctx.moveTo(-garden.halfWidth, 0)
+      ctx.lineTo(garden.halfWidth, 0)
+      ctx.moveTo(0, -garden.halfDepth)
+      ctx.lineTo(0, garden.halfDepth)
+      ctx.stroke()
+      ctx.fillStyle = '#fff5d9'
+      for (const sign of [-1, 1]) {
+        ctx.beginPath()
+        ctx.arc(sign * garden.halfWidth, 0, 2.4, 0, Math.PI * 2)
+        ctx.fill()
+        ctx.beginPath()
+        ctx.arc(0, sign * garden.halfDepth, 2.4, 0, Math.PI * 2)
+        ctx.fill()
+      }
+      ctx.restore()
     }
     for (const r of world.roads) {
       ctx.beginPath()
@@ -236,15 +270,31 @@ export function mapView(world: World, canvas: HTMLCanvasElement, streets: Street
     ctx.fillStyle = '#fffcec'
     ctx.font = 'bold 25px Segoe UI'
     ctx.textAlign = 'center'
-    ctx.fillText('N', 144, 34)
+    if (altitude < 35 && canvas.clientWidth >= 100) {
+      ctx.strokeStyle = '#172420'
+      ctx.lineWidth = 6
+      for (const { at: [a, b], name } of landmarks) {
+        const dx = (a - x) * scale, dz = (b - z) * scale
+        const distance = Math.hypot(dx, dz)
+        if (distance < 46 || distance > 172) continue
+        const k = Math.min(1, (name === 'Shops' ? 101 : 91) / distance)
+        const px = 144 + dx * k, py = 144 + dz * k + 8
+        ctx.strokeText(name, px, py)
+        ctx.fillText(name, px, py)
+      }
+    }
+    ctx.strokeStyle = '#172420'
+    ctx.lineWidth = 5
+    ctx.strokeText('N', 144, 32)
+    ctx.fillText('N', 144, 32)
     ctx.save()
     ctx.translate(144, 144)
     ctx.rotate(-yaw)
     ctx.beginPath()
-    ctx.moveTo(0, -23)
-    ctx.lineTo(15, 15)
+    ctx.moveTo(0, -19)
+    ctx.lineTo(13, 13)
     ctx.lineTo(0, 9)
-    ctx.lineTo(-15, 15)
+    ctx.lineTo(-13, 13)
     ctx.closePath()
     ctx.fillStyle = '#ffce71'
     ctx.strokeStyle = '#172420'
@@ -253,8 +303,8 @@ export function mapView(world: World, canvas: HTMLCanvasElement, streets: Street
     ctx.fill()
     ctx.restore()
     let nearest = locate(x, z)
-    for (const { name, path } of plots) {
-      if (ctx.isPointInPath(path, x, z)) nearest = name
+    for (const path of plots) {
+      if (ctx.isPointInPath(path, x, z)) nearest = 'Orange garden'
     }
     const place = altitude > 220 ? 'Beer Sheva' : nearest
     if (label.textContent !== place) label.textContent = place
