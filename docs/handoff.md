@@ -6,6 +6,9 @@ The [local viewer](../README.md) now covers the Old City, civic district, railwa
 
 | View | What to compare |
 | --- | --- |
+| [Mosque comparison](views/pair-mosque.jpg) | The November photograph and the spring model differ behind the annex. |
+| [Residence comparison](views/pair-residence.jpg) | Compare the gables and the tree guards. The building identification is tentative. |
+| [Garden](views/garden.jpg) | Check the planting, the axes and the view toward the residence. |
 | [Approach](views/approach.jpg) | The station lies west of the goods yard. The orchard follows the edge of the grid. Compare the [March photograph](aerial.md). |
 | [Mosque](views/mosque.jpg) | Compare the paired windows, door arch, and minaret with P01668.004. The guard trees follow J02503. The positions of the trees are estimates. |
 | [Market](views/market.jpg) | Compare the broad road with H12489. The façades are repetitive. The awnings, sacks, and folded cloth illustrate possible trade. Their locations are conjectural. |
@@ -18,9 +21,9 @@ The most serious geographic issue is the difference between the western alignmen
 
 The [March overlay](aerial.md) also suggests a longer building near the reservoir. Match its walls and the government palace against another view before moving the footprints. Trace the partially enclosed civic plots and compare street widths with an independent scale. Some generated courts and gaps are too regular. The spring airfield layout and the position of the northern braced crossing remain uncertain.
 
-## Next district
+## Civic district
 
-Start with the Great Mosque, the governor's compound, and the garden. The [March aerial](aerial.md), Ottoman volume page 166, and street photographs overlap here. The current walk shows the mosque entrance clearly and places the garden across the street. The space between them still lacks convincing surfaces, plot boundaries, and daily activity.
+Inspect the [four camera comparisons](photographs.md) and the [civic decision log](civic.tsv). The [March aerial](aerial.md), Ottoman volume page 166, and street photographs overlap here. The current walk shows the mosque entrance clearly and places the garden across the street. The [Blender annex, enclosure and planted beds](landmarks.md) are first estimates. Check the gable behind the mosque, the garden skyline and the sparse neighbouring plots against another view.
 
 Refine ground contact, stone and timber weathering, the court, and garden planting before adding a small number of period activities. Keep [documented occupations separate from staged scenes](findings.md). Leave horseback riding until walking feels convincing. Keep free exploration and the pre-battle setting.
 

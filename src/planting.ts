@@ -86,7 +86,11 @@ export function planting(scene: T.Scene, { world, height }: Terrain) {
         if (i === 0 || j === 0 || Math.abs(Math.hypot(i, j) - 3) < 0.55) continue
         const dx = i * 5.1 + rng() - 0.5,
           dz = j * 4.9 + rng() - 0.5
-        tree(x + dx * cos - dz * sin, z + dx * sin + dz * cos, 1.31 + rng() * 1.64)
+        tree(
+          x + dx * cos - dz * sin,
+          z + dx * sin + dz * cos,
+          1.28 + rng() * 1.96 + (j < -1 && i > 1 ? 1.25 : 0),
+        )
       }
     for (let i = -9; i <= 9; i++)
       for (let j = -9; j <= 9; j++) {
@@ -136,7 +140,7 @@ export function planting(scene: T.Scene, { world, height }: Terrain) {
     tree(
       gx + Math.cos(bearing) * distance - Math.sin(bearing) * edge,
       gz + Math.sin(bearing) * distance + Math.cos(bearing) * edge,
-      3.16 + rng() * 1.04,
+      2.61 + rng() * 1.04,
       bearing,
     )
   }
@@ -176,6 +180,14 @@ export function planting(scene: T.Scene, { world, height }: Terrain) {
         tree(...court(u, v), 1.51 + rng() * 0.96)
         shrub(...court(u + 0.8, v + 1.05), 0.38 + rng() * 0.42)
       }
+  }
+  for (let i = 0; i < 4; i++) {
+    for (let j = 0; j < 5; j++) {
+      const u = -24.5 + i * 3.96 + rng() * 0.72
+      const v = 34.2 + j * 2.85 + rng() * 0.73
+      if (v + u * 0.74 > 32) continue
+      tree(...court(u, v), 1.27 + rng() * 1.34)
+    }
   }
   for (const [a, b, c, d] of world.cultivation) {
     for (let i = 0; i < 24; i++)

@@ -1,6 +1,8 @@
 import * as T from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { streets } from '../data/streets.json'
+import streetUrl from '../data/streets.json?url'
+import { album } from './album'
 import { load } from './world'
 import { landscape } from './landscape'
 import { structures } from './structures'
@@ -15,6 +17,7 @@ const hint = document.querySelector<HTMLElement>('#hint')!
 const $ = (id: string) => document.getElementById(id)!
 
 async function start() {
+  $('street-data').setAttribute('href', streetUrl)
   const renderer = new T.WebGLRenderer({
     canvas,
     antialias: true,
@@ -101,16 +104,17 @@ async function start() {
     button.onclick = () => visit(place)
     $('list').append(button)
   }
-  function open(places: boolean) {
+  function open(section: 'destinations' | 'about' | 'album') {
     stop()
     finish()
-    $('destinations').hidden = !places
-    $('about').hidden = places
+    for (const id of ['destinations', 'about', 'album']) $(id).hidden = id !== section
+    menu.classList.toggle('photos', section === 'album')
     menu.showModal()
   }
-  $('places').onclick = () => open(true)
-  $('help').onclick = () => open(false)
+  $('places').onclick = () => open('destinations')
+  $('help').onclick = () => open('about')
   menu.onclick = (e) => {
+    if (e.target !== menu) return
     const box = menu.getBoundingClientRect()
     if (e.clientX < box.left || e.clientX > box.right || e.clientY < box.top || e.clientY > box.bottom)
       menu.close()
@@ -230,6 +234,21 @@ async function start() {
     yaw = startYaw - 0.61 * t
     pitch = places[0].tilt - 0.77 * t
   }
+  album(
+    renderer,
+    scene,
+    sky,
+    resize,
+    () => open('album'),
+    (view) => {
+      p.fromArray(view.position)
+      yaw = view.yaw
+      pitch = view.pitch
+      mode(true)
+      menu.close()
+      canvas.focus()
+    },
+  )
   const previous = new T.Vector3()
   let last = performance.now(),
     lastMap = 0,

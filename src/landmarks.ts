@@ -379,7 +379,7 @@ function mosque(m: Masonry) {
   }
   m.round(iron, 12.37, 0.73, 0.095, 0.025)
   m.put(new THREE.SphereGeometry(0.115, 10, 8), base, 0, 12.67, 0)
-  minaret(m, 5.9, -5.94)
+  minaret(m, 7.43, -5.94)
 }
 
 function minaret(m: Masonry, x: number, z: number) {
@@ -489,8 +489,8 @@ function residence(m: Masonry) {
   m.block(0, -3, 16, 8, 4.15, 8.05)
   m.faceOutward(0, -3, pi / 2)
   gable(m, 8, 16, 8.05, 2.46)
-  m.block(0, 3.6, 7.04, 5.94, 4.15, 8.07)
-  gable(m, 7.04, 5.94, 8.07, 2.78)
+  m.block(0, 3.6, 6.14, 5.94, 4.15, 8.07)
+  gable(m, 6.14, 5.94, 8.07, 2.78)
   m.faceOutward(0, 2)
   door(m, 0, 0.39)
   for (const side of [-1, 1]) {
@@ -498,8 +498,8 @@ function residence(m: Masonry) {
     windowBay(m, side * 6.68, 1.03)
   }
   m.faceOutward(0, 6.57)
-  for (const x of [-1.96, 0, 1.96]) {
-    windowBay(m, x, 4.72, 1.4, 2.02)
+  for (const x of [-1.76, 0, 1.76]) {
+    windowBay(m, x, 4.72, 1.17, 2.02)
     for (const dx of [-0.45, -0.22, 0.22, 0.45]) m.box(iron, x + dx, 4.72, 0.12, 0.027, 2.02, 0.028)
   }
   opening(m, 0, 8.59, 9.67, 0.22, 0.32, glass)
@@ -519,7 +519,7 @@ function residence(m: Masonry) {
     railing(m, 0, 4.7)
     post(m, 0)
     post(m, side * 2.34)
-    m.faceOutward(side * 3.52, 3.3, (side * pi) / 2)
+    m.faceOutward(side * 3.07, 3.3, (side * pi) / 2)
     door(m, -1 * side, 4.15)
     m.faceOutward(side * 9, -2.5, (side * pi) / 2)
     windowBay(m, 0, 1.03)

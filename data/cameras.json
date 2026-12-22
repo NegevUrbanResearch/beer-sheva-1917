@@ -1,0 +1,34 @@
+[
+  {
+    "id":"mosque", "title":"Great Mosque", "image":"P01668.004.jpg",
+    "credit":"D. Macaulay · AWM P01668.004", "date":"November 1917",
+    "source":"https://www.awm.gov.au/collection/C254306",
+    "width":640, "height":391, "caption":14,
+    "position":[-437.1663,22.4339,80.0841], "yaw":-1.9164, "pitch":-0.0655, "roll":0, "fov":32.98275,
+    "note":"Compare the three paired windows, entrance and minaret. The low building is an estimate. The model places the residence behind it, where the photo shows no gable. The ambulances date to the aftermath of the battle."
+  },
+  {
+    "id":"residence", "title":"Governor’s residence", "image":"J02503.jpg",
+    "credit":"Australian War Memorial · J02503", "date":"8 November 1917",
+    "source":"https://www.awm.gov.au/collection/C2942",
+    "width":640, "height":405, "caption":14,
+    "position":[-372.39,23.91,243.04], "yaw":-0.418, "pitch":-0.04, "roll":0, "fov":24.34,
+    "note":"Follow the row of tree guards towards the two gables. The archive identifies the main street. The building’s identity and the camera position are inferred."
+  },
+  {
+    "id":"garden", "title":"Civic garden", "image":"garden.png",
+    "credit":"Ottoman archives · Palestine, p. 166", "date":"1917",
+    "source":"https://www.devletarsivleri.gov.tr/varliklar/dosyalar/eskisiteden/yayinlar/osmanli-arsivi-yayinlar/OSMANLI%20BELGELER%C4%B0NDE%20FILISTIN.pdf#page=166",
+    "width":738, "height":498, "caption":0,
+    "position":[-434.768,22.546,189.125], "yaw":-1.402, "pitch":0.0203, "roll":0, "fov":45.46,
+    "note":"The building across the paths may be the governor’s residence. The near corner, circular walk and distant skyline differ. The paths follow the March aerial. Plant heights and spacing are estimates."
+  },
+  {
+    "id":"aerial", "title":"Above the Old City", "image":"march.png",
+    "credit":"Gershon Street dossier · p. 33", "date":"1 March 1917",
+    "source":"https://storage.nadlancenter.co.il/media/Storage/19566.pdf#page=33",
+    "width":1371, "height":928, "caption":0,
+    "position":[-1422.4968,646.91874,-1031.76156], "yaw":-2.4208844, "pitch":-0.2954235, "roll":-0.0164944, "fov":13.64903,
+    "note":"Look for the garden near the bottom centre and the wadi beyond town. Thirteen road junctions set the camera. Four other junctions missed by a median of six pixels on the original."
+  }
+]

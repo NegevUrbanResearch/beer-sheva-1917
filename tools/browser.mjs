@@ -1,10 +1,14 @@
 import assert from 'node:assert/strict'
-import { mkdir, readFile } from 'node:fs/promises'
+import { mkdir, readFile, readdir } from 'node:fs/promises'
 import { chromium } from 'playwright-core'
 import { preview } from 'vite'
 
 import { modernStreet, nearby, destinations } from '../src/map.ts'
 
+assert.ok(
+  !(await readdir('dist/assets')).some((file) => /^(garden|march)-.*\.png$/.test(file)),
+  'Research images stay local',
+)
 const world = JSON.parse(await readFile('dist/world.json', 'utf8'))
 const locate = nearby(world)
 const { streets } = JSON.parse(await readFile('data/streets.json', 'utf8'))
@@ -108,6 +112,32 @@ try {
     if (i === 8) assert.ok(await page.locator('#today').isHidden())
     await capture(page, name)
   }
+  const overview = await view(page)
+  await page.locator('#photos').click()
+  const source = page.locator('#archive')
+  await source.evaluate((img) => img.decode())
+  assert.equal(await page.locator('#count').textContent(), '1 / 2')
+  assert.deepEqual(await view(page), overview)
+  assert.equal(await source.evaluate((img) => img.naturalWidth), 640)
+  const render = page.locator('#reproduction')
+  const variance = await render.evaluate((canvas) => {
+    const data = canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height).data
+    const samples = []
+    for (let i = 0; i < data.length; i += 404) samples.push(data[i])
+    return Math.max(...samples) - Math.min(...samples)
+  })
+  assert.ok(variance > 90, 'Live photo view has detail')
+  await page.locator('#next').press('Enter')
+  assert.ok(await page.locator('#album').isVisible())
+  assert.match(page.url(), /photo=residence/)
+  await page.keyboard.press('Escape')
+  await page.waitForFunction(() => !location.search)
+  assert.deepEqual(await view(page), overview)
+  await page.locator('#photos').click()
+  await page.locator('#explore').click()
+  await waitFor(page, 0, -372.39)
+  assert.equal(await page.locator('#fly').getAttribute('aria-pressed'), 'true')
+  assert.ok(distance(await view(page), await travel(page, 'w', 580)) > 3)
   await page.keyboard.press('h')
   assert.ok(!(await page.locator('#places').isVisible()))
   await page.close()
@@ -121,6 +151,12 @@ try {
   const before = await view(mobile)
   assert.ok(Math.abs(before[5] - 1.68) < 0.02, 'Reduced motion skips descent')
   await capture(mobile, 'touch')
+  await mobile.locator('#photos').tap()
+  await mobile.locator('#archive').evaluate((img) => img.decode())
+  await capture(mobile, 'touch-photos')
+  await mobile.locator('#next').tap()
+  await mobile.locator('form button').tap()
+  assert.deepEqual(await view(mobile), before)
   assert.ok(await mobile.locator('#stick').isVisible())
   const cdp = await mobile.context().newCDPSession(mobile)
   const touch = (type, x, y) =>

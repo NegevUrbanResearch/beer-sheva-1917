@@ -352,3 +352,132 @@ form button {
     display: none;
   }
 }
+#photos {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+dialog.photos {
+  inset: 0;
+  margin: auto;
+  width: min(1440px, 96vw, 206dvh);
+  max-width: 96vw;
+  max-height: 96dvh;
+  padding: clamp(14px, 2vw, 28px);
+  background: #17211f;
+}
+dialog.photos::backdrop {
+  background: #101614aa;
+}
+.pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+}
+figure {
+  margin: 0;
+  font-size: 13px;
+  color: #d6d9ce;
+}
+figcaption {
+  font-size: 15px;
+  font-weight: 600;
+  color: #fffaf0;
+}
+figure img,
+figure canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin: 7px 0;
+  background: #28312c;
+}
+#album h2 {
+  margin-right: 42px;
+  font-size: clamp(22px, 2.6vw, 35px);
+}
+#comparison {
+  max-width: 90ch;
+  margin: 14px 0 20px;
+}
+footer {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  border-top: 1px solid #ffffff30;
+  padding-top: 14px;
+}
+footer button {
+  font-size: 20px;
+  background: #33423b;
+}
+#explore {
+  margin-left: auto;
+  color: #17211f;
+  background: #f5d59b;
+  font-size: 14px;
+}
+#explore:hover {
+  background: #ffeac6;
+}
+@media (max-width: 780px) {
+  #photos span {
+    display: none;
+  }
+  #photos {
+    padding: 0 10px;
+  }
+  .pair {
+    grid-template-columns: 1fr;
+    gap: 14px;
+  }
+  figure {
+    font-size: 12px;
+  }
+  figcaption {
+    font-size: 14px;
+  }
+  #comparison {
+    font-size: 13px;
+  }
+  footer {
+    position: sticky;
+    bottom: -16px;
+    background: #17211f;
+    gap: 6px;
+    padding: 10px 0;
+  }
+  footer button {
+    min-width: 40px;
+  }
+}
+@media (max-width: 420px) {
+  .identity h1 {
+    font-size: 21px;
+  }
+  nav button,
+  .modes button {
+    padding: 0 7px;
+  }
+  nav {
+    gap: 3px;
+  }
+  #photos {
+    padding: 0 7px;
+  }
+}
+@media (max-width: 364px) {
+  header {
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  .identity {
+    flex-direction: row;
+    align-items: baseline;
+    gap: 10px;
+  }
+  #location {
+    top: 108px;
+    bottom: auto;
+  }
+}

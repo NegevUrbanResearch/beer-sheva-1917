@@ -1,5 +1,7 @@
 # Beer Sheva in spring 1917
 
+[Open the viewer](https://negevurbanresearch.github.io/beer-sheva-1917/) · [Compare historical photographs](https://negevurbanresearch.github.io/beer-sheva-1917/?photo=mosque)
+
 Explore Ottoman Beer Sheva on foot or in free flight. The browser opens above the railway, descends toward the Great Mosque, and leaves you free to follow the streets or cross the wadi.
 
 ![The Great Mosque and young street trees in the browser prototype](docs/views/mosque.jpg)
@@ -21,11 +23,14 @@ Open the local URL Vite prints. The generated terrain and scene are in Git. You 
 | Look around | Drag, use the arrow keys, or double-click for mouse look. Escape releases the pointer. |
 | Change mode | Press F or select **Walk** or **Fly**. |
 | Change altitude | Press E to rise or Q to descend in flight. |
+| Compare photographs | Open **Photos**, use the arrows and select **Fly from here**. |
 | Jump to a landmark | Open **Places**. Select **Above the Old City** for an overview. |
 | Hide or restore the display | Press H. |
 | Use a touchscreen | Move with the left pad. Drag the scene to look and use the arrows to change height. |
 
 Start moving to skip the approach. The viewer also respects reduced motion. Use **?** for controls and sources.
+
+The label beside the map shows the historical location and [a nearby modern street](docs/streets.md) in English and Hebrew. The [photo notes](docs/photographs.md) explain how to reproduce the camera checks and enable two extra local archive comparisons.
 
 ## What the prototype represents
 
@@ -39,4 +44,4 @@ The [registration report](docs/registration.md) explains the 9.6 m root mean squ
 - Run `npm run test:browser` with Chrome installed. It builds the viewer, exercises navigation, and saves screenshots under `output/views`.
 - [Install the Python dependencies and rebuild the map](docs/geography.md). Run `npm test` for the geographic checks and TypeScript.
 - Read the [handoff and screenshots](docs/handoff.md), [decision log](docs/milestone.tsv), and [browser notes](docs/browser.md).
-- Review the [archive and reuse terms](docs/archive.md), [manifest](data/manifest.tsv), [original evidence](docs/evidence.md), and [additional spring evidence](docs/spring.md). The original downloads stay outside Git.
+- Review the [archive and reuse terms](docs/archive.md), [manifest](data/manifest.tsv), [original evidence](docs/evidence.md), and [additional spring evidence](docs/spring.md). The full archive stays outside Git. The public build includes two public-domain previews.

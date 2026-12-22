@@ -38,7 +38,7 @@ const ground = `
   float grass = smoothstep(.42,.75,.24*patches + .3*hills + .36*wide + .16*clods + .1*dust - .08);
   vec3 sand = mix(vec3(.46,.336,.224),vec3(.215,.226,.104),grass*(1.-.92*yard));
   sand = mix(sand,vec3(.481,.383,.277),yard*.72);
-  sand = mix(sand,vec3(.51,.411,.294),mask.g*(.9+.1*dust));
+  sand = mix(sand,vec3(.63,.527,.387),mask.g*(.9+.1*dust));
   sand = mix(sand,vec3(.186,.189,.086),mask.b*(.75+.25*clods));
   vec2 offset = p - garden.xy;
   vec2 bed = abs(mat2(garden.z, -garden.w, garden.w, garden.z) * offset);
@@ -55,6 +55,7 @@ const ground = `
   float scatter = .54+.6*clods+.42*verge-.25*road;
   float tone = 1.-verge*.135-tracks + (chips*1.12+stones*.89)*scatter;
   tone += (fine-.5)*.35 + (grit-.5)*.29 + (dust-.5)*.28 + (clods-.5)*.21 + (patches-.5)*.18 + (hills-.5)*.11;
+  tone *= 1. - .53 * mask.g * (1.-mask.g) - .18 * mask.g * (1.-smoothstep(.28,.52,patches));
   tone *= 1.-.38*exp(-wall*3.6)-.16*exp(-wall*.65);
   tone *= mix(1.,area.a,smoothstep(65.,125.,length(cameraPosition.xz-p)+max(cameraPosition.y-55.,0.)));
   diffuseColor.rgb = sand * max(.18,tone);
@@ -91,7 +92,8 @@ export function landscape(scene: T.Scene, { world, heights, surface }: Terrain) 
   land.receiveShadow = true
   scene.add(land)
   const haze = new T.Color(0xe6d8c2)
-  scene.fog = new T.FogExp2(haze, 0.00036)
+  const fog = new T.FogExp2(haze, 0.00036)
+  scene.fog = fog
   const sky = new T.Mesh(
     new T.SphereGeometry(7500, 48, 24),
     new T.ShaderMaterial({
@@ -132,6 +134,7 @@ export function landscape(scene: T.Scene, { world, heights, surface }: Terrain) 
   return (camera: T.Camera) => {
     sky.position.copy(camera.position)
     const p = camera.position
+    fog.density = T.MathUtils.lerp(0.00036, 0.000175, T.MathUtils.smoothstep(p.y, 55, 460))
     const x = Math.round(p.x / 20) * 20,
       z = Math.round(p.z / 20) * 20
     if (sun.target.position.x !== x || sun.target.position.z !== z || !sun.shadow.map) {
