@@ -9,6 +9,7 @@ import { structures } from './structures'
 import { planting } from './planting'
 import { railway } from './railway'
 import { destinations, mapView } from './map'
+import { gardenSound } from './sound'
 
 const canvas = document.querySelector<HTMLCanvasElement>('#scene')!
 const loading = document.querySelector<HTMLElement>('#loading')!
@@ -44,6 +45,7 @@ async function start() {
   const sky = landscape(scene, terrain)
   const wall = structures(scene, terrain, annex.scene)
   const tree = planting(scene, terrain)
+  const listen = gardenSound(camera, terrain)
   const floor = railway(scene, world, height)
   const map = mapView(world, document.querySelector<HTMLCanvasElement>('#map')!, streets)
   const places = destinations(world)
@@ -263,6 +265,7 @@ async function start() {
     }
     if (resized || !previous.equals(p) || camera.rotation.x !== pitch || camera.rotation.y !== yaw) {
       camera.rotation.set(pitch, yaw, 0, 'YXZ')
+      listen()
       sky(camera)
       renderer.render(scene, camera)
       previous.copy(p)
