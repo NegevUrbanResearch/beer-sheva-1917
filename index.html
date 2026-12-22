@@ -20,9 +20,9 @@
       content="The Great Mosque and its planted court in the reconstruction of Beer Sheva."
     />
     <title>Beer Sheva · Spring 1917</title>
-    <link rel="icon" href="data:," />
-    <script type="module" crossorigin src="./assets/index-B8WGlxWA.js"></script>
-    <link rel="stylesheet" crossorigin href="./assets/index-Bcj_Z-I4.css">
+    <link rel="icon" href="data:," />
+    <script type="module" crossorigin src="./assets/index-CzyxY9qs.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-CQpGm9of.css">
   </head>
   <body>
     <canvas
@@ -84,17 +84,27 @@
         <div id="list"></div>
       </section>
       <section id="album" hidden>
-        <h2 id="subject"></h2>
+        <div class="album-heading">
+          <h2 id="subject"></h2>
+          <div class="magnification" role="group" aria-label="Zoom both views">
+            <button id="smaller" aria-label="Zoom out">−</button>
+            <button id="fit" aria-label="Reset zoom" title="Reset zoom">1×</button>
+            <button id="larger" aria-label="Zoom in">+</button>
+          </div>
+        </div>
         <div class="pair">
           <figure>
             <figcaption id="date"></figcaption>
-            <img id="archive" alt="" />
+            <div class="frame">
+              <img id="archive" alt="" draggable="false" />
+              <span id="photo-status" role="status"></span>
+            </div>
             <a id="credit" target="_blank" rel="noopener"></a>
           </figure>
           <figure>
             <figcaption>Spring 1917 · Reconstruction</figcaption>
-            <canvas id="reproduction" role="img"></canvas>
-            <span>Estimated camera position and lens</span>
+            <div class="frame"><canvas id="reproduction" role="img"></canvas></div>
+            <span id="lens">Estimated camera position and lens</span>
           </figure>
         </div>
         <p id="comparison"></p>
@@ -107,6 +117,10 @@
       </section>
       <section id="about">
         <h2>Explore Beer Sheva</h2>
+        <label>
+          <input type="checkbox" id="sound" autocomplete="off" />
+          Play simulated wind in the civic garden
+        </label>
         <p>
           Walk with WASD. Drag or use the arrow keys to look around. Hold Shift to move faster. Double-click
           for mouse look. Escape releases the pointer.
@@ -164,6 +178,7 @@
         <p>
           Select Photos to see the historical images alongside the model. The camera angles are estimates.
           November photographs show the town after the battle.
+          The gardener and the cloth seller are imagined scenes. The wind is simulated.
         </p>
         <p>
           A research prototype by
@@ -173,6 +188,6 @@
         </p>
       </section>
     </dialog>
-    <p id="loading" role="status">Preparing the town…</p>
+    <p id="loading" role="status">Preparing the town…</p>
   </body>
 </html>
