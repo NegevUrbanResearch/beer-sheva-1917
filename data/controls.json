@@ -1,0 +1,26 @@
+{
+  "sheet": "Survey of Egypt, Beersheba, reproduced 13 June 1917, survey.jpg (3916 x 3109)",
+  "scale_bar": {"zero": [2567, 458], "km": [3729, 458]},
+  "attribution": "Modern map data © OpenStreetMap contributors, ODbL https://www.openstreetmap.org/copyright and Beer Sheva municipality per data/manifest.tsv",
+  "fit": [
+    {"name":"Station SW", "pixel":[1076,1262], "lonlat":[[34.7851352,31.2453501]], "osm_nodes":[3758685680]},
+    {"name":"Station SE", "pixel":[1110,1268], "lonlat":[[34.7854125,31.2452756]], "osm_nodes":[3758685697]},
+    {"name":"Station NE", "pixel":[1114,1250], "lonlat":[[34.7854495,31.2453764]], "osm_nodes":[7545671685]},
+    {"name":"Mosque SW", "pixel":[1490,1716], "lonlat":[[34.7881481,31.2414519]], "osm_nodes":[3758650846]},
+    {"name":"Mosque NW", "pixel":[1481,1691], "lonlat":[[34.7881033,31.2416430]], "osm_nodes":[3758650898]},
+    {"name":"Mosque NE", "pixel":[1525,1675], "lonlat":[[34.7885071,31.2417601]], "osm_nodes":[3758650867]},
+    {"name":"Mosque SE", "pixel":[1534,1701], "lonlat":[[34.7885539,31.2415603]], "osm_nodes":[3758650859]}
+  ],
+  "west_checks": [
+    {"name":"Residence", "pixel":[1577,1736], "lonlat":[[34.78897157512242,31.241247008128877]], "buildings_row":18639},
+    {"name":"Garden", "pixel":[1532,1798], "lonlat":[[34.7885023,31.2403509],[34.7883328,31.2410780]], "osm_nodes":[3868141557,3868141560]}
+  ],
+  "blend_u": [1990,2950],
+  "east_anchor": {"name":"Long span", "pixel":[3098,2493], "lonlat":[[34.8031250,31.2345490],[34.8034743,31.2335921]], "osm_nodes":[8148778320,8148778207]},
+  "east_checks": [
+    {"name":"Short span", "pixel":[3040,2362], "lonlat":[[34.8028613,31.2352713],[34.8029766,31.2349555]], "osm_nodes":[5896616564,8148778319]}
+  ],
+  "hypotheses": [
+    {"name":"Well", "pixel":[2105,2129], "lonlat":[[34.7929488,31.2373310]], "osm_nodes":[7023382267]}
+  ]
+}

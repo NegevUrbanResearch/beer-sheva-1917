@@ -6,3 +6,8 @@
 *.tfw
 .DS_Store
 Thumbs.db
+/.scratch/
+/node_modules/
+/dist/
+/output/
+__pycache__/

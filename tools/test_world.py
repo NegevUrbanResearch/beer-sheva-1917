@@ -1,0 +1,56 @@
+import json
+import unittest
+from pathlib import Path
+
+import numpy as np
+from shapely import LineString, Point, Polygon, affinity, box, union_all
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+class WorldTest(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.world = json.loads((ROOT / "public/world.json").read_text())
+
+    def test_station_and_civic_quarter(self):
+        buildings = self.world["buildings"]
+        for kind in ["mosque", "residence", "station"]:
+            self.assertEqual(sum(b["kind"] == kind for b in buildings), 1)
+        civic = next(b for b in buildings if b["kind"] == "mosque")
+        station = next(b for b in buildings if b["kind"] == "station")
+        distance = Point(station["at"]).distance(Point(civic["at"]))
+        self.assertTrue(490 < distance < 560, distance)
+        self.assertLess(Point(station["at"]).distance(LineString(self.world["tracks"]["main"])), 35)
+
+    def test_routes(self):
+        main = LineString(self.world["tracks"]["main"])
+        for bridge in self.world["crossings"]:
+            self.assertLess(Point(bridge["at"]).distance(main), .1)
+        self.assertEqual(len(self.world["wells"]), 5)
+        self.assertTrue(any(b["kind"] == "hangar" for b in self.world["buildings"]))
+        for road in self.world["roads"]:
+            self.assertTrue(LineString(road["points"]).is_simple, road["id"])
+
+    def test_access(self):
+        roads = union_all([LineString(r["points"]).buffer(r["width"] / 2) for r in self.world["roads"]])
+        for b in self.world["buildings"]:
+            x, z = b["at"]
+            w, d = b["width"] / 2, b["depth"] / 2
+            footprint = affinity.rotate(box(x-w, z-d, x+w, z+d), b["bearing"], use_radians=True)
+            self.assertLess(roads.intersection(footprint).area, 1, b["id"])
+
+    def test_evidence(self):
+        plots = json.loads((ROOT / "data/town.json").read_text())["plots"]
+        occupied = [p for p in plots if p["kind"] not in ("orchard", "garden")]
+        ids = {b["id"].split(".")[0] for b in self.world["buildings"]}
+        for p in occupied:
+            self.assertIn(p["id"], ids)
+            self.assertGreater(Polygon(p["points"]).distance(Point(1980, 1780)), 45, p["id"])
+
+    def test_elevation(self):
+        n = len(self.world["axis"])
+        grid = np.fromfile(ROOT / "public/ground.bin", "<i2").reshape(n, n) / 100 + self.world["datum"]
+        self.assertTrue(100 < grid.min() < grid.max() < 550)
+        self.assertGreater(grid.max() - grid.min(), 40)
+        self.assertTrue(np.all(np.diff(self.world["axis"]) > 0))

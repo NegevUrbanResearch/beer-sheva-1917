@@ -1,0 +1,73 @@
+import numpy as np
+from PIL import Image, ImageDraw, ImageFilter
+from pyproj import Transformer
+
+EXTENT = 2048
+DATUM = 260
+ORIGIN = (180200, 572400)
+
+
+def interpolate(a, x, y):
+    i, j = np.floor(x).astype(int), np.floor(y).astype(int)
+    dx, dy = x - i, y - j
+    return ((1 - dx) * a[j, i] + dx * a[j, i + 1]) * (1 - dy) + (
+        (1 - dx) * a[j + 1, i] + dx * a[j + 1, i + 1]) * dy
+
+
+def regional_ground(path, x, z):
+    lon, lat = Transformer.from_crs(2039, 4326, always_xy=True).transform(ORIGIN[0] + x, ORIGIN[1] - z)
+    with Image.open(path) as tile:
+        dx, dy, _ = tile.tag_v2[33550]
+        _, _, _, west, north, _ = tile.tag_v2[33922]
+        u, v = (lon - west) / dx, (north - lat) / dy
+        left, top = int(u.min()) - 10, int(v.min()) - 10
+        raw = np.array(tile.crop((left, top, int(u.max()) + 11, int(v.max()) + 11)))
+    windows = np.lib.stride_tricks.sliding_window_view(raw, (5, 5))
+    low = np.partition(windows.reshape(*windows.shape[:2], 25), 5, axis=2)[:, :, 5]
+    for _ in range(3):
+        low = np.lib.stride_tricks.sliding_window_view(low, (3, 3)).mean(axis=(-2, -1))
+    return interpolate(low, u - left - 5, v - top - 5) - DATUM
+
+
+def channel_mask(channels, x, z):
+    mask = np.zeros_like(x, dtype=float)
+    for line in channels:
+        for (a, b, w), (c, d, h) in zip(line, line[1:]):
+            r = max(w, h)
+            iz, ix = np.where((x >= min(a, c) - r) & (x <= max(a, c) + r)
+                              & (z >= min(b, d) - r) & (z <= max(b, d) + r))
+            u, v = x[iz, ix] - a, z[iz, ix] - b
+            t = np.clip((u * (c-a) + v * (d-b)) / ((c-a)**2 + (d-b)**2), 0, 1)
+            radius = np.hypot(u - t * (c-a), v - t * (d-b)) / (w + (h-w) * t)
+            mask[iz, ix] = np.maximum(mask[iz, ix], np.clip((.61 - radius) * 5, 0, 1))
+    return mask
+
+
+def generate_terrain(tile, world, output):
+    half = np.r_[np.arange(0, EXTENT, 8), np.arange(EXTENT, 8193, 48)]
+    axis = np.r_[-half[:0:-1], half]
+    x, z = np.meshgrid(axis, axis)
+    ground = regional_ground(tile, x, z)
+    mask = channel_mask(world["channels"], x, z)
+    ground -= mask * 4.8
+    np.rint(ground * 100).astype("<i2").tofile(output / "ground.bin")
+    world.update(axis=axis.tolist(), datum=DATUM, origin=ORIGIN, extent=EXTENT)
+
+    def pixel(p):
+        return round(p[0] + EXTENT), round(p[1] + EXTENT)
+
+    surface = Image.new("L", (EXTENT * 2,) * 2)
+    draw = ImageDraw.Draw(surface)
+    for line in world["roads"]:
+        pts = [pixel(p) for p in line["points"]]
+        draw.line(pts, fill=255, width=round(line["width"]), joint="curve")
+    grove = Image.new("L", surface.size)
+    for plot in world["gardens"]:
+        ImageDraw.Draw(grove).polygon([pixel(p) for p in plot["points"]], fill=255)
+    center = len(axis) // 2
+    radius = EXTENT // 8
+    area = slice(center - radius, center + radius + 1)
+    wash = Image.fromarray(np.uint8(mask[area, area] * 255))
+    wash = wash.resize((2 * EXTENT + 8,) * 2, Image.Resampling.BILINEAR).crop((4, 4, 4100, 4100))
+    Image.merge("RGB", (surface.filter(ImageFilter.GaussianBlur(.95)), wash,
+                        grove.filter(ImageFilter.GaussianBlur(2)))).save(output / "surface.png")

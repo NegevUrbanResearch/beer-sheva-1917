@@ -1,0 +1,6 @@
+ts	phase	decision	why	evidence	result
+2026-12-22T11:38:05.4188615+02:00	archive	Work from the 21 indexed originals	The survey and aerial disagree about internal divisions	data/manifest.tsv	Verified every SHA256
+2026-12-22T11:46:13.4796975+02:00	registration	Keep a global fit and a separate east adjustment	A uniform fit missed both river spans by about 200 m	docs/registration.md	West checks 9.6 m RMSE. Eastern interpolation provisional
+2026-12-22T11:46:13.4860278+02:00	tracing	Separate inked plots from generated buildings	Aerials show open yards and a divided civic garden	docs/town.md	Gershon site clear
+2026-12-22T11:46:13.4912533+02:00	terrain	Use filtered modern relief and survey-based channels	No reliable spring contours yet	docs/geography.md	Rebuild produced identical file hashes twice
+2026-12-22T11:46:13.4947567+02:00	roads	Route approaches around the goods sheds and west annex	Initial trace ran through buildings	tools/test_world.py	Five tests passed
