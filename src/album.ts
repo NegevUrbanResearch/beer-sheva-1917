@@ -80,6 +80,7 @@ export function album(
     index = (i + photographs.length) % photographs.length
     const view = photographs[index]
     const { width, height, caption, position, pitch, yaw, roll, fov, title } = view
+    el('album').classList.toggle('portrait', height > width)
     el('subject').textContent = title
     el('date').textContent = view.date + ' · Photograph'
     el('comparison').textContent = view.note

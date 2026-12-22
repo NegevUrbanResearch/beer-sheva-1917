@@ -14,7 +14,7 @@ def export(scan, filename):
 
 
 def main():
-    for number in range(135, 139):
+    for number in (132, 135, 136, 137, 138):
         name = f'LOC-13709-{number:05}u'
         with Image.open(ROOT / 'archives' / f'{name}.tif') as scan:
             export(scan, f'{name}.webp')

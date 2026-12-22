@@ -77,7 +77,7 @@ def fittings():
     front = (0, -1, 0)
     turn([(36, 27), (48, 27), (50, 23), (54, 23), (58, 17), (71, 13), (92, 12),
           (98, 15), (101, 16), (106, 23), (112, 26), (121, 26), (123, 24),
-          (123, 21), (119, 20), (113, 17), (111, 10)], trim, 12, (0, -139, 0))
+          (123, 21), (119, 20), (113, 17), (111, 10)], trim, 32, (0, -139, 0))
     turn([(0, 16), (4, 16), (6, 14), (8, 13), (9, 9), (13, 7), (16, 4),
           (34, 4), (34, 5), (37, 5)], bronze, 10, (0, -101, 145), front)
     turn([(134, 4), (137, 4), (138, 3), (146, 3), (149, 2)], bronze, 10, (0, -135, 0))
@@ -108,6 +108,10 @@ def bake(mesh):
     tree = BVHTree.FromPolygons(vertices, faces)
     attr = mesh.color_attributes.new(name="Color", type="FLOAT_COLOR", domain="CORNER")
     for face in mesh.polygons:
+        if colors[face.vertices[0]] == water:
+            for loop in face.loop_indices:
+                attr.data[loop].color = (*water, 1)
+            continue
         n = face.normal
         u = n.orthogonal().normalized()
         v = n.cross(u)

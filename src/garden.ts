@@ -7,6 +7,7 @@ export function civicGarden(world: World) {
   const angle = Math.atan2(b[1] - a[1], b[0] - a[0])
   const cos = Math.cos(angle), sin = Math.sin(angle)
   const halfWidth = 25.4, halfDepth = 24.4, basinRadius = 2.6
+  const cut = 15, diagonal = halfWidth + halfDepth - cut
   const post = 1.7, clearance = 0.43
 
   function point(u: number, v: number): Point {
@@ -24,6 +25,10 @@ export function civicGarden(world: World) {
       const tangent = ((a - x) * dz - (b - z) * dx) / (radius * radius)
       return [a - (b - z) * tangent, b + (a - x) * tangent]
     }
+    if (u < cut - halfWidth && v > halfDepth - cut && Math.abs(v - u - diagonal) < 1.5) {
+      const step = (dx * (cos - sin) + dz * (sin + cos)) / 2
+      return point(u + step, v + step)
+    }
     const du = Math.abs(u) - halfWidth, dv = Math.abs(v) - halfDepth
     if (Math.abs(Math.max(du, dv)) > 1) return
     const throughGate = Math.min(Math.abs(u), Math.abs(v)) < post - clearance
@@ -32,5 +37,5 @@ export function civicGarden(world: World) {
       : point(u + dx * cos + dz * sin, v)
   }
 
-  return { x, z, angle, halfWidth, halfDepth, basinRadius, post, clearance, point, local, slide }
+  return { x, z, angle, cut, diagonal, halfWidth, halfDepth, basinRadius, post, clearance, point, local, slide }
 }

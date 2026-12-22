@@ -48,7 +48,7 @@ def march():
 
 
 def neighbor(march_camera, palace_camera):
-    b = next(b for b in WORLD['buildings'] if b['id'] == 'palace-wing.0.0')
+    b = next(b for b in WORLD['buildings'] if b['id'] == 'palace-outbuilding.0.0')
     angle = b['bearing']
     basis = np.array([[np.cos(angle), np.sin(angle)], [-np.sin(angle), np.cos(angle)]])
     corners = np.array([[-1, 1], [1, 1], [1, -1], [-1, -1]])
@@ -128,9 +128,9 @@ if __name__ == '__main__':
     march_camera = march()
     with Image.open(ROOT / 'archives/Beersheba_in_1917_03.jpg') as scan:
         traces = borders(np.asarray(scan.convert('L')))
-    b = next(b for b in WORLD['buildings'] if b['kind'] == 'palace')
-    for site, angle, at in [('Original', 5.46057, [-436.08, 174.69]), ('Current', b['bearing'], b['at'])]:
+    for site, angle, at in [('Original', 5.46057, [-436.08, 174.69]), ('c4f27f8', 5.45959, [-439.31, 178.2])]:
         for symmetric in (False, True):
             print(site, 'site,', 'two wings' if symmetric else 'one wing')
             camera = fit(angle, ground([at])[0], symmetric, traces)
+    print('Fountain in old crop:', project(ground([GARDEN]), camera, CENTER).round(1))
     neighbor(march_camera, camera)

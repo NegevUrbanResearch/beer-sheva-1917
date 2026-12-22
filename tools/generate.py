@@ -49,7 +49,7 @@ def outline(plot, roads):
     x0, y0, x1, y1 = flat.bounds
     w, d = x1 - x0, y1 - y0
     kind = plot["kind"]
-    if kind in ("mosque", "residence", "palace"):
+    if kind in ("mosque", "residence", "palace", "gabled"):
         yield structure(plot["id"], kind, center, w, d, a)
         return
 
@@ -114,12 +114,14 @@ def compile_world():
     world = routes(area, town)
     roads = union_all([LineString(r["points"]).buffer(r["width"] / 2) for r in world["roads"]])
     buildings, gardens = [], []
-    for feature in town["plots"]:
-        plot = trace(feature)
+    plots = [trace(feature) for feature in town["plots"]]
+    gable = next(p for p in plots if p["kind"] == "gabled")
+    reserved = roads.union(Polygon(gable["points"]).buffer(.5))
+    for plot in plots:
         if plot["kind"] in ("garden", "orchard"):
             gardens.append(plot)
         else:
-            buildings.extend(outline(plot, roads))
+            buildings.extend(outline(plot, reserved))
     for kind, entries in [("station", [area["station"]]), ("shed", area["sheds"]),
                           ("airfield", area["hangars"])]:
         for i, (u, v, w, d, degrees) in enumerate(entries):

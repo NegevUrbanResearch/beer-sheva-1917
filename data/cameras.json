@@ -8,11 +8,11 @@
     "note":"Compare the paired windows, south gate and minaret. The middle window is partly blind behind the prayer niche. The low range and planting are estimates. The ambulances arrived after the battle."
   },
   {
-    "id":"residence", "title":"Governor’s residence", "image":"J02503.jpg", "public":true,
+    "id":"residence", "title":"Gabled house on Main Street", "image":"J02503.jpg", "public":true,
     "credit":"Australian War Memorial · J02503", "date":"8 November 1917",
     "source":"https://www.awm.gov.au/collection/C2942",
     "width":640, "height":405, "caption":14,
-    "position":[-372.39,23.91,243.04], "yaw":-0.418, "pitch":-0.04, "roll":0, "fov":24.34,
+    "position":[-420.08486,22.27068,193.97365], "yaw":-1.946927, "pitch":-0.041343, "roll":0, "fov":29.44153,
     "note":"Follow the row of tree guards towards the two gables. The archive identifies the main street. The building’s identity and the camera position are inferred."
   },
   {
@@ -20,8 +20,8 @@
     "credit":"Library of Congress · American Colony, 134", "date":"1917",
     "source":"https://www.loc.gov/resource/ppmsca.13709/?sp=134",
     "width":2520, "height":1784, "caption":117,
-    "position":[-434.768,22.546,189.125], "yaw":-1.402, "pitch":0.0203, "roll":0, "fov":50.29339,
-    "note":"The fountain stands inside the circular walk. The near corner has low, widely spaced plants. Across the road at upper right, a second plot has planted rows. The far skyline and path edges differ."
+    "position":[-374.656,32.61,107.134], "yaw":-3.09958, "pitch":-0.10719, "roll":0.00415, "fov":34.846,
+    "note":"Look from the mosque side toward the gabled house. At upper right, the low house beyond a second planted plot also appears in the palace view. Compare its parapet and windows."
   },
   {
     "id":"garden-mosque", "title":"Mosque across the garden", "image":"LOC-13709-00137u.webp", "public":true,
@@ -29,15 +29,15 @@
     "source":"https://www.loc.gov/resource/ppmsca.13709/?sp=136",
     "width":2520, "height":1747, "caption":129,
     "position":[-374.835,19.2216,245.615], "yaw":-0.17794, "pitch":-0.047, "roll":0, "fov":28.26484,
-    "note":"Follow the garden fence toward the mosque gate. The minaret and court roof differ. The building on the right has a different roof from the gabled house in the model. Its identity is uncertain."
+    "note":"Follow the garden fence toward the mosque gate. The minaret and court roof differ. The hipped roof on the right also appears behind the two men in the portrait. The balcony and enclosure are estimates."
   },
   {
     "id":"palace", "title":"Government palace", "image":"LOC-13709-00138u.webp", "public":true,
     "credit":"Library of Congress · American Colony, 137", "date":"Wartime, exact date uncertain",
     "source":"https://www.loc.gov/resource/ppmsca.13709/?sp=137",
     "width":2475, "height":1750, "caption":138,
-    "position":[-346.2398,22.3267,225.2781], "yaw":1.192811, "pitch":-0.04443, "roll":0, "fov":25.10239,
-    "note":"There are beds and paths on the left and low planting on the right. In the model, the right corner belongs to the civic garden. The fountain lies beyond the right edge. The street edges and camera position are uncertain."
+    "position":[-389.07003,22.73415,108.95455], "yaw":2.79685, "pitch":-0.05964, "roll":-0.00408, "fov":33.02527,
+    "note":"The paths on the left likely belong to the fountain garden. The column falls outside the left edge. The field on the right has low planting. The scan shows a small flag. Its color is inferred."
   },
   {
     "id":"fountain", "title":"Garden fountain", "image":"LOC-13709-00136u.webp", "public":true,
@@ -45,7 +45,7 @@
     "source":"https://www.loc.gov/resource/ppmsca.13709/?sp=135",
     "width":2519, "height":1707, "caption":156,
     "position":[-347.01,18.55,217.5], "yaw":0.733, "pitch":-0.139, "roll":0, "fov":32.3,
-    "note":"Look past the column toward the palace on the left and the mosque on the right. The arcade falls farther left in the model. The building beyond the garden is unresolved."
+    "note":"Look past the column toward the palace on the left and the mosque on the right. Compare the three narrow arches at the left edge. The building beyond the garden is unresolved."
   },
   {
     "id":"market", "title":"Market street", "image":"H12489.jpg", "public":true,
@@ -70,5 +70,21 @@
     "width":1371, "height":928, "caption":0,
     "position":[-1422.4968,646.91874,-1031.76156], "yaw":-2.4208844, "pitch":-0.2954235, "roll":-0.0164944, "fov":13.64903,
     "note":"Look for the garden near the bottom centre and the wadi beyond town. Thirteen road junctions set the camera. Four other junctions missed by a median of six pixels on the original."
+  },
+  {
+    "id":"portrait", "title":"Portrait by the mosque", "image":"LOC-13709-00132u.webp", "public":true,
+    "credit":"Library of Congress · American Colony, 131", "date":"Undated, possibly before 1917",
+    "source":"https://www.loc.gov/resource/ppmsca.13709/?sp=131",
+    "width":1776, "height":2320, "caption":225,
+    "position":[-335.06804,14.93112,168.12267], "yaw":0.38724938, "pitch":0.0082522, "roll":-0.01924565, "fov":52.96916,
+    "note":"Look behind the two men. The mosque gate and minaret helped set the camera. The arcade and balcony at right help distinguish the residence from the gabled house."
+  },
+  {
+    "id":"mosque-front", "title":"Mosque and court", "image":"B02016.jpg", "public":true,
+    "credit":"Australian War Memorial · B02016", "date":"About 1917",
+    "source":"https://www.awm.gov.au/collection/B02016",
+    "width":640, "height":483, "caption":14,
+    "position":[-401.60625,16.56849,168.44852], "yaw":-0.3381746, "pitch":0.0806386, "roll":0.02675746, "fov":28.10664,
+    "note":"Compare the round openings above the paired windows, the low court wall and the tower balcony. The foreground shadow and shrubs differ."
   }
 ]

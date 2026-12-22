@@ -14,7 +14,7 @@ export function destinations(world: World) {
   const bridge = world.crossings.find((b) => b.id === 'south')!.at
   const wells = world.wells[1]
   const offset = ([x, z]: Point, u: number, v: number): Point => [x + u, z + v]
-  const { angle, point } = civicGarden(world)
+  const { point } = civicGarden(world)
   return [
     {
       name: 'Great Mosque',
@@ -74,7 +74,7 @@ export function destinations(world: World) {
     },
     {
       name: 'Governor’s residence',
-      description: 'The gabled house may be the governor’s residence.',
+      description: 'The hipped roof and balcony face the garden. The gabled house stands across the adjoining street.',
       at: offset(governor, -12, 25),
       target: governor,
       tilt: 0.155,
@@ -82,14 +82,14 @@ export function destinations(world: World) {
     {
       name: 'Government palace',
       description: 'Three arches face the road beside the garden.',
-      at: offset(palace, 23, 10),
+      at: point(-37, 4),
       target: palace,
       tilt: 0.16,
     },
     {
       name: 'Palace street view',
-      description: 'The arcade faces the main street. The planting across from the garden is inferred.',
-      at: offset(market[1], -16 * Math.cos(angle), -16 * Math.sin(angle)),
+      description: 'Look along the lane between the fountain garden and the planted field.',
+      at: point(-35, -30),
       target: palace,
       tilt: 0.055,
     },
@@ -138,6 +138,7 @@ export function nearby(world: World) {
     hangar: 'Aerodrome',
     hospital: 'Hospital area',
     residence: 'Governor’s residence',
+    gabled: 'Gabled house',
     palace: 'Government palace',
   }
   const sites = world.buildings.flatMap(({ kind, at }) => (names[kind] ? [{ name: names[kind], at }] : []))
@@ -149,13 +150,15 @@ export function nearby(world: World) {
   return (x: number, z: number) => {
     const [u, v] = garden.local(x, z)
     const fromMarket = streetDistance(market.points, x, z)
-    const outside = Math.max(Math.abs(u) - garden.halfWidth, Math.abs(v) - garden.halfDepth)
-    const approach = outside < 10 && Math.min(Math.abs(u), Math.abs(v)) < 16
+    const outside = Math.max(Math.abs(u) - garden.halfWidth, Math.abs(v) - garden.halfDepth, (v - u - garden.diagonal) / Math.SQRT2)
+    const mosqueApproach = v < 0 && Math.abs(u) < 6 && outside < 16
+    const approach = mosqueApproach || (outside < 10 && Math.min(Math.abs(u), Math.abs(v)) < 16)
     if (outside <= 0 || (approach && fromMarket > market.width / 2)) return 'Civic garden'
     let nearest = Math.hypot(x + 250, z - 320) < 405 ? 'Old City' : 'Negev'
     let distance = 170
     for (const site of sites) {
       const d = Math.hypot(x - site.at[0], z - site.at[1])
+      if (site.name === names.gabled && d > 18) continue
       if (d < distance) {
         nearest = site.name
         distance = d
@@ -223,7 +226,14 @@ export function mapView(world: World, canvas: HTMLCanvasElement, streets: Street
     ctx.fillStyle = '#72845b'
     for (const g of world.gardens) {
       ctx.beginPath()
-      for (const [a, b] of g.points) ctx.lineTo(a, b)
+      if (g.kind === 'garden') {
+        const { point, halfWidth: w, halfDepth: d, cut } = garden
+        ctx.moveTo(...point(-w, -d))
+        ctx.lineTo(...point(w, -d))
+        ctx.lineTo(...point(w, d))
+        ctx.lineTo(...point(cut - w, d))
+        ctx.lineTo(...point(-w, d - cut))
+      } else for (const [a, b] of g.points) ctx.lineTo(a, b)
       ctx.fill()
     }
     if (altitude < 35) {

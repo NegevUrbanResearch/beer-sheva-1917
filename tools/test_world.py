@@ -69,14 +69,19 @@ class WorldTest(unittest.TestCase):
         self.assertGreater(bearing - math.asin(radius / math.hypot(dx, dz)), half_angle,
                            "The residence falls outside the right edge of P01668.004")
 
-    def test_palace_faces_the_market_road(self):
+    def test_palace_faces_alongside_garden(self):
         palace = next(b for b in self.world["buildings"] if b["kind"] == "palace")
         market = next(r for r in self.world["roads"] if r["id"] == "market-road")
         a, b = np.array(market["points"][:2])
         axis = (b - a) / np.linalg.norm(b - a)
         front = np.array([-math.sin(palace["bearing"]), math.cos(palace["bearing"])])
-        self.assertGreater(front @ axis, math.cos(math.radians(3)))
-        self.assertLess(abs((palace["at"] - a) @ [-axis[1], axis[0]]), 3)
+        self.assertGreater(front @ [axis[1], -axis[0]], math.cos(math.radians(3)))
+        garden = np.mean(self.world["gardens"][0]["points"], axis=0)
+        self.assertGreater((garden - palace["at"]) @ front, 25)
+        self.assertGreater((garden - palace["at"]) @ axis, 30)
+        gable = next(b for b in self.world["buildings"] if b["kind"] == "gabled")
+        self.assertGreater((gable["at"] - garden) @ axis, 40)
+        self.assertLess(abs((gable["at"] - garden) @ front), 8)
 
     def test_access(self):
         roads = union_all([LineString(r["points"]).buffer(r["width"] / 2) for r in self.world["roads"]])

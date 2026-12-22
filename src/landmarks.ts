@@ -5,7 +5,8 @@ import { noise, reliefNormal } from './relief'
 const plans = {
   mosque: { width: 20, depth: 15, build: mosque },
   residence: { width: 18, depth: 14, build: residence },
-  palace: { width: 17, depth: 17, build: palace },
+  palace: { width: 18, depth: 21, build: palace },
+  gabled: { width: 18, depth: 14, build: gabledHouse },
   station: { width: 24, depth: 10, build: station },
 }
 
@@ -24,7 +25,9 @@ export function landmark(kind: Kind, width: number, depth: number): THREE.Group 
   const group = new THREE.Group()
   group.name = kind
   group.scale.set(w / plan.width, 1, d / plan.depth)
-  group.add(model.mesh())
+  const mesh = model.mesh()
+  if (kind === 'palace') mesh.scale.set(plan.width / 17, 12.2 / 11.5, plan.depth / 17)
+  group.add(mesh)
   return group
 }
 
@@ -597,19 +600,47 @@ function shutters(m: Masonry, x: number, sill: number, height: number, width: nu
 }
 
 function residence(m: Masonry) {
+  m.block(0, -2, 18, 10, -1.2, 4.25)
+  m.block(0, 0, 18, 14, 4.25, 8.5)
+  m.faceOutward(0, 3)
+  door(m, 0, 0.32)
+  for (const x of [-6.4, -3.1, 3.1, 6.4]) windowBay(m, x, 1.09)
+  m.faceOutward(0, 6.68)
+  arcade(m, 4, 4.35, 4.26)
+  m.box(base, 0, -1.14, -1.71, 18.1, 1.47, 4.08)
+  m.faceOutward(0, 7)
+  for (const x of [-7, -4.9, -2.8, 2.8, 4.9, 7]) windowBay(m, x, 5.12, 1.06, 2.04)
+  door(m, 0, 4.45)
+  m.box(trim, 0, 4.25, 0.74, 4.6, 0.22, 1.58)
+  for (let i = -9; i <= 9; i++) m.box(iron, i * 0.24, 4.45, 1.46, 0.04, 0.96, 0.04)
+  m.box(iron, 0, 5.4, 1.46, 4.38, 0.07, 0.07)
+  for (const side of [-1, 1]) {
+    m.box(iron, side * 2.16, 5.4, 0.73, 0.07, 0.07, 1.5)
+    m.faceOutward(side * 8.68, 4.86, side * pi / 2)
+    arcade(m, 1, 3.64, 4.26, 'round', false)
+    m.faceOutward(side * 9, 0, side * pi / 2)
+    for (const z of [-4.9, -1.65, 1.65, 4.9]) {
+      windowBay(m, z, 5.12, 1.12, 2)
+      if (side * z > -3) windowBay(m, z, 1.12)
+    }
+    m.faceOutward(0, 7)
+  }
+  m.faceOutward(0, -7, pi)
+  for (const x of [-6.5, -3.25, 0, 3.25, 6.5]) {
+    windowBay(m, x, 1.15)
+    windowBay(m, x, 5.12)
+  }
+  m.faceOutward(0, 0)
+  m.put(new THREE.CylinderGeometry(0.1, 1, 2.65, 4).rotateY(pi / 4).scale(13.3, 1, 10.47), tile, 0, 9.8, 0)
+}
+
+function gabledHouse(m: Masonry) {
   m.block(0, -2.5, 18, 9, -1.2, 4.15)
   m.block(0, -3, 16, 8, 4.15, 8.05)
   m.faceOutward(0, -3, pi / 2)
   gable(m, 8, 16, 8.05, 2.46)
   m.block(0, 3.6, 6.14, 5.94, 4.15, 8.07)
   gable(m, 6.14, 5.94, 8.07, 2.78)
-  m.faceOutward(0, 2)
-  m.put(new THREE.PlaneGeometry(17.9, 3.5), ashlar, 0, 2.08, 0.012, 0.48)
-  door(m, 0, 0.39)
-  for (const side of [-1, 1]) {
-    windowBay(m, side * 2.93, 1.03)
-    windowBay(m, side * 6.68, 1.03)
-  }
   m.faceOutward(0, 6.57)
   for (const x of [-1.76, 0, 1.76]) {
     windowBay(m, x, 4.72, 1.17, 2.02)
@@ -617,28 +648,19 @@ function residence(m: Masonry) {
   }
   opening(m, 0, 8.59, 9.67, 0.22, 0.32, glass)
   m.box(trim, 0, 8.49, 0.1, 0.89, 0.13, 0.23)
-  m.faceOutward(0, 6.54)
-  arcade(m, 4, 2.43, 4.12)
-  m.box(base, 0, -1.19, -2.14, 18.12, 1.58, 5)
-  m.box(stone, 0, 3.76, -2.24, 18.1, 0.22, 5.22)
-  m.box(trim, 0, 3.98, -2.0375, 18.38, 0.17, 5.005)
-  m.box(base, 0, -0.45, 0.68, 4.98, 0.59, 0.85)
-  m.box(stone, 0, 0.14, 0.55, 4.85, 0.13, 0.69)
-  m.box(trim, 0, 0.27, 0.42, 4.72, 0.12, 0.45)
-  m.faceOutward(0, 6.9)
-  railing(m, 0, 17.7)
-  for (const x of [-8.82, -5.1, -2.43, 0, 2.43, 5.1, 8.82]) post(m, x)
+  m.block(0, 4.34, 18, 4.68, -1.2, 4.15)
+  m.faceOutward(0, 6.68)
+  door(m, 0, 0.3)
+  for (const x of [-6.3, -1.76, 1.76, 6.3]) windowBay(m, x, 1, 1.12, 1.8)
+  m.box(stone, 0, 0.02, 0.48, 3.6, 0.15, 1)
+  m.box(trim, 0, 0.17, 0.24, 3.6, 0.13, 0.58)
   for (const side of [-1, 1]) {
-    m.faceOutward(side * 7.04, 6.8)
-    m.box(ashlar, 0, 0.31, -0.29, 3.93, 3.5, 0.58)
-    windowBay(m, 0, 1.15, 1.12, 1.5)
-    shutters(m, 0, 1.15, 1.47, 1.12, side === -1)
-    m.box(ashlar, side * 1.66, 0.38, -0.17, 0.62, 3.4, 0.67)
-    m.faceOutward(side * 8.72, 4.27, (side * pi) / 2)
-    arcade(m, 2, 2.27, 4.12, 'round', false)
+    m.faceOutward(0, 6.9)
+    railing(m, side * 5.94, 5.8)
+    post(m, side * 8.82)
+    post(m, side * 3.16)
     m.faceOutward(side * 8.82, 4.43, (side * pi) / 2)
     railing(m, 0, 4.7)
-    post(m, 0)
     post(m, side * 2.34)
     m.faceOutward(side * 3.07, 3.3, (side * pi) / 2)
     door(m, -1 * side, 4.15)
@@ -699,6 +721,18 @@ function palace(m: Masonry) {
   m.put(solid(arch(0.99, 0.91, 'round'), 0.46), stone, 0, 11.4, -0.39)
   m.put(new THREE.TorusGeometry(0.89, 0.085, 6, 18, pi), trim, 0, 11.4, 0.09)
   m.box(wood, 0, 11.38, -0.27, 0.084, 5.5, 0.084)
+  const flag = new THREE.PlaneGeometry(1, 1, 12, 4)
+  const cloth = flag.getAttribute('position')
+  for (let i = 0; i < cloth.count; i++) {
+    const t = 0.5 - cloth.getX(i), drop = 0.5 - cloth.getY(i)
+    cloth.setXYZ(i, -0.5 * t, -0.24 * t - (0.47 - 0.21 * t) * drop, 0.09 * Math.sin(10 * t) * (0.6 + drop))
+  }
+  flag.computeVertexNormals()
+  m.put(flag, 0xa33026, 0, 16.72, -0.27)
+  const back = flag.clone()
+  back.setIndex(Array.from(flag.getIndex()!.array).reverse())
+  back.computeVertexNormals()
+  m.put(back, 0x92281f, 0, 16.72, -0.27)
   for (const side of [-1, 1]) {
     m.faceOutward(side * 8.5, -1.5, (side * pi) / 2)
     for (const x of [-4.9, -1.62, 1.62, 4.9]) {

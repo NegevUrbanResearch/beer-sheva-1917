@@ -9,6 +9,7 @@ const building = z.object({
   kind: z.enum([
     'mosque',
     'residence',
+    'gabled',
     'palace',
     'station',
     'block',

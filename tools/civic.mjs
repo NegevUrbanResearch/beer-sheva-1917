@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { mkdir, readFile } from 'node:fs/promises'
+import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { chromium } from 'playwright-core'
 import { createServer } from 'vite'
 import { destinations } from '../src/map.ts'
@@ -28,6 +28,10 @@ try {
     })
     assert.deepEqual(size, [width, height + caption])
     await page.locator('#menu').screenshot({ path: out + '/pair-' + id + '.jpg', quality: 95 })
+    if (id === 'palace') {
+      const png = await page.locator('#reproduction').evaluate(canvas => canvas.toDataURL())
+      await writeFile(out + '/palace-render.png', Buffer.from(png.split(',')[1], 'base64'))
+    }
     await page.locator('#next').click()
   }
   await page.keyboard.press('Escape')
