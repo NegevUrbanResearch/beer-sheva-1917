@@ -5,10 +5,11 @@ import { preview } from 'vite'
 
 import { modernStreet, nearby, destinations } from '../src/map.ts'
 
-assert.ok(
-  !(await readdir('dist/assets')).some((file) => /^(garden|march)-.*\.png$/.test(file)),
-  'Research images stay local',
-)
+const cameras = JSON.parse(await readFile('data/cameras.json', 'utf8'))
+const files = await readdir('dist', { recursive: true })
+const publicPhotos = cameras.filter((c) => c.public).map((c) => 'photographs/' + c.image)
+const images = files.filter((file) => /\.(png|jpe?g|webp|avif)$/i.test(file)).map((file) => file.replaceAll('\\', '/'))
+assert.deepEqual(images.sort(), ['preview.jpg', 'surface.png', ...publicPhotos].sort(), 'Research images stay local')
 const world = JSON.parse(await readFile('dist/world.json', 'utf8'))
 const locate = nearby(world)
 const { streets } = JSON.parse(await readFile('data/streets.json', 'utf8'))
@@ -16,7 +17,14 @@ const nearbyStreets = destinations(world).map(({ at }) => modernStreet(streets, 
 assert.deepEqual(nearbyStreets.slice(0, 4), ['HaAtzmaut', 'HaAtzmaut', 'Keren Kayemet LeIsrael', 'HaAvot'])
 assert.equal(modernStreet(streets, 1800, 1800), undefined)
 for (const well of world.wells) assert.equal(locate(...well), 'Wells')
-for (const point of world.roads.find((r) => r.id === 'market-road').points)
+assert.equal(locate(-426, 191), 'Government palace')
+const palace = destinations(world).find(place => place.name === 'Government palace')
+assert.equal(locate(...palace.at), palace.name)
+assert.equal(locate(-391.842, 153.64), 'Civic garden')
+assert.equal(locate(-361.74, 169.03), 'Civic garden')
+assert.equal(locate(-356.879, 167.267), 'Civic garden')
+assert.equal(locate(-376.211, 228.287), 'Market street')
+for (const point of world.roads.find((r) => r.id === 'market-road').points.slice(1))
   assert.equal(locate(...point), 'Market street')
 
 const server = await preview({ preview: { host: '127.0.0.1', port: 0 } })
@@ -62,14 +70,29 @@ try {
   const page = await open({ viewport: { width: 1440, height: 900 } })
   assert.ok((await view(page))[5] > 100, 'Opening aerial')
   await capture(page, 'approach')
+  await waitFor(page, 4, destinations(world)[0].tilt, 0.0001)
   await waitFor(page, 5, 1.68, 0.015)
   const home = await view(page)
   assert.ok(home[4] > 0.16)
   await capture(page, 'mosque')
+  await page.keyboard.press('h')
+  await page.setViewportSize({ width: 1200, height: 630 })
+  await page.waitForFunction(() => document.querySelector('#scene').width === 1200)
+  await capture(page, 'preview')
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.keyboard.press('h')
   const walked = await travel(page, 'w', 920)
   assert.ok(distance(walked, home) > 0.7 && Math.abs(walked[5] - 1.68) < 0.03, 'Walk at eye height')
   await page.keyboard.down('Shift')
-  const wall = await travel(page, 'w', 6250)
+  await page.keyboard.down('w')
+  await page.waitForFunction((home) => {
+    const [x, , z] = JSON.parse(document.querySelector('#scene').dataset.view)
+    return Math.hypot(x - home[0], z - home[2]) >= 16
+  }, home)
+  await page.keyboard.up('w')
+  await page.waitForTimeout(350)
+  await capture(page, 'gate')
+  const wall = await travel(page, 'w', 3200)
   await page.keyboard.up('Shift')
   assert.ok(distance(wall, home) > 20 && distance(wall, home) < 35, 'Stop at prayer hall')
   const turned = await travel(page, 'ArrowRight', 460)
@@ -101,6 +124,11 @@ try {
     'bridge',
     'well',
     'airfield',
+    'residence',
+    'palace',
+    'palace-street',
+    'fountain',
+    'court',
     'overview',
   ].entries()) {
     await page.locator('#places').click()
@@ -109,16 +137,19 @@ try {
     assert.ok((await view(page)).every(Number.isFinite))
     if (i < 4) assert.equal(await page.locator('#english').textContent(), nearbyStreets[i])
     if (i === 0) assert.equal(await page.locator('#hebrew').textContent(), 'העצמאות')
-    if (i === 8) assert.ok(await page.locator('#today').isHidden())
+    if (name === 'overview') assert.ok(await page.locator('#today').isHidden())
+    if (name === 'court') assert.equal((await view(page))[5], 17)
+    if (['residence', 'palace', 'palace-street', 'fountain'].includes(name)) assert.ok(Math.abs((await view(page))[5] - 1.68) < 0.02)
     await capture(page, name)
   }
   const overview = await view(page)
   await page.locator('#photos').click()
   const source = page.locator('#archive')
   await source.evaluate((img) => img.decode())
-  assert.equal(await page.locator('#count').textContent(), '1 / 2')
+  assert.equal(await page.locator('#count').textContent(), '1 / ' + publicPhotos.length)
   assert.deepEqual(await view(page), overview)
   assert.equal(await source.evaluate((img) => img.naturalWidth), 640)
+  await capture(page, 'pair-mosque')
   const render = page.locator('#reproduction')
   const variance = await render.evaluate((canvas) => {
     const data = canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height).data
@@ -130,6 +161,33 @@ try {
   await page.locator('#next').press('Enter')
   assert.ok(await page.locator('#album').isVisible())
   assert.match(page.url(), /photo=residence/)
+  await source.evaluate((img) => img.decode())
+  await capture(page, 'pair-residence')
+  for (const photo of cameras.filter(c => c.public).slice(2)) {
+    await page.locator('#next').click()
+    assert.equal(new URL(page.url()).searchParams.get('photo'), photo.id)
+    const dimensions = await source.evaluate(async img => {
+      await img.decode()
+      return [img.naturalWidth, img.naturalHeight]
+    })
+    assert.deepEqual(dimensions, [photo.width, photo.height + photo.caption])
+    await source.waitFor({ state: 'visible' })
+    await capture(page, 'pair-' + photo.id)
+    if (photo.id === 'palace') {
+      const transform = element => element.evaluate(el => el.style.transform)
+      await page.locator('#larger').click()
+      const centered = await transform(source)
+      assert.match(centered, /scale\(2\)/)
+      await page.keyboard.press('ArrowLeft')
+      assert.notEqual(await transform(source), centered)
+      assert.equal(await transform(source), await transform(render))
+      await page.locator('#fit').click()
+      assert.match(await transform(source), /scale\(1\)/)
+    }
+  }
+  await page.locator('#next').click()
+  assert.match(page.url(), /photo=mosque$/)
+  await page.locator('#next').click()
   await page.keyboard.press('Escape')
   await page.waitForFunction(() => !location.search)
   assert.deepEqual(await view(page), overview)
@@ -154,7 +212,10 @@ try {
   await mobile.locator('#photos').tap()
   await mobile.locator('#archive').evaluate((img) => img.decode())
   await capture(mobile, 'touch-photos')
+  await mobile.locator('#archive').tap()
+  assert.equal(await mobile.locator('#fit').textContent(), '2×')
   await mobile.locator('#next').tap()
+  assert.equal(await mobile.locator('#fit').textContent(), '1×')
   await mobile.locator('form button').tap()
   assert.deepEqual(await view(mobile), before)
   assert.ok(await mobile.locator('#stick').isVisible())

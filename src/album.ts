@@ -1,17 +1,7 @@
 import * as T from 'three'
-import views from '../data/cameras.json'
+import cameras from '../data/cameras.json'
 
-const research = import.meta.env.DEV
-  ? Object.values(
-      import.meta.glob<string[]>('../output/album/*.json', { eager: true, import: 'default' }),
-    ).flat()
-  : []
-
-const photographs = views.flatMap((view) => {
-  if (view.image.endsWith('.jpg')) return [{ ...view, url: './photographs/' + view.image }]
-  return research.includes(view.image) ? [{ ...view, url: './output/album/' + view.image }] : []
-})
-
+const photographs = cameras.filter(camera => camera.public)
 type View = (typeof photographs)[number]
 
 export function album(
@@ -26,10 +16,67 @@ export function album(
   const archive = el('archive') as HTMLImageElement
   const canvas = el('reproduction') as HTMLCanvasElement
   const credit = el('credit') as HTMLAnchorElement
+  const status = el('photo-status')
+  archive.onload = () => {
+    archive.style.visibility = 'visible'
+    status.hidden = true
+  }
+  archive.onerror = () => {
+    status.textContent = 'Photo unavailable. Open the archive link below.'
+  }
   const query = new URL(location.href)
   let index = photographs.findIndex((view) => view.id === query.searchParams.get('photo'))
 
+  const smaller = el('smaller') as HTMLButtonElement
+  const larger = el('larger') as HTMLButtonElement
+  const fit = el('fit')
+  let zoom = 1, x = 0, y = 0
+  function pan(left: number, top: number) {
+    x = T.MathUtils.clamp(left, 1 - zoom, 0)
+    y = T.MathUtils.clamp(top, 1 - zoom, 0)
+    archive.style.transform = canvas.style.transform = `translate(${x * 100}%, ${y * 100}%) scale(${zoom})`
+  }
+  function magnify(scale: number, u = 0.5, v = 0.5) {
+    const ratio = scale / zoom
+    zoom = scale
+    pan(u - (u - x) * ratio, v - (v - y) * ratio)
+    smaller.disabled = zoom === 1
+    larger.disabled = zoom === 4
+    fit.textContent = zoom + '×'
+    el('album').classList.toggle('magnified', zoom > 1)
+    el('lens').textContent = zoom > 1 ? 'Drag either view or use the arrow keys' : 'Estimated camera position and lens'
+  }
+  smaller.onclick = () => magnify(zoom - 1)
+  larger.onclick = () => magnify(zoom + 1)
+  fit.onclick = () => magnify(1)
+  for (const frame of document.querySelectorAll<HTMLElement>('.frame')) {
+    frame.onclick = e => {
+      if (zoom !== 1) return
+      const box = frame.getBoundingClientRect()
+      magnify(2, (e.clientX - box.left) / box.width, (e.clientY - box.top) / box.height)
+    }
+    frame.onpointerdown = e => {
+      if (zoom === 1 || !e.isPrimary) return
+      frame.setPointerCapture(e.pointerId)
+      const startX = x, startY = y
+      frame.onpointermove = move => {
+        if (move.pointerId === e.pointerId)
+          pan(startX + (move.clientX - e.clientX) / frame.clientWidth, startY + (move.clientY - e.clientY) / frame.clientHeight)
+      }
+    }
+    frame.onlostpointercapture = () => { frame.onpointermove = null }
+  }
+  el('album').onkeydown = e => {
+    if (zoom === 1 || !e.key.startsWith('Arrow') || e.altKey || e.ctrlKey || e.metaKey) return
+    e.preventDefault()
+    if (e.key === 'ArrowRight') pan(x - 0.15, y)
+    if (e.key === 'ArrowLeft') pan(x + 0.15, y)
+    if (e.key === 'ArrowUp') pan(x, y + 0.15)
+    if (e.key === 'ArrowDown') pan(x, y - 0.15)
+  }
+
   function show(i: number) {
+    magnify(1)
     index = (i + photographs.length) % photographs.length
     const view = photographs[index]
     const { width, height, caption, position, pitch, yaw, roll, fov, title } = view
@@ -39,18 +86,20 @@ export function album(
     el('count').textContent = index + 1 + ' / ' + photographs.length
     credit.href = view.source
     credit.textContent = view.credit + ' ↗'
-    archive.src = view.url
+    status.hidden = false
+    status.textContent = 'Loading photograph…'
+    archive.style.visibility = 'hidden'
+    archive.src = './photographs/' + view.image
     archive.width = width
     archive.height = height + caption
     archive.alt = title + ', ' + view.date
     canvas.setAttribute('aria-label', title + ' reconstructed in the viewer')
 
-    // The AWM footer is part of the scan but outside the original exposure.
     const lens = new T.PerspectiveCamera(fov, width / height, 0.14, 9700)
     lens.position.fromArray(position)
     lens.rotation.set(pitch, yaw, roll, 'YXZ')
     lens.setViewOffset(width, height, 0, 0, width, height + caption)
-    renderer.setDrawingBufferSize(width, height + caption, width < 900 ? 2 : 1)
+    renderer.setDrawingBufferSize(width, height + caption, Math.max(1, 2048 / width))
     try {
       sky(lens)
       renderer.render(scene, lens)

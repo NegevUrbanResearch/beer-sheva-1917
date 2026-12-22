@@ -1,6 +1,8 @@
 import * as T from 'three'
 import plan from '../data/annex.json'
-import { landmark, size } from './landmarks'
+import { clothShop } from './map'
+import { surface } from './facades'
+import { landmark, size, stoneMaterial } from './landmarks'
 import { random, type Building, type Terrain } from './world'
 
 export class Batch {
@@ -45,37 +47,6 @@ export class Batch {
   }
 }
 
-function masonry() {
-  const material = new T.MeshLambertMaterial()
-  material.onBeforeCompile = (s) => {
-    s.vertexShader =
-      'varying vec2 faceUV;\n' +
-      s.vertexShader.replace(
-        '#include <begin_vertex>',
-        `
-      #include <begin_vertex>
-      vec3 p = position * vec3(length(instanceMatrix[0].xyz),length(instanceMatrix[1].xyz),length(instanceMatrix[2].xyz));
-      faceUV = vec2(dot(p.xz,abs(normal.zx)),p.y);
-    `,
-      )
-    s.fragmentShader =
-      'varying vec2 faceUV;\n' +
-      s.fragmentShader.replace(
-        '#include <map_fragment>',
-        `
-      vec2 uv=faceUV*vec2(1.32,3.1);
-      uv.x+=mod(floor(uv.y),2.)*.5;
-      float value=fract(sin(dot(floor(uv),vec2(12.9898,78.233)))*43758.5453);
-      vec2 dist=abs(fract(uv)-.5);
-      vec2 seam=smoothstep(vec2(.481,.46)-fwidth(uv),vec2(.49,.48)+fwidth(uv),dist);
-      float detail=1.-smoothstep(.03,.8,length(fwidth(uv)));
-      diffuseColor.rgb*=1.+detail*((value-.5)*.29-.36*max(seam.x,seam.y));
-    `,
-      )
-  }
-  return material
-}
-
 function local(parts: Batch, x: number, y: number, z: number, a: number) {
   const c = Math.cos(a),
     s = Math.sin(a)
@@ -93,9 +64,196 @@ function local(parts: Batch, x: number, y: number, z: number, a: number) {
 }
 
 const stone = [0xc1a282, 0xbba084, 0xe0cdae, 0xc9ac85, 0xd7ba97, 0xd3b994]
-const wood = [0x544238, 0x5a4934, 0x45534b, 0x75503b, 0x42362c]
+const wood = [0x80634a, 0x8d7050, 0x566863, 0x855f47, 0x61513e]
 
-function build(b: Building, y: number, walls: Batch, detail: Batch, sacks: Batch, rng: () => number) {
+function roof(b: Building, y: number, h: number, color: number, walls: Batch, detail: Batch, rng: () => number) {
+  const { width: w, depth: d, at: [x, z], bearing: a } = b
+  const part = local(detail, x, y + h, z, a)
+  const wall = local(walls, x, y + h, z, a)
+  const lip = rng() < 0.35 ? 0.12 : 0.035
+  part(0xcab393, 0, -0.09, 0, w + lip * 2, 0.18, d + lip * 2)
+  if (b.kind === 'shed') {
+    for (const sign of [-1, 1])
+      part(0x936049, 0, d * 0.063, (sign * d) / 4, w + 0.42, 0.22, d * 0.54, 0, sign * 0.25)
+    return
+  }
+  const parapet = 0.12 + rng() * 0.56
+  wall(0xae9273, 0, 0, 0, w - 0.32, 0.12, d - 0.32)
+  for (const sign of [-1, 1]) {
+    wall(color, 0, parapet / 2, sign * (d / 2 - 0.12), w, parapet, 0.24)
+    wall(color, sign * (w / 2 - 0.12), parapet / 2, 0, 0.24, parapet, d - 0.48)
+  }
+  if (b.id === 'palace-wing.0.0') {
+    for (const sign of [-1, 1])
+      part(color, sign * (w / 2 - 0.22), parapet / 2, d / 2 - 0.22, 0.45, parapet + 0.52, 0.45)
+    return
+  }
+  if (w > 8 && d > 6 && b.kind !== 'hospital' && rng() < 0.18) {
+    const u = (rng() < 0.5 ? -1 : 1) * (w * 0.29 - 0.34)
+    const v = 1.93 - d / 2
+    wall(color, u, 1.24, v, w * 0.42, 2.4, 3.2)
+    part(0xd6c0a0, u, 2.52, v, w * 0.42 + 0.2, 0.16, 3.4)
+    part(0x42362c, u - 0.55, 1.03, v + 1.62, 0.93, 1.94, 0.07)
+    part(0x473b32, u + 0.75, 1.58, v + 1.62, 0.51, 0.58, 0.07)
+  }
+  if (rng() < 0.48) {
+    for (const sign of [-1, 1]) {
+      const u = sign * (w / 2 - 0.57)
+      part(0x806749, u, -0.08, d / 2 + 0.23, 0.23, 0.14, 0.56)
+      part(0x473d31, u, -0.065, d / 2 + 0.51, 0.15, 0.08, 0.02)
+    }
+  }
+}
+
+type Face = ReturnType<typeof local>
+
+function arch(face: Face, u: number, top: number, edge: number, opening: number, trim: number) {
+  const radius = opening / 2 + 0.09
+  const count = 13
+  const span = Math.PI / count
+  for (let i = 0; i < count; i++) {
+    const angle = (i + 0.5) * span
+    const key = i === (count - 1) / 2
+    face(
+      key ? 0xe6d3b3 : trim,
+      u + Math.cos(angle) * radius,
+      top + Math.sin(angle) * radius,
+      edge + 0.057 + (i % 2) * 0.006,
+      key ? 0.29 : 0.19,
+      2 * (radius + 0.045) * Math.tan(span / 2),
+      key ? 0.21 : 0.15,
+      angle,
+    )
+  }
+}
+
+type Bay = {
+  u: number
+  edge: number
+  floor: number
+  top: number
+  width: number
+  shutter: number
+  kind: 'shop' | 'cloth' | 'closed' | 'door' | 'window'
+}
+
+function joinery(face: Face, boards: Face, bay: Bay, rng: () => number) {
+  const { u, edge, floor, top, width, shutter, kind } = bay
+  const h = top - floor
+  const mid = (floor + top) / 2
+  const store = kind === 'shop' || kind === 'cloth' || kind === 'closed'
+  const window = kind === 'window'
+  const back = edge - (store ? 0.72 : 0.29)
+  face(0x201d19, u, mid, back, width + 0.02, h + 0.02, 0.06)
+  if (kind === 'cloth' || (kind === 'shop' && rng() < 0.78)) {
+    for (const sign of [-1, 1]) {
+      const x = u + sign * (width / 2 - 0.14)
+      boards(shutter, x, mid, back + 0.31, 0.26, h - 0.08, 0.52)
+      for (const y of [floor + 0.38, top - 0.38])
+        face(0x433529, x, y, back + 0.58, 0.28, 0.09, 0.045)
+    }
+    face(0x5a422f, u, top - 0.12, back + 0.38, width, 0.22, 0.17)
+    return true
+  }
+  if (window && rng() < 0.57) {
+    face(0x39423f, u, mid, back + 0.04, width - 0.09, h - 0.1, 0.05)
+    face(shutter, u, mid, back + 0.1, 0.064, h, 0.07)
+    for (const sign of [-1, 1])
+      face(shutter, u, mid + sign * h / 6, back + 0.1, width, 0.046, 0.07)
+    if (rng() < 0.5) {
+      for (const sign of [-1, 1]) {
+        const x = u + sign * (width * 0.75 + 0.055)
+        boards(shutter, x, mid, edge + 0.07, width * 0.48, h, 0.082)
+        for (const y of [floor + 0.23, top - 0.23])
+          face(0x413b30, x, y, edge + 0.12, width * 0.44, 0.055, 0.03)
+      }
+    }
+    return false
+  }
+  for (const sign of [-1, 1]) {
+    const x = u + sign * width / 4
+    boards(shutter, x, mid, back + 0.086, width / 2 - 0.028, h - 0.048, 0.086)
+    for (const y of [floor + h * 0.18, top - h * 0.18])
+      face(0x473a2d, x, y, back + 0.149, width / 2 - 0.061, 0.086, 0.056)
+  }
+  if (!window) {
+    face(0x292620, u - 0.055, floor + 1.13, back + 0.15, 0.3, 0.068, 0.07)
+    face(0x53483b, u - 0.075, floor + 1.07, back + 0.21, 0.052, 0.16, 0.06)
+  }
+  return false
+}
+
+function clothShelves(face: Face, boards: Face, edge: number) {
+  const dyes = [0x93523b, 0xa4906c, 0x40535a, 0x765844, 0xc8b796]
+  for (const x of [-0.77, -0.2])
+    boards(0x60432c, x, 1.09, edge - 0.48, 0.055, 2.25, 0.34)
+  for (let i = 0; i < 4; i++) {
+    const y = 0.53 + i * 0.51
+    face(0x765037, -0.48, y, edge - 0.49, 0.56, 0.042, 0.35)
+    for (let j = 0; j < 4 - i % 3; j++)
+      face(dyes[(i * 2 + j) % dyes.length], -0.48 + 0.013 * j, y + 0.065 + 0.084 * j, edge - 0.5,
+        0.44 - 0.012 * j, 0.086, 0.31)
+  }
+}
+
+function sackGeometry() {
+  const profile = [[0, 0], [0.38, 0], [0.48, 0.13], [0.49, 0.4], [0.42, 0.68],
+    [0.22, 0.81], [0.09, 0.84], [0.1, 0.88], [0.19, 0.98], [0, 0.93]]
+  const mesh = new T.LatheGeometry(profile.map(([r, y]) => new T.Vector2(r, y)), 12)
+  const pos = mesh.getAttribute('position')
+  for (let i = 0; i < pos.count; i++) {
+    const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i)
+    const fold = 1 + 0.1 * Math.sin(5 * Math.atan2(x, z) + 3 * y)
+    pos.setXYZ(i, x * fold - 0.12 * y ** 3, y, z * fold)
+  }
+  mesh.computeVertexNormals()
+  return mesh
+}
+
+function shopBrackets(face: Face, bay: Bay) {
+  for (const sign of [-1, 1]) {
+    const x = bay.u + sign * (bay.width / 2 + 0.24)
+    face(0x604530, x, 3.03, bay.edge + 0.55, 0.082, 0.1, 1.18)
+    face(0x70543d, x, 2.65, bay.edge + 0.47, 0.074, 0.08, 1.14, 0, -0.64)
+    face(0x534433, x, 2.64, bay.edge + 0.06, 0.105, 0.9, 0.1)
+  }
+}
+
+function stall(face: Face, boards: Face, goods: Face, bay: Bay, awning: boolean, rng: () => number) {
+  const { u, edge } = bay
+  if (awning) {
+    const cloth = [0x8d4630, 0xc6ab71, 0x736f52][Math.floor(rng() * 3)]
+    face(cloth, u, 2.85, edge + 1.13, 3.31, 0.075, 2.35, 0, 0.18)
+    face(cloth, u, 2.55, edge + 2.26, 3.31, 0.28, 0.075)
+    for (const sign of [-1, 1]) face(0x705039, u + sign * 1.54, 1.13, edge + 2.18, 0.08, 3.04, 0.08)
+    for (let j = -3; j <= 3; j++)
+      face(0xe1c18c, u + j * 0.46, 2.89, edge + 1.13, 0.055, 0.015, 2.34, 0, 0.18)
+  }
+  if (!awning && rng() < 0.42) return
+  const center = u + (rng() < 0.5 ? -0.35 : 0.35)
+  const stand = edge + (awning ? 0.65 : -0.29)
+  if (rng() < 0.5) {
+    const fabric = [0x7a3728, 0x385052, 0xe2cda4, 0x805843]
+    boards(0x704f35, center, 0.33, stand, 0.93, 0.81, 0.58)
+    face(0x966943, center, 0.76, stand, 1, 0.074, 0.63)
+    const count = 2 + Math.floor(rng() * 4)
+    for (let j = 0; j < count; j++) {
+      const cloth = fabric[Math.floor(rng() * fabric.length)]
+      face(cloth, center + rng() * 0.09 - 0.045, 0.84 + j * 0.083, stand, 0.82 - j * 0.03, 0.083, 0.51)
+    }
+  } else {
+    for (let j = 0; j < (awning ? 4 : 2); j++) {
+      const u0 = center - 0.26 + (j % 2) * 0.53
+      const t0 = stand + Math.floor(j / 2) * 0.54
+      goods(j % 2 ? 0xae8d5c : 0xc4a97b, u0, -0.07, t0, 0.53, j % 2 ? 0.84 : 0.93, 0.54)
+    }
+  }
+}
+
+function build(b: Building, y: number, walls: Batch, detail: Batch, sacks: Batch, timber: Batch) {
+  let seed = 1917
+  for (const c of b.id) seed = Math.imul(16777619, seed ^ c.charCodeAt(0))
+  const rng = random(seed)
   const {
     width: w,
     depth: d,
@@ -104,7 +262,8 @@ function build(b: Building, y: number, walls: Batch, detail: Batch, sacks: Batch
     kind,
   } = b
   const part = local(detail, x, y, z, a)
-  const color = stone[Math.floor(rng() * stone.length)]
+  const wing = b.id === 'palace-wing.0.0'
+  const color = wing ? 0xefe2ca : stone[Math.floor(rng() * stone.length)]
   if (kind === 'hangar') {
     const h = Math.min(w * 0.35, 7)
     part(0x3c352c, 0, 0.72, 0, w, 3.2, d - 0.44)
@@ -128,88 +287,112 @@ function build(b: Building, y: number, walls: Batch, detail: Batch, sacks: Batch
     }
     return
   }
-  const ruin = kind === 'ruin',
-    shop = kind === 'shop',
-    shed = kind === 'shed'
-  const h = ruin ? 0.5 + rng() * 1.3 : kind === 'hospital' ? 5.1 : 3.63 + rng() * 1.15
-  const wallTop = ruin ? h : h - 0.22
-  walls.add(color, x, y + (wallTop - 1.6) / 2, z, w, wallTop + 1.6, d, a)
-  if (ruin) return
-  part(0xa78e6c, 0, -0.22, 0, w + 0.16, 1.2, d + 0.16)
-  part(0xe4caa8, 0, h - 0.11, 0, w + 0.28, 0.22, d + 0.28)
-  if (shed) {
-    for (const sign of [-1, 1])
-      part(0x936049, 0, h + d * 0.063, (sign * d) / 4, w + 0.42, 0.22, d * 0.54, 0, sign * 0.25)
-  } else {
-    part(0xaa8f71, 0, h, 0, w - 0.12, 0.08, d - 0.12)
-    for (const sign of [-1, 1]) {
-      part(color, 0, h + 0.19, sign * (d / 2 - 0.12), w, 0.42, 0.24)
-      part(color, sign * (w / 2 - 0.12), h + 0.19, 0, 0.24, 0.42, d - 0.48)
-    }
+  if (kind === 'ruin') {
+    const h = 0.5 + rng() * 1.3
+    walls.add(color, x, y + (h - 1.6) / 2, z, w, h + 1.6, d, a)
+    return
   }
-  const trim = 0xe1c9a3,
-    shutter = wood[Math.floor(rng() * wood.length)]
+  const shop = kind === 'shop'
+  const arched = shop && rng() > 0.56
+  const h = kind === 'hospital' || wing ? 5.1 : (arched ? 4.21 : 3.55) + rng() * 0.94
+  roof(b, y, h, color, walls, detail, rng)
+  const trim = rng() < 0.36 ? color : 0xe1c9a3
+  const shutter = wood[Math.floor(rng() * wood.length)]
+  const windowWidth = wing ? 0.74 : 0.78 + rng() * 0.37
+  const doorWidth = wing ? 0.94 : 1.34
+  const sill = wing ? 2.24 : 1.02 + rng() * 0.37
+  const wallDepth = 0.35
+  const frontDepth = shop ? 0.79 : wallDepth
+  const bottom = 0.41
+  const ceiling = h - 0.18
+  const spacing = kind === 'hospital' ? 3.2 : 3.3 + rng() * 1.45
   for (let side = 0; side < 4; side++) {
-    const length = side % 2 ? d : w,
-      face = local(detail, x, y, z, a + (side * Math.PI) / 2)
+    const angle = a + (side * Math.PI) / 2
+    const length = side % 2 ? d : w
     const edge = (side % 2 ? w : d) / 2
-    const goods = local(sacks, x, y, z, a + (side * Math.PI) / 2)
-    const n = Math.max(1, Math.floor(length / (shop ? 3.6 : 4.3)))
+    const face = local(detail, x, y, z, angle)
+    const wall = local(walls, x, y, z, angle)
+    const boards = local(timber, x, y, z, angle)
+    const goods = local(sacks, x, y, z, angle)
+    const frontage = side === 0 && shop
+    const depth = side === 0 ? frontDepth : wallDepth
+    const center = edge - depth / 2
+    const n = wing ? (side % 2 ? 3 : 5) : Math.max(1, Math.floor(length / (frontage ? 3.5 : spacing)))
     const entrance = Math.floor(n / 2)
+    const left = -length / 2 + (side === 3 ? frontDepth : side === 1 ? wallDepth : 0)
+    const right = length / 2 - (side === 1 ? frontDepth : side === 3 ? wallDepth : 0)
+    let cursor = left, baseStart = left
+    function pier(end: number) {
+      const u = (end + cursor) / 2
+      wall(color, u, (ceiling + bottom) / 2, center, end - cursor, ceiling - bottom, depth)
+    }
+    function base(end: number) {
+      wall(0xaf9575, (end + baseStart) / 2, bottom - 1, center + 0.012, end - baseStart, 2, depth + 0.024)
+    }
     for (let i = 0; i < n; i++) {
       const door = side === 0 && (shop || i === entrance)
-      if (!door && side && rng() < 0.45) continue
-      const u = length * ((i + 0.5) / n - 0.5)
-      const opening = door ? (shop ? 2.31 : 1.38) : 0.94
-      const floor = door ? -0.17 : 1.24
-      const top = door ? 2.82 : 2.6
-      face(0x342d24, u, (top + floor) / 2, edge + 0.03, opening, top - floor, 0.09)
-      for (const sign of [-1, 1]) {
-        face(
-          trim,
-          u + (sign * (opening + 0.17)) / 2,
-          (top + floor) / 2,
-          edge + 0.11,
-          0.18,
-          top - floor,
-          0.27,
-        )
-        if (!door || !shop)
-          face(
-            shutter,
-            u + sign * opening * 0.232,
-            (top + floor) / 2,
-            edge + 0.085,
-            opening * 0.44,
-            top - floor - 0.12,
-            0.06,
-          )
-      }
-      face(trim, u, top + 0.11, edge + 0.13, opening + 0.58, 0.24, 0.33)
-      face(0xb29977, u, floor, edge + 0.13, opening + 0.52, 0.17, 0.37)
-      if (shop && door && rng() < 0.63) {
-        const cloth = [0x8d4630, 0xc6ab71, 0x736f52][Math.floor(rng() * 3)]
-        face(cloth, u, 2.85, edge + 1.13, 3.31, 0.075, 2.35, 0, 0.18)
-        face(cloth, u, 2.55, edge + 2.26, 3.31, 0.28, 0.075)
-        for (const sign of [-1, 1]) face(0x705039, u + sign * 1.54, 1.13, edge + 2.18, 0.08, 3.04, 0.08)
-        const fabric = [0x7a3728, 0x385052, 0xe2cda4, 0x805843]
-        for (let j = -3; j <= 3; j++)
-          face(0xe1c18c, u + j * 0.46, 2.89, edge + 1.13, 0.055, 0.015, 2.34, 0, 0.18)
-        if (i % 2 === 0) {
-          face(0x603d24, u - 0.5, 0.36, edge + 0.65, 1.1, 0.75, 0.8)
-          for (let j = 0; j < 5; j++) {
-            face(fabric[j % 4], u - 0.5, 0.8 + j * 0.083, edge + 0.66, 1 + (j % 2) * 0.07, 0.09, 0.75)
-          }
-        } else {
-          for (let j = 0; j < 4; j++) {
-            const u0 = u - 0.84 + (j % 2) * 0.51,
-              t0 = edge + 0.58 + Math.floor(j / 2) * 0.54
-            goods(0xb59867, u0, 0.35, t0, 0.56, 0.81, 0.59, 0.16)
-            goods(0xd1b488, u0 - 0.05, 0.72, t0, 0.18, 0.18, 0.15, -0.18)
+      if (!wing && !door && side && rng() < 0.48) continue
+      const u = wing && !side ? (i - entrance) * 1.89 : left + (right - left) * ((i + 0.5) / n)
+      const opening = door ? (shop ? 2.29 : doorWidth) : windowWidth
+      const floor = door ? (wing ? 0.9 : -0.09) : sill
+      const top = wing ? 3.72 : door ? (shop ? 2.67 : 2.59) : sill + 1.36
+      const mid = (top + floor) / 2
+      pier(u - opening / 2)
+      cursor = u + opening / 2
+      wall(color, u, (top + ceiling) / 2, center, opening, ceiling - top, depth)
+      if (door) {
+        base(u - opening / 2)
+        baseStart = cursor
+        wall(0xaf9575, u, floor - 0.75, center, opening, 1.5, depth)
+        if (wing) {
+          for (let step = 0; step < 6; step++) {
+            const rise = (step + 1) * 0.15
+            face(0xcab393, u, rise / 2 - 0.16, edge + (5.5 - step) * 0.28, 1.74, rise + 0.32, 0.28)
           }
         }
+      } else {
+        wall(color, u, (floor + bottom) / 2, center, opening, floor - bottom, depth)
       }
+      for (const sign of [-1, 1])
+        face(trim, u + sign * (opening / 2 + 0.083), mid, edge - 0.13, 0.18, top - floor, 0.36)
+      if (frontage && arched) arch(face, u, top, edge, opening, trim)
+      face(trim, u, top + 0.105, edge + 0.04, opening + 0.49, 0.21, 0.18)
+      face(0xb29977, u, floor - 0.058, center + 0.08, opening + 0.46, 0.16, depth + 0.21)
+      if (wing) {
+        for (const sign of [-1, 1])
+          face(trim, u + sign * (opening / 2 - 0.037), top - 0.036, edge - 0.115, 0.18, 0.11, 0.35, sign * -0.65)
+      }
+      if (wing && !door) {
+        face(0x292420, u, mid, edge - 0.24, opening, top - floor, 0.07)
+        for (const offset of [-0.18, 0, 0.18])
+          face(0x625549, u + offset, mid, edge - 0.13, 0.025, top - floor, 0.032)
+        face(0x705e4a, u, top - 0.46, edge - 0.12, opening, 0.05, 0.04)
+        continue
+      }
+      const firstShop = b.id === clothShop && frontage
+      const shopKind = firstShop && i === entrance ? 'cloth' : firstShop && i === 0 ? 'closed' : 'shop'
+      const bay: Bay = {
+        u, edge, floor, top, width: opening, shutter,
+        kind: frontage ? shopKind : door ? 'door' : 'window',
+      }
+      const openShop = joinery(face, boards, bay, rng)
+      if (!openShop) continue
+      if (firstShop) shopBrackets(face, bay)
+      if (bay.kind === 'cloth') {
+        clothShelves(face, boards, edge)
+        continue
+      }
+      if (firstShop) {
+        for (const sign of [-1, 1])
+          goods(sign < 0 ? 0xbca178 : 0xa6895c, u + sign * 0.27, -0.08, edge - 0.18,
+            0.54, sign < 0 ? 0.86 : 0.76, 0.56)
+        continue
+      }
+      const awning = !arched && length / n > 3.32 && rng() < 0.64
+      stall(face, boards, goods, bay, awning, rng)
     }
+    pier(right)
+    base(right)
   }
 }
 
@@ -256,11 +439,11 @@ function enclosure(b: Building, terrain: Terrain['height'], walls: Batch, detail
   }
 }
 
-export function structures(scene: T.Scene, { world, height }: Terrain, annex: T.Group) {
-  const walls = new Batch(new T.BoxGeometry(), masonry()),
+export function structures(scene: T.Scene, { world, height }: Terrain, annex: T.Group, cloth: T.Group) {
+  const walls = new Batch(new T.BoxGeometry(), surface('stone')),
+    timber = new Batch(new T.BoxGeometry(), surface('boards')),
     detail = new Batch()
-  const sacks = new Batch(new T.SphereGeometry(0.5, 9, 7))
-  const rng = random(1917)
+  const sacks = new Batch(sackGeometry())
   const footprints: ((x: number, z: number) => boolean)[] = []
   for (const b of world.buildings) {
     const [x, z] = b.at,
@@ -274,7 +457,10 @@ export function structures(scene: T.Scene, { world, height }: Terrain, annex: T.
       if (b.kind === 'mosque') {
         annex.position.set(plan.x, 0, plan.z)
         annex.traverse((node) => {
-          if (node instanceof T.Mesh) node.castShadow = node.receiveShadow = true
+          if (node instanceof T.Mesh) {
+            node.material = stoneMaterial()
+            node.castShadow = node.receiveShadow = true
+          }
         })
         model.add(annex)
       }
@@ -282,18 +468,33 @@ export function structures(scene: T.Scene, { world, height }: Terrain, annex: T.
       const footprint = size(b.kind, width, depth)
       width = footprint[0]
       depth = footprint[1]
-    } else build(b, y, walls, detail, sacks, rng)
+    } else build(b, y, walls, detail, sacks, timber)
     const c = Math.cos(b.bearing),
       s = Math.sin(b.bearing)
+    if (b.id === clothShop) {
+      const inset = depth / 2 + 0.85
+      const a = x - inset * s, e = z + inset * c
+      cloth.position.set(a, height(a, e) - 0.016, e)
+      cloth.rotation.y = -b.bearing
+      cloth.traverse(mesh => { mesh.castShadow = mesh.receiveShadow = true })
+      scene.add(cloth)
+    }
     footprints.push((u, v) => {
       const across = (u - x) * c + (v - z) * s,
         along = (v - z) * c - (u - x) * s
       if (
         b.kind === 'mosque' &&
         Math.abs(across - plan.x) < plan.width / 2 + 0.37 &&
-        Math.abs(along - plan.z) < plan.depth / 2 + 0.37
+        Math.abs(along - plan.z) < plan.depth / 2 + 0.37 &&
+        (across > plan.x + plan.width / 2 - plan.roomWidth - 0.37 ||
+          Math.abs(along - plan.z) > plan.depth / 2 - plan.wallDepth - 0.37)
       )
         return true
+      if (b.id === clothShop && Math.abs(across) < 1.18 && along > 0 && along < depth / 2 + 2)
+        return true
+      if (b.id === 'palace-wing.0.0' && Math.abs(across) < 1.2 && along > 0 && along < depth / 2 + 2.05)
+        return true
+      if (b.kind === 'mosque') return Math.abs(across) < width / 2 + 0.82 && Math.abs(along) < depth / 2 + 0.82
       return (
         Math.abs(across) < width / 2 + 0.37 &&
         along > -depth / 2 - 0.37 &&
@@ -317,6 +518,7 @@ export function structures(scene: T.Scene, { world, height }: Terrain, annex: T.
     detail.add(0xbda487, x + 3, y + 0.12, z, 0.98, 0.58, 5)
     detail.add(0x655c45, x + 3, y + 0.418, z, 0.71, 0.03, 4.74)
   }
+  timber.draw(scene)
   sacks.draw(scene)
   walls.draw(scene)
   detail.draw(scene)

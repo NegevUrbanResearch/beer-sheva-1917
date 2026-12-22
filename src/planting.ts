@@ -1,37 +1,9 @@
 import * as T from 'three'
+import { civicGarden } from './garden'
+import { streetDistance } from './map'
 import { Batch } from './structures'
 import { trees } from './trees'
 import { random, type Point, type Terrain } from './world'
-
-function leaves() {
-  const rng = random(132)
-  const canvas = document.createElement('canvas')
-  canvas.width = canvas.height = 256
-  const ctx = canvas.getContext('2d')!
-  for (let i = 0; i < 71; i++) {
-    const a = rng() * Math.PI * 2,
-      r = Math.sqrt(rng()) * 98
-    const x = 128 + r * Math.cos(a),
-      y = 128 + r * Math.sin(a)
-    for (let j = 0; j < 31; j++) {
-      const light = 48 + rng() * 39 + (128 - y) * 0.1
-      ctx.fillStyle = 'hsl(74 21% ' + light + '%)'
-      ctx.beginPath()
-      ctx.ellipse(
-        x + rng() * 37 - 18,
-        y + rng() * 37 - 18,
-        1 + rng() * 2,
-        3 + rng() * 4,
-        rng() * Math.PI,
-        0,
-        7,
-      )
-      ctx.fill()
-    }
-  }
-  const map = new T.CanvasTexture(canvas)
-  return new T.MeshLambertMaterial({ map, side: T.DoubleSide, alphaTest: 0.39 })
-}
 
 function inside(x: number, z: number, points: Point[]) {
   let inPlot = false
@@ -42,12 +14,14 @@ function inside(x: number, z: number, points: Point[]) {
   return inPlot
 }
 
-export function planting(scene: T.Scene, { world, height }: Terrain) {
+export function planting(scene: T.Scene, { world, height }: Terrain, gardener: T.Group, fountain: T.Group, counter: T.Vector3) {
   const rng = random(604)
-  const wood = new Batch(),
-    foliage = new Batch(new T.PlaneGeometry(), leaves())
-  const stones = new Batch(new T.DodecahedronGeometry(0.5))
-  const { tree, shrub, draw } = trees(height)
+  const beds = random(884)
+  const wood = new Batch()
+  const stones = new Batch(new T.IcosahedronGeometry(0.5))
+  const { tree, shrub, tuft, rosette, contact, draw } = trees(height)
+  contact(counter.x, height(counter.x, counter.z), counter.z, 2.3)
+  const barriers: ((x: number, z: number) => boolean)[] = []
   for (const { kind, points } of world.gardens) {
     if (kind === 'orchard') {
       const xs = points.map((p) => p[0]),
@@ -57,40 +31,109 @@ export function planting(scene: T.Scene, { world, height }: Terrain) {
           if (inside(x, z, points)) tree(x + rng(), z + rng(), 3 + rng() * 1.6)
       continue
     }
-    const [u, v] = points[0],
-      [a, b] = points[1],
-      [c, d] = points[3]
-    const x = (a + c) / 2,
-      z = (b + d) / 2
-    const angle = Math.atan2(b - v, a - u)
-    const cos = Math.cos(angle),
-      sin = Math.sin(angle)
-    // Narrow stone boundaries leave gaps on the cross paths and at the corners.
-    for (const sign of [-1, 1]) {
-      for (let i = -24; i <= 24; i++) {
-        if (Math.abs(i) < 2) continue
-        for (const [dx, dz, angleOffset] of [
-          [i, sign * 24.4, 0],
-          [sign * 25.4, i, Math.PI / 2],
-        ]) {
-          const a = x + dx * cos - dz * sin,
-            b = z + dx * sin + dz * cos
-          wood.add(0xbdab8b, a, height(a, b) - 0.06, b, 0.995, 0.36, 0.22, angle + angleOffset)
-          if (i % 4 === 0) wood.add(0x775438, a, height(a, b) + 0.47, b, 0.095, 0.79, 0.095, angle)
+    const { x, z, angle, point: garden, local, halfWidth, halfDepth, basinRadius, post, clearance } = civicGarden(world)
+    barriers.push((a, b) => {
+      const [u, v] = local(a, b)
+      if (u >= -26 && u <= -5 && Math.abs(v - 45.5) < 0.43) return true
+      const dx = Math.abs(u)
+      const dz = Math.abs(v)
+      if (dx * dx + dz * dz < (basinRadius + 0.4) ** 2) return true
+      if (Math.min(dx, dz) < post - clearance) return false
+      return (
+        (Math.abs(dx - halfWidth) < clearance && dz < halfDepth + clearance) ||
+        (Math.abs(dz - halfDepth) < clearance && dx < halfWidth + clearance)
+      )
+    })
+    const [footX, footZ] = garden(1.9, -15.9)
+    const ground = height(footX, footZ)
+    gardener.position.set(footX, ground, footZ)
+    gardener.rotation.y = -angle
+    const center = height(x, z)
+    fountain.position.set(x, center, z)
+    fountain.rotation.y = Math.PI / 2 - angle
+    for (const model of [gardener, fountain]) {
+      model.traverse((mesh) => {
+        mesh.castShadow = mesh.receiveShadow = true
+      })
+      scene.add(model)
+    }
+    contact(x, center, z, 7.5)
+    contact(footX, ground, footZ, 1.15)
+    function fence(edge: (distance: number) => Point, bearing: number, end: number, side: 'long' | 'short' | 'nursery') {
+      const start = post - 0.14
+      const length = end - start + (side === 'short' ? -0.11 : 0.11)
+      const count = Math.round(length)
+      const block = length / count
+      for (let i = 0; i < count; i++) {
+        const [a, b] = edge(start + (i + 0.5) * block)
+        const stone = beds() < 0.4 ? 0xb6a082 : 0xc4b08d
+        wood.add(stone, a, height(a, b) - 0.06, b, block - 0.012, 0.35 + beds() * 0.04, 0.22, bearing)
+      }
+      const span = (end - post) / 6
+      for (let i = 0; i <= 6; i++) {
+        const d = post + i * span
+        const [a, b] = edge(d)
+        const y = height(a, b)
+        if (i === 0 && side !== 'nursery') {
+          wood.add(0xe3d4b8, a, y + 0.87, b, 0.115, 1.78, 0.115, bearing)
+          const [u, v] = edge(d + 1.16)
+          const base = height(u, v) + 0.12
+          const rise = y + 1.52 - base
+          wood.add(0xd5c3a4, (u + a) / 2, base + rise / 2, (v + b) / 2,
+            Math.hypot(1.16, rise), 0.084, 0.084, bearing, -Math.atan2(rise, 1.16))
+        } else if (i !== 6 || side !== 'short') {
+          const h = 1.15 + beds() * 0.1
+          wood.add(i % 2 ? 0xa69578 : 0x99846c, a, y + h / 2, b, 0.086, h, 0.086, bearing)
+        }
+        if (!i) continue
+        const [m, n] = edge(d - span)
+        const last = height(m, n)
+        const slope = Math.atan2(y - last, span)
+        for (const level of [0.38, 0.72, 1.06]) {
+          wood.add(
+            0x65533d,
+            (a + m) / 2,
+            (y + last) / 2 + level,
+            (b + n) / 2,
+            span,
+            0.014,
+            0.014,
+            bearing,
+            slope,
+          )
         }
       }
     }
-    // Leave the axial paths and the circular walk on the March aerial open.
+    for (const sign of [-1, 1]) {
+      for (const direction of [-1, 1]) {
+        const bearing = direction === 1 ? angle : angle + Math.PI
+        fence((d) => garden(direction * d, sign * halfDepth), bearing, halfWidth, 'long')
+        fence((d) => garden(sign * halfWidth, direction * d), bearing + Math.PI / 2, halfDepth, 'short')
+      }
+    }
+    fence((d) => garden(d - 27.5, 45.5), angle, 22.3, 'nursery')
+    const nursery = random(351)
+    for (let i = 0; i < 7; i++) {
+      const u = -24 + i * 2.9
+      for (let j = 0; j < 9; j++) {
+        if (j === 4 || nursery() < 0.14) continue
+        shrub(...garden(u + nursery() * 0.6, 47 + j * 2.25), 0.76 + nursery() * 0.95)
+      }
+    }
+    for (const [v, row] of [[25.5, [-20, -14, -8, 8, 14, 20]], [46.6, [-24, -18, -12, -6]]] as const)
+      for (const u of row) {
+        tree(...garden(u, v), 2.4 + nursery() * 0.96, angle)
+      }
+
+    const outerBed = (u: number, v: number) => v > 8 && Math.hypot(u, v) > 16
     for (let i = -4; i <= 4; i++)
       for (let j = -4; j <= 4; j++) {
         if (i === 0 || j === 0 || Math.abs(Math.hypot(i, j) - 3) < 0.55) continue
         const dx = i * 5.1 + rng() - 0.5,
           dz = j * 4.9 + rng() - 0.5
-        tree(
-          x + dx * cos - dz * sin,
-          z + dx * sin + dz * cos,
-          1.28 + rng() * 1.96 + (j < -1 && i > 1 ? 1.25 : 0),
-        )
+        const h = 1.28 + rng() * 1.96 + (j < -1 && i > 1 ? 1.25 : 0)
+        if (outerBed(dx, dz)) rosette(...garden(dx, dz), 0.32)
+        else tree(...garden(dx, dz), Math.hypot(dx, dz) < 12 ? h * 0.78 : h)
       }
     for (let i = -9; i <= 9; i++)
       for (let j = -9; j <= 9; j++) {
@@ -98,21 +141,38 @@ export function planting(scene: T.Scene, { world, height }: Terrain) {
         const dx = i * 2.51 + rng() * 0.7 - 0.35,
           dz = j * 2.47 + rng() * 0.7 - 0.35
         const radius = Math.hypot(dx, dz)
-        if (radius < 4.4 || Math.abs(radius - 14.5) < 2.1) continue
-        shrub(x + dx * cos - dz * sin, z + dx * sin + dz * cos, 0.52 + rng() ** 1.7 * 0.98)
+        if (radius < 5.7 || Math.abs(radius - 14.5) < 2.1) continue
+        const room = Math.min(Math.abs(dx), Math.abs(dz), Math.abs(radius - 14.5)) - 1.25
+        const h = 0.62 + rng() ** 1.42 * 1.25
+        if (outerBed(dx, dz)) {
+          shrub(...garden(dx, dz), h * 0.29, room)
+          continue
+        }
+        shrub(...garden(dx, dz), h, room)
+        if (beds() < 0.72) {
+          const offset = Math.sign(dx) * (0.64 + beds() * 0.54)
+          if (Math.abs(Math.hypot(dx + offset, dz) - 14.5) >= 2)
+            shrub(...garden(dx + offset, dz), 0.39 + beds() * 0.46)
+        }
       }
-    for (let i = 0; i < 30; i++) {
-      const t = (i * Math.PI) / 15
-      wood.add(
-        0xc7ad85,
-        x + 2.66 * Math.sin(t),
-        height(x, z) + 0.17,
-        z - 2.66 * Math.cos(t),
-        0.57,
-        0.64,
-        0.33,
-        t,
-      )
+    const border = random(243)
+    for (const side of [-1, 1]) {
+      for (let i = -23; i <= 23; i++) {
+        if (Math.abs(i) < 6 || Math.abs(Math.abs(i) - 14.5) < 2) continue
+        const inset = side * (1.65 + border() * 0.24)
+        if (border() < 0.64) rosette(...garden(i + border() * 0.42, inset), 0.27 + border() * 0.39)
+        if (border() < 0.64) rosette(...garden(inset, i + border() * 0.42), 0.24 + border() * 0.46)
+      }
+    }
+    for (const radius of [12.5, 16.5]) {
+      const count = Math.round((2 * Math.PI * radius) / 1.27)
+      for (let i = 0; i < count; i++) {
+        const t = (i * 2 * Math.PI) / count
+        const dx = Math.cos(t) * radius,
+          dz = Math.sin(t) * radius
+        if (Math.min(Math.abs(dx), Math.abs(dz)) > 2 && beds() > 0.1)
+          shrub(...garden(dx, dz), 0.38 + beds() * 0.41)
+      }
     }
   }
   const street = world.roads.find((r) => r.id === 'civic-street')!
@@ -136,13 +196,55 @@ export function planting(scene: T.Scene, { world, height }: Terrain) {
     [px, pz] = gardenStreet.points[3]
   const bearing = Math.atan2(pz - gz, px - gx)
   const edge = gardenStreet.width / 2 + 0.5
-  for (const distance of [-22, -16, -10, 10, 15, 20, 25, 30, 32.5, 39, 44, 49, 54, 59]) {
+  for (const distance of [-22, -16, -10, 10, 14.5, 19, 23.5, 28, 32.5, 39, 44, 49, 54, 59]) {
     tree(
       gx + Math.cos(bearing) * distance - Math.sin(bearing) * edge,
       gz + Math.sin(bearing) * distance + Math.cos(bearing) * edge,
       2.61 + rng() * 1.04,
       bearing,
     )
+  }
+
+  const market = world.roads.find((r) => r.id === 'market-road')!
+  for (let i = 0; i < 4; i++) {
+    const [x, z] = market.points[i]
+    const [a, b] = market.points[i + 1]
+    const angle = Math.atan2(b - z, a - x)
+    const length = Math.hypot(a - x, b - z)
+    const c = Math.cos(angle), s = Math.sin(angle)
+    const edge = market.width / 2
+    for (const sign of [-1, 1]) {
+      const count = Math.round(length - 18)
+      for (let j = 0; j < count; j++) {
+        const t = 9 + (j + 0.5) * (length - 18) / count
+        const u = x + t * c - sign * s * edge
+        const v = z + t * s + sign * c * edge
+        wood.add(j % 5 ? 0xcab493 : 0xbca785, u, height(u, v) - 0.04, v, (length - 18) / count - 0.02, 0.32, 0.31, angle)
+      }
+    }
+    if (i === 0) continue
+    const u = x + 12 * c, v = z + 12 * s
+    const span = edge + 0.42
+    const left = height(u + s * span, v - c * span)
+    const right = height(u - s * span, v + c * span)
+    for (const sign of [-1, 1]) {
+      const px = u - sign * s * span, pz = v + sign * c * span
+      const base = sign === 1 ? right : left
+      wood.add(0x524232, px, base + 2.85, pz, 0.14, 6.1, 0.14, angle)
+      barriers.push((a, b) => (a - px) ** 2 + (b - pz) ** 2 < 0.19)
+      for (const level of [5.15, 5.59]) {
+        wood.add(0x49382c, px, base + level, pz, 0.61, 0.064, 0.065, angle)
+        wood.add(0xc6c1aa, px + 0.21 * c, base + level + 0.07, pz + 0.21 * s, 0.084, 0.13, 0.084, angle)
+      }
+    }
+    const cable = (t: number) => left + t * (right - left) - 1.36 * t * (1 - t)
+    for (let j = 0; j < 10; j++) {
+      const y0 = cable(j / 10), y1 = cable((j + 1) / 10)
+      const cross = span * ((j + 0.5) / 5 - 1)
+      for (const level of [5.28, 5.72])
+        wood.add(0x453930, u + 0.21 * c - cross * s, level + (y0 + y1) / 2, v + 0.21 * s + cross * c,
+          Math.hypot(span / 5, y1 - y0), 0.018, 0.018, angle + Math.PI / 2, Math.atan2(y1 - y0, span / 5))
+    }
   }
 
   const mosque = world.buildings.find((b) => b.kind === 'mosque')!
@@ -152,8 +254,8 @@ export function planting(scene: T.Scene, { world, height }: Terrain) {
     return [mosque.at[0] + u * cos - v * sin, mosque.at[1] + u * sin + v * cos]
   }
   for (const [left, right] of [
-    [-11, 1],
-    [10, 20],
+    [-9, 3],
+    [10, 22],
   ]) {
     for (let i = left; i < right; i++) {
       const [a, b] = court(i + 0.5, 14.4)
@@ -166,29 +268,24 @@ export function planting(scene: T.Scene, { world, height }: Terrain) {
       }
     }
   }
-  // P01668.004 shows low beds along the court and young trees across the foreground.
-  for (const u of [-9, -6.8, -4.6, -2.4, -0.2, 11.7, 14.1, 16.5]) {
-    shrub(...court(u, 10.4 + rng()), 0.62 + rng() * 0.65)
-    shrub(...court(u - 0.45, 12.5 + rng()), 0.45 + rng() * 0.41)
+  for (const u of [-7.8, -5.5, -3.2, -0.9, 1.4, 11.7, 14.1, 16.5, 18.8, 20.9]) {
+    shrub(...court(u, 10.4 + rng()), 0.79 + rng() * 0.88)
+    shrub(...court(u - 0.45, 12.5 + rng()), 0.51 + rng() * 0.5)
+    shrub(...court(u - 0.98, 11.6 + beds()), 0.44 + beds() * 0.43)
   }
-  for (const side of [-1, 1]) {
-    for (let i = 0; i < 3; i++)
-      for (let j = 0; j < 4; j++) {
-        const u = side * (12.4 + i * 4.15) + rng() * 0.6
-        const v = 16.9 + j * 4.13 + rng() * 0.6
-        if (side === 1 && v + u * 0.74 > 31.5) continue
-        tree(...court(u, v), 1.51 + rng() * 0.96)
-        shrub(...court(u + 0.8, v + 1.05), 0.38 + rng() * 0.42)
-      }
-  }
-  for (let i = 0; i < 4; i++) {
-    for (let j = 0; j < 5; j++) {
-      const u = -24.5 + i * 3.96 + rng() * 0.72
-      const v = 34.2 + j * 2.85 + rng() * 0.73
-      if (v + u * 0.74 > 32) continue
-      tree(...court(u, v), 1.27 + rng() * 1.34)
+  const [corner, , , far] = world.cultivation[0]
+  const row = Math.atan2(far[1] - corner[1], far[0] - corner[0])
+  for (let i = 0; i < 8; i++) {
+    for (let j = 0; j < 4; j++) {
+      const u = 1.7 + i * 3.6 + beds() * 0.7, v = 0.6 + j * 3.4 + beds() * 0.6
+      const x = corner[0] + u * Math.cos(row) + v * Math.sin(row)
+      const z = corner[1] + u * Math.sin(row) - v * Math.cos(row)
+      tree(x, z, 2.46 + beds() * 1.82)
     }
   }
+  const palace = world.buildings.find((b) => b.kind === 'palace')!
+  const east = Math.cos(palace.bearing), south = Math.sin(palace.bearing)
+  tree(palace.at[0] + 7.6 * east - 9 * south, palace.at[1] + 7.6 * south + 9 * east, 6.2)
   for (const [a, b, c, d] of world.cultivation) {
     for (let i = 0; i < 24; i++)
       for (let j = 0; j < 108; j++) {
@@ -207,7 +304,7 @@ export function planting(scene: T.Scene, { world, height }: Terrain) {
         const z = u * a[1] + v * b[1] + r * t * c[1] + (1 - r) * t * d[1]
         const y = height(x, z)
         const color = rng() < 0.5 ? 0x9d9d52 : 0x74823c
-        for (let k = 0; k < 3; k++) foliage.add(color, x, y + 0.16, z, 1.33, 0.53 + rng() * 0.22, 1, k)
+        tuft(new T.Vector3(x, y + 0.16, z), 1.12, 0.65 + rng() * 0.22, color)
       }
   }
   for (const line of world.channels) {
@@ -220,16 +317,36 @@ export function planting(scene: T.Scene, { world, height }: Terrain) {
           z = b + t * (d - b) + (rng() - 0.5) * w
         const h = 0.04 + rng() ** 3 * 0.41
         stones.add(0x998566, x, height(x, z), z, h * 2.1, h, h * 1.3, rng() * 6)
-        if (rng() < 0.12)
-          for (let k = 0; k < 3; k++) foliage.add(0x9b914a, x, height(x, z) + 0.13, z, 1.2, 0.78, 1, k)
+        if (rng() < 0.12) tuft(new T.Vector3(x, height(x, z) + 0.13, z), 1.2, 0.78, 0x9b914a)
       }
     }
   }
-  for (const { points, width } of world.roads) {
+  function verge(id: string, x: number, z: number) {
+    if (Math.hypot(x - mosque.at[0], z - mosque.at[1]) > 150) return
+    if (world.roads.some((road) => road.id !== id && streetDistance(road.points, x, z) < road.width / 2 + 0.7))
+      return
+    for (let j = 0; j < 12; j++) {
+      const u = x + beds() * 1.6 - 0.8, v = z + beds() * 1.6 - 0.8
+      const size = 0.035 + beds() ** 3 * 0.15
+      stones.add(j % 3 ? 0xa48662 : 0xd3b485, u, height(u, v), v, size, size * 0.61, size * 1.46, beds() * 6)
+    }
+    if (beds() < 0.55) {
+      const h = 0.09 + beds() * 0.24
+      tuft(new T.Vector3(x, height(x, z) + h * 0.24, z), h * 2, h, 0x949246)
+    }
+  }
+  for (const { id, points, width } of world.roads) {
     for (let i = 1; i < points.length; i++) {
       const [a, b] = points[i - 1],
         [c, d] = points[i],
         length = Math.hypot(c - a, d - b)
+      if (['civic-street', 'garden-street', 'palace-lane', 'courthouse-lane', 'market-road'].includes(id)) {
+        for (let k = 0; k < length * 0.43; k++) {
+          const t = beds()
+          const s = (k % 2 ? -1 : 1) * (width / 2 + beds() * 1.1 - 0.3) / length
+          verge(id, a + t * (c - a) - s * (d - b), b + t * (d - b) + s * (c - a))
+        }
+      }
       for (let j = 0; j < length * 0.85; j++) {
         const t = rng(),
           s = ((rng() - 0.5) * width) / length,
@@ -240,8 +357,10 @@ export function planting(scene: T.Scene, { world, height }: Terrain) {
       }
     }
   }
-  foliage.draw(scene)
   wood.draw(scene)
   stones.draw(scene, false)
-  return draw(scene)
+  const trunk = draw(scene)
+  const person = gardener.position
+  return (x: number, z: number) =>
+    barriers.some((blocked) => blocked(x, z)) || Math.hypot(x - person.x, z - person.z) < 0.78 || trunk(x, z)
 }

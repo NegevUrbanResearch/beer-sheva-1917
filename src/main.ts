@@ -9,6 +9,8 @@ import { structures } from './structures'
 import { planting } from './planting'
 import { railway } from './railway'
 import { destinations, mapView } from './map'
+import { civicGarden } from './garden'
+import { gardenSound } from './sound'
 
 const canvas = document.querySelector<HTMLCanvasElement>('#scene')!
 const loading = document.querySelector<HTMLElement>('#loading')!
@@ -39,14 +41,23 @@ async function start() {
   addEventListener('resize', resize)
   resize()
   const scene = new T.Scene()
-  const [terrain, annex] = await Promise.all([load(), new GLTFLoader().loadAsync('./annex.glb')])
+  const loader = new GLTFLoader()
+  const [terrain, annex, gardener, fountain, cloth] = await Promise.all([
+    load(),
+    loader.loadAsync('./annex.glb'),
+    loader.loadAsync('./gardener.glb'),
+    loader.loadAsync('./fountain.glb'),
+    loader.loadAsync('./cloth.glb'),
+  ])
   const { height, world } = terrain
   const sky = landscape(scene, terrain)
-  const wall = structures(scene, terrain, annex.scene)
-  const tree = planting(scene, terrain)
+  const wall = structures(scene, terrain, annex.scene, cloth.scene)
+  const obstacle = planting(scene, terrain, gardener.scene, fountain.scene, cloth.scene.position)
+  const listen = gardenSound(camera, terrain)
   const floor = railway(scene, world, height)
   const map = mapView(world, document.querySelector<HTMLCanvasElement>('#map')!, streets)
   const places = destinations(world)
+  const garden = civicGarden(world)
   const p = camera.position
   const eye = 1.68
   const keys = new Set<string>()
@@ -57,7 +68,7 @@ async function start() {
     flying = false,
     intro = 1,
     hideAt = 0
-  const solid = (x: number, z: number) => wall(x, z) || tree(x, z)
+  const solid = (x: number, z: number) => wall(x, z) || obstacle(x, z)
   function mode(fly: boolean) {
     intro = 1
     flying = fly
@@ -211,8 +222,16 @@ async function start() {
     velocity.lerp(step, 1 - Math.exp(-dt * 12))
     const x = T.MathUtils.clamp(p.x + dt * velocity.x, -2000, 2000)
     const z = T.MathUtils.clamp(p.z + dt * velocity.z, -2000, 2000)
-    if (flying || !solid(x, p.z)) p.x = x
-    if (flying || !solid(p.x, z)) p.z = z
+    if (flying || !solid(x, z)) {
+      p.x = x
+      p.z = z
+    } else {
+      const slide = garden.slide(p.x, p.z, x - p.x, z - p.z)
+      if (slide) {
+        if (!solid(...slide)) [p.x, p.z] = slide
+      } else if (!solid(x, p.z)) p.x = x
+      else if (!solid(p.x, z)) p.z = z
+    }
     p.y = flying
       ? T.MathUtils.clamp(p.y + dt * velocity.y, height(p.x, p.z) + eye, 1350)
       : floor(p.x, p.z, p.y - eye) + eye
@@ -220,8 +239,26 @@ async function start() {
   visit(places[0])
   const landing = p.clone(),
     startYaw = yaw
-  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches
-  if (!reduced) intro = 0
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)')
+  if (!reduced.matches) intro = 0
+  const fabric = cloth.scene.children[0]
+  if (!(fabric instanceof T.Mesh) || !fabric.morphTargetInfluences) throw Error('Missing cloth animation')
+  const weights = fabric.morphTargetInfluences
+  const { Breeze, Look, Lift } = fabric.morphTargetDictionary!
+  let elapsed = 0
+  function inspectCloth(dt: number) {
+    const distance = p.distanceTo(cloth.scene.position)
+    const previous = elapsed
+    if (distance > 11 || reduced.matches) elapsed = 0
+    else if (distance < 7 || elapsed > 0) elapsed = Math.min(6, elapsed + dt)
+    if (previous === elapsed) return false
+    const gust = Math.min(1, elapsed / 3.4)
+    const ease = (start: number, end: number) => T.MathUtils.smoothstep(elapsed, start, end)
+    weights[Breeze] = gust === 1 ? 0 : Math.sin(gust * Math.PI) ** 2 * (0.69 + 0.31 * Math.sin(21 * gust))
+    weights[Look] = ease(1.4, 2.6) - ease(4.9, 6)
+    weights[Lift] = ease(2.1, 3.5) - ease(4.2, 5.7)
+    return true
+  }
   function finish() {
     if (intro === 1) return
     intro = 1
@@ -230,8 +267,9 @@ async function start() {
   function approach(dt: number) {
     intro = Math.min(1, intro + dt / 5.4)
     const t = (1 + Math.cos(Math.PI * intro)) * 0.5
-    p.set(landing.x - 590 * t * t, landing.y + 445 * t ** 2.4, landing.z - 180 * t * t)
-    yaw = startYaw - 0.61 * t
+    yaw = T.MathUtils.lerp(startYaw, Math.atan2(-590, -180), t)
+    const range = Math.hypot(590, 180) * t * t
+    p.set(landing.x + range * Math.sin(yaw), landing.y + 445 * t ** 2.4, landing.z + range * Math.cos(yaw))
     pitch = places[0].tilt - 0.77 * t
   }
   album(
@@ -260,14 +298,17 @@ async function start() {
       if (intro < 1) approach(dt)
       else move(dt)
     }
-    if (resized || !previous.equals(p) || camera.rotation.x !== pitch || camera.rotation.y !== yaw) {
+    const moving = resized || !previous.equals(p) || camera.rotation.x !== pitch || camera.rotation.y !== yaw
+    const handlingCloth = !menu.open && inspectCloth(dt)
+    if (moving) {
       camera.rotation.set(pitch, yaw, 0, 'YXZ')
+      listen()
       sky(camera)
-      renderer.render(scene, camera)
       previous.copy(p)
       resized = false
       mapDirty = true
     }
+    if (moving || handlingCloth) renderer.render(scene, camera)
     if (mapDirty && now - lastMap > 80) {
       mapDirty = false
       const agl = p.y - height(p.x, p.z)

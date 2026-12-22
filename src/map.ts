@@ -1,8 +1,12 @@
+import { civicGarden } from './garden.ts'
 import type { Point, World } from './world'
+
+export const clothShop = 'garden-east.0.0'
 
 export function destinations(world: World) {
   const home = world.buildings.find((b) => b.kind === 'mosque')!.at
   const governor = world.buildings.find((b) => b.kind === 'residence')!.at
+  const palace = world.buildings.find((b) => b.kind === 'palace')!.at
   const market = world.roads.find((r) => r.id === 'market-road')!.points
   const orchard = world.roads.find((r) => r.id === 'orchard-road')!.points
   const station = world.buildings.find((b) => b.kind === 'station')!.at
@@ -10,24 +14,25 @@ export function destinations(world: World) {
   const bridge = world.crossings.find((b) => b.id === 'south')!.at
   const wells = world.wells[1]
   const offset = ([x, z]: Point, u: number, v: number): Point => [x + u, z + v]
+  const { angle, point } = civicGarden(world)
   return [
     {
       name: 'Great Mosque',
-      description: 'The prayer hall and minaret face the open court.',
-      at: offset(home, -35, 13),
-      target: home,
+      description: 'Look across the street toward the south gate and prayer hall.',
+      at: offset(home, 9.5, 35),
+      target: offset(home, 5, -0.9),
       tilt: 0.17,
     },
     {
       name: 'Civic garden',
-      description: 'Crossed paths by the likely site of the governor’s residence.',
+      description: 'The March aerial shows the paths. The gardener is an imagined scene.',
       at: offset(governor, -42, 39),
       target: governor,
       tilt: 0.085,
     },
     {
       name: 'Market street',
-      description: 'The shops are inferred from period street photographs.',
+      description: 'The first row on the left includes an imagined cloth shop. Photographs suggest the shopfronts.',
       at: market[1],
       target: market[6],
       tilt: 0.015,
@@ -68,6 +73,42 @@ export function destinations(world: World) {
       tilt: 0.035,
     },
     {
+      name: 'Governor’s residence',
+      description: 'The gabled house may be the governor’s residence.',
+      at: offset(governor, -12, 25),
+      target: governor,
+      tilt: 0.155,
+    },
+    {
+      name: 'Government palace',
+      description: 'Three arches face the road beside the garden.',
+      at: offset(palace, 23, 10),
+      target: palace,
+      tilt: 0.16,
+    },
+    {
+      name: 'Palace street view',
+      description: 'The arcade faces the main street. The planting across from the garden is inferred.',
+      at: offset(market[1], -16 * Math.cos(angle), -16 * Math.sin(angle)),
+      target: palace,
+      tilt: 0.055,
+    },
+    {
+      name: 'Garden fountain',
+      description: 'Wartime photographs show the column and basin. The stonework and water level are estimates.',
+      at: point(11, 0),
+      target: point(0, 0),
+      tilt: 0.14,
+    },
+    {
+      name: 'Above the mosque court',
+      description: 'Fly over the portico and the three rooms opposite it.',
+      at: offset(home, 21, 9),
+      target: offset(home, 10, -2),
+      tilt: -0.77,
+      altitude: 17,
+    },
+    {
       name: 'Above the Old City',
       description: 'Fly over the grid, railway and wadi.',
       at: offset(home, 427, 710),
@@ -76,6 +117,18 @@ export function destinations(world: World) {
       altitude: 497,
     },
   ]
+}
+
+export function streetDistance(points: number[][], x: number, z: number) {
+  let nearest = Infinity
+  for (let i = 1; i < points.length; i++) {
+    const [a, b] = points[i - 1]
+    const dx = points[i][0] - a, dz = points[i][1] - b
+    const length2 = dx * dx + dz * dz
+    const t = length2 ? Math.min(1, Math.max(0, ((x - a) * dx + (z - b) * dz) / length2)) : 0
+    nearest = Math.min(nearest, Math.hypot(x - a - t * dx, z - b - t * dz))
+  }
+  return nearest
 }
 
 export function nearby(world: World) {
@@ -90,8 +143,15 @@ export function nearby(world: World) {
   const sites = world.buildings.flatMap(({ kind, at }) => (names[kind] ? [{ name: names[kind], at }] : []))
   for (const at of world.wells) sites.push({ name: 'Wells', at })
   for (const { at } of world.crossings) sites.push({ name: 'Railway bridge', at })
-  const market = world.roads.find((r) => r.id === 'market-road')!.points
+  const market = world.roads.find((r) => r.id === 'market-road')!
+  const garden = civicGarden(world)
+  const verge = 6
   return (x: number, z: number) => {
+    const [u, v] = garden.local(x, z)
+    const fromMarket = streetDistance(market.points, x, z)
+    const outside = Math.max(Math.abs(u) - garden.halfWidth, Math.abs(v) - garden.halfDepth)
+    const approach = outside < 10 && Math.min(Math.abs(u), Math.abs(v)) < 16
+    if (outside <= 0 || (approach && fromMarket > market.width / 2)) return 'Civic garden'
     let nearest = Math.hypot(x + 250, z - 320) < 405 ? 'Old City' : 'Negev'
     let distance = 170
     for (const site of sites) {
@@ -101,13 +161,8 @@ export function nearby(world: World) {
         distance = d
       }
     }
-    for (let i = 1; i < market.length; i++) {
-      const [a, b] = market[i - 1],
-        dx = market[i][0] - a,
-        dz = market[i][1] - b
-      const t = Math.min(1, Math.max(0, ((x - a) * dx + (z - b) * dz) / (dx * dx + dz * dz)))
-      if (Math.hypot(x - a - dx * t, z - b - dz * t) < 14) nearest = 'Market street'
-    }
+    if (nearest === 'Government palace' && distance < 39) return nearest
+    if (fromMarket < market.width / 2 + verge) nearest = 'Market street'
     return nearest
   }
 }
@@ -118,16 +173,10 @@ export function modernStreet(streets: Street[], x: number, z: number) {
   let closest: Street | undefined
   let distance = 25
   for (const street of streets) {
-    for (let i = 1; i < street.points.length; i++) {
-      const [a, b] = street.points[i - 1]
-      const dx = street.points[i][0] - a,
-        dz = street.points[i][1] - b
-      const t = Math.min(1, Math.max(0, ((x - a) * dx + (z - b) * dz) / (dx * dx + dz * dz)))
-      const d = Math.hypot(x - a - t * dx, z - b - t * dz)
-      if (d < distance) {
-        distance = d
-        closest = street
-      }
+    const d = streetDistance(street.points, x, z)
+    if (d < distance) {
+      distance = d
+      closest = street
     }
   }
   return closest
@@ -136,18 +185,25 @@ export function modernStreet(streets: Street[], x: number, z: number) {
 export function mapView(world: World, canvas: HTMLCanvasElement, streets: Street[]) {
   const ctx = canvas.getContext('2d')!
   const locate = nearby(world)
-  const plots = world.gardens.map((g) => {
+  const garden = civicGarden(world)
+  const landmarks = world.buildings.flatMap(({ at, kind, id }) => {
+    if (kind === 'mosque') return [{ at, name: 'Mosque' }]
+    if (kind === 'palace') return [{ at, name: 'Palace' }]
+    if (id === clothShop) return [{ at, name: 'Shops' }]
+    return []
+  })
+  const plots = world.gardens.filter(g => g.kind === 'orchard').map((g) => {
     const path = new Path2D()
     for (const p of g.points) path.lineTo(...p)
     path.closePath()
-    return { name: g.kind === 'garden' ? 'Civic garden' : 'Orange garden', path }
+    return path
   })
   const label = document.querySelector<HTMLElement>('#near')!
   const today = document.getElementById('today')!
   const english = document.getElementById('english')!
   const hebrew = document.getElementById('hebrew')!
   return (x: number, z: number, yaw: number, altitude: number) => {
-    const scale = 144 / Math.min(2150, Math.max(170, altitude * 3.2))
+    const scale = 144 / Math.min(2150, Math.max(80, altitude * 3.2))
     ctx.fillStyle = '#162420d9'
     ctx.clearRect(0, 0, 288, 288)
     ctx.fillRect(0, 0, 288, 288)
@@ -169,6 +225,30 @@ export function mapView(world: World, canvas: HTMLCanvasElement, streets: Street
       ctx.beginPath()
       for (const [a, b] of g.points) ctx.lineTo(a, b)
       ctx.fill()
+    }
+    if (altitude < 35) {
+      ctx.save()
+      ctx.translate(garden.x, garden.z)
+      ctx.rotate(garden.angle)
+      ctx.strokeStyle = '#fae6bd'
+      ctx.lineWidth = 2.5
+      ctx.beginPath()
+      ctx.arc(0, 0, 14.5, 0, Math.PI * 2)
+      ctx.moveTo(-garden.halfWidth, 0)
+      ctx.lineTo(garden.halfWidth, 0)
+      ctx.moveTo(0, -garden.halfDepth)
+      ctx.lineTo(0, garden.halfDepth)
+      ctx.stroke()
+      ctx.fillStyle = '#fff5d9'
+      for (const sign of [-1, 1]) {
+        ctx.beginPath()
+        ctx.arc(sign * garden.halfWidth, 0, 2.4, 0, Math.PI * 2)
+        ctx.fill()
+        ctx.beginPath()
+        ctx.arc(0, sign * garden.halfDepth, 2.4, 0, Math.PI * 2)
+        ctx.fill()
+      }
+      ctx.restore()
     }
     for (const r of world.roads) {
       ctx.beginPath()
@@ -196,15 +276,31 @@ export function mapView(world: World, canvas: HTMLCanvasElement, streets: Street
     ctx.fillStyle = '#fffcec'
     ctx.font = 'bold 25px Segoe UI'
     ctx.textAlign = 'center'
-    ctx.fillText('N', 144, 34)
+    if (altitude < 35 && canvas.clientWidth >= 100) {
+      ctx.strokeStyle = '#172420'
+      ctx.lineWidth = 6
+      for (const { at: [a, b], name } of landmarks) {
+        const dx = (a - x) * scale, dz = (b - z) * scale
+        const distance = Math.hypot(dx, dz)
+        if (distance < 46 || distance > 172) continue
+        const k = Math.min(1, (name === 'Shops' ? 101 : 91) / distance)
+        const px = 144 + dx * k, py = 144 + dz * k + 8
+        ctx.strokeText(name, px, py)
+        ctx.fillText(name, px, py)
+      }
+    }
+    ctx.strokeStyle = '#172420'
+    ctx.lineWidth = 5
+    ctx.strokeText('N', 144, 32)
+    ctx.fillText('N', 144, 32)
     ctx.save()
     ctx.translate(144, 144)
     ctx.rotate(-yaw)
     ctx.beginPath()
-    ctx.moveTo(0, -23)
-    ctx.lineTo(15, 15)
+    ctx.moveTo(0, -19)
+    ctx.lineTo(13, 13)
     ctx.lineTo(0, 9)
-    ctx.lineTo(-15, 15)
+    ctx.lineTo(-13, 13)
     ctx.closePath()
     ctx.fillStyle = '#ffce71'
     ctx.strokeStyle = '#172420'
@@ -213,8 +309,8 @@ export function mapView(world: World, canvas: HTMLCanvasElement, streets: Street
     ctx.fill()
     ctx.restore()
     let nearest = locate(x, z)
-    for (const { name, path } of plots) {
-      if (ctx.isPointInPath(path, x, z)) nearest = name
+    for (const path of plots) {
+      if (ctx.isPointInPath(path, x, z)) nearest = 'Orange garden'
     }
     const place = altitude > 220 ? 'Beer Sheva' : nearest
     if (label.textContent !== place) label.textContent = place
