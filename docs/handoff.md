@@ -4,7 +4,7 @@ Entry points: [AGENTS.md](../AGENTS.md) (guardrails & thread-stop rules) · [roa
 
 ## Current State Summary
 
-Milestone 1B is complete locally on `codex/spring-1917` in `95ad4d8`. The railway connects the passenger station and goods yard to the wadi crossings. Milestone 2A is next.
+Milestone 1B is complete locally on `codex/spring-1917` in `95ad4d8` / `6aa3816`. The railway connects the passenger station and goods yard to the wadi crossings. **Milestone 1C is next** (upgraded CV diagnostic tooling, 5 new in-app photo anchors, and fixing civic/railway misses before Milestone 2A).
 
 - **Local viewer.** The 4 km × 4 km terrain uses the Copernicus 30 m DEM, 36 terrain tiles and a horizon at 19.2 km. The scene has 34 roads, 361 building volumes, 6 landmark models and 4 Blender assets (`annex.glb`, `fountain.glb`, `gardener.glb`, `cloth.glb`). The viewer includes modern street labels in English and Hebrew, optional wind audio and 11 archive comparisons with synchronized zoom.
 - **Latest civic layout:** Great Mosque faces south. Government Palace (Serai) is rotated ~90° toward the mosque lane with a 15 m cut garden corner based on the May 1918 aerial (`docs/serai.md`). The Governor's Residence beside the mosque is separated from the gabled house across the garden. The continuous Mosque → Garden → Palace → Market walk works with collision sliding and an animated cloth seller.
@@ -12,7 +12,7 @@ Milestone 1B is complete locally on `codex/spring-1917` in `95ad4d8`. The railwa
 
 ## Immediate Next Steps
 
-Start 2A with `python tools/photo_diff.py aerial market --grid 3 --out output/town-before`. The aerial dates to 1 March 1917. The market photo dates to 30 October 1917 in the AWM catalogue. Use the [kickoff prompt](next-thread.md) for the building and vegetation work. Keep street life for 2B.
+Start **Milestone 1C** using the [kickoff prompt](next-thread.md): upgrade `tools/photo_diff.py` + `tools/photo_capture.mjs` (cloudless structural pass, bilateral noise filtering, annotated LSD/spacing overlays, blend/checkerboard diffs, Chamfer edge scoring), wire 5 already-archived photos (`LOC-13709-00142`, `ggbain.08968`, `H12284`, `B02020`, `LOC-13709-00151`) into `data/cameras.json` (11 → 16 pairs), and fix the concrete 1A/1B misses listed below. Keep street life deferred to Milestone 2B.
 
 ## Important Context
 
@@ -61,6 +61,10 @@ The linked gallery predates Milestone 1A. For current views, use the live album 
 
 ## Known Open Items
 
+- **CV diagnostic tooling (Milestone 1C):** `tools/photo_diff.py` currently runs raw global Canny (turning 3D sky clouds, gravel, and film grain into edge soup), leaves `line_angles()` / `peak_spacing()` unannotated, and lacks a structural cloudless render pass, 50/50 blend / checkerboard diffs, and quantitative Chamfer alignment scoring.
+- **Unused archive photo anchors (Milestone 1C):** `LOC-13709-00142` (Railway Station), `ggbain.08968` (Mosque, monumental gateway & Governor's Residence), `H12284` (northern timber trestle), `B02020` (aerial of southern/eastern Old City & wadi), and `LOC-13709-00151` (Enver & Jamal entering Main/Market Street) are in `archives/` but not yet in `data/cameras.json` / in-app **Photos**.
+- **Civic perimeter & Residence (Milestone 1C):** In `LOC-13709-00137` and `ggbain.08968`, the stone post fence runs continuously as a low stone plinth + slim pale capped piers + open wrought-iron railings from the Mosque wing past the Governor's Residence, broken by a tall twin-pier monumental ceremonial gateway (recessed panels, stepped cornices, pyramidal caps, small domed kiosk behind). Current garden timber posts are too bulky and lack low bed edging. The Governor's Residence upper floor shows rectangular shuttered windows under a steeper dark overhanging tiled hipped roof.
+- **Railway & station yard (Milestone 1C):** `LOC-13709-00142` shows flush packed-gravel trackside (not a raised wooden platform), rough limestone with bright quoins/plaque, and a second gabled stone railway building down the line. `H12284` shows heavy 6-pile X-braced timber bents, cap beams, and stepped end abutments (currently spindly sticks). Road-crossing ramps look like sharp untextured trapezoids and track junctions kink at hard miters.
 - **Residence enclosure.** The wall base still projects high in photo 4. The undated portrait does not resolve its full extent or exact height.
 - **Garden curb.** The bright curb profile in photo 4 still differs by about 8 px vertically across x=1270..2079. The guard positions remain approximate.
 - **Bridge.** The bank still differs from A01993C. At x = 65, 123, 175 and 221 the first deck edge remains 2 to 4 pixels low.
