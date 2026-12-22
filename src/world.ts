@@ -26,6 +26,7 @@ const building = z.object({
 })
 const schema = z.object({
   extent: positive,
+  sun: z.tuple([z.number(), positive, z.number()]),
   axis: z.array(z.number()).min(2),
   buildings: z.array(building),
   roads: z.array(z.object({ id: z.string(), width: positive, points: line })),

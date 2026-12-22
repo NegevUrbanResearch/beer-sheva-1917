@@ -133,7 +133,9 @@ function streetDetail(world: World) {
 export function groundUniforms(world: World) {
   const [[x, z], [a, b], , [c, d]] = world.gardens.find((g) => g.kind === 'garden')!.points
   const angle = Math.atan2(b - z, a - x)
+  const { at, bearing } = world.buildings.find((b) => b.kind === 'mosque')!
   return {
+    mosque: { value: new T.Vector4(...at, Math.cos(bearing), Math.sin(bearing)) },
     garden: { value: new T.Vector4((a + c) / 2, (b + d) / 2, Math.cos(angle), Math.sin(angle)) },
     town: { value: town },
     street: { value: streetDetail(world) },

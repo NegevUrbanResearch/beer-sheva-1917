@@ -5,6 +5,7 @@ from pyproj import Transformer
 EXTENT = 2048
 DATUM = 260
 ORIGIN = (180200, 572400)
+SUN = (-145, 135, 160)
 
 
 def interpolate(a, x, y):
@@ -51,7 +52,7 @@ def generate_terrain(tile, world, output):
     mask = channel_mask(world["channels"], x, z)
     ground -= mask * 4.8
     np.rint(ground * 100).astype("<i2").tofile(output / "ground.bin")
-    world.update(axis=axis.tolist(), datum=DATUM, origin=ORIGIN, extent=EXTENT)
+    world.update(axis=axis.tolist(), datum=DATUM, origin=ORIGIN, extent=EXTENT, sun=SUN)
 
     def pixel(p):
         return round(p[0] + EXTENT), round(p[1] + EXTENT)
@@ -93,6 +94,7 @@ def generate_terrain(tile, world, output):
     wash = wash.resize((2 * EXTENT + 8,) * 2, Image.Resampling.BILINEAR).crop((4, 4, 4100, 4100))
     shade = Image.new("L", surface.size, 255)
     shadow = ImageDraw.Draw(shade)
+    offset = -np.array([SUN[0], SUN[2]]) / SUN[1]
     for building in world["buildings"]:
         a = building["bearing"]
         w, d = building["width"] / 2, building["depth"] / 2
@@ -100,7 +102,7 @@ def generate_terrain(tile, world, output):
         corners = np.array([[-w,-d], [w,-d], [w,d], [-w,d]]) @ basis + building["at"]
         height = {"station": 8, "mosque": 7, "residence": 8, "palace": 9, "ruin": 1}.get(building["kind"], 4)
         for t in np.arange(0, height, .75):
-            shadow.polygon([pixel(p + [t*.92, -t*1.45]) for p in corners], fill=118)
+            shadow.polygon([pixel(p + t * offset) for p in corners], fill=118)
     shade = shade.filter(ImageFilter.GaussianBlur(1.35))
     Image.merge("RGBA", (surface.filter(ImageFilter.GaussianBlur(.8)), wash,
                         grove.filter(ImageFilter.GaussianBlur(.55)), shade)).save(output / "surface.png")

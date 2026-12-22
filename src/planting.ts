@@ -47,7 +47,7 @@ export function planting(scene: T.Scene, { world, height }: Terrain) {
   const beds = random(884)
   const wood = new Batch(),
     foliage = new Batch(new T.PlaneGeometry(), leaves())
-  const stones = new Batch(new T.DodecahedronGeometry(0.5))
+  const stones = new Batch(new T.IcosahedronGeometry(0.5))
   const { tree, shrub, draw } = trees(height)
   for (const { kind, points } of world.gardens) {
     if (kind === 'orchard') {
@@ -268,11 +268,31 @@ export function planting(scene: T.Scene, { world, height }: Terrain) {
       }
     }
   }
-  for (const { points, width } of world.roads) {
+  function verge(x: number, z: number) {
+    if (Math.hypot(x - mosque.at[0], z - mosque.at[1]) > 150) return
+    for (let j = 0; j < 12; j++) {
+      const u = x + beds() * 1.6 - 0.8, v = z + beds() * 1.6 - 0.8
+      const size = 0.035 + beds() ** 3 * 0.15
+      stones.add(j % 3 ? 0xa48662 : 0xd3b485, u, height(u, v), v, size, size * 0.61, size * 1.46, beds() * 6)
+    }
+    if (beds() < 0.55) {
+      const h = 0.09 + beds() * 0.24
+      for (let j = 0; j < 3; j++)
+        foliage.add(0x949246, x, height(x, z) + h * 0.24, z, h * 2, h, 1, j)
+    }
+  }
+  for (const { id, points, width } of world.roads) {
     for (let i = 1; i < points.length; i++) {
       const [a, b] = points[i - 1],
         [c, d] = points[i],
         length = Math.hypot(c - a, d - b)
+      if (['civic-street', 'garden-street', 'palace-lane', 'courthouse-lane'].includes(id)) {
+        for (let k = 0; k < length * 0.43; k++) {
+          const t = beds()
+          const s = (k % 2 ? -1 : 1) * (width / 2 + beds() * 1.1 - 0.3) / length
+          verge(a + t * (c - a) - s * (d - b), b + t * (d - b) + s * (c - a))
+        }
+      }
       for (let j = 0; j < length * 0.85; j++) {
         const t = rng(),
           s = ((rng() - 0.5) * width) / length,
