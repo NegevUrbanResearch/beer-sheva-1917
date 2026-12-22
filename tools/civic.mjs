@@ -31,9 +31,9 @@ try {
     await page.locator('#next').click()
   }
   await page.keyboard.press('Escape')
-  for (const id of ['mosque', 'garden', 'residence', 'palace', 'court']) {
+  for (const id of ['mosque', 'garden', 'residence', 'palace', 'palace-street', 'fountain', 'court']) {
     await page.locator('#places').click()
-    const place = places.find(({ name }) => name.toLowerCase().includes(id))
+    const place = places.find(({ name }) => name.toLowerCase().includes(id.replace('-', ' ')))
     await page.getByRole('button', { name: new RegExp('^' + place.name) }).click()
     await page.waitForFunction(([x, z]) => {
       const [a, , b] = JSON.parse(document.querySelector('#scene').dataset.view)

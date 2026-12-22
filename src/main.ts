@@ -41,15 +41,16 @@ async function start() {
   resize()
   const scene = new T.Scene()
   const loader = new GLTFLoader()
-  const [terrain, annex, gardener] = await Promise.all([
+  const [terrain, annex, gardener, fountain] = await Promise.all([
     load(),
     loader.loadAsync('./annex.glb'),
     loader.loadAsync('./gardener.glb'),
+    loader.loadAsync('./fountain.glb'),
   ])
   const { height, world } = terrain
   const sky = landscape(scene, terrain)
   const wall = structures(scene, terrain, annex.scene)
-  const obstacle = planting(scene, terrain, gardener.scene)
+  const obstacle = planting(scene, terrain, gardener.scene, fountain.scene)
   const listen = gardenSound(camera, terrain)
   const floor = railway(scene, world, height)
   const map = mapView(world, document.querySelector<HTMLCanvasElement>('#map')!, streets)

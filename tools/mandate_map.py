@@ -1,5 +1,3 @@
-"""Rebuild the matched block samples and tabulate the readings in docs/mandate-map.md."""
-
 import csv
 import json
 from io import BytesIO

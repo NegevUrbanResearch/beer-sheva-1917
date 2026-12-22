@@ -1,5 +1,3 @@
-"""Measure the street in the March print and test the Serai photo from both sides of the road."""
-
 import json
 
 import numpy as np
@@ -45,12 +43,11 @@ def march():
 
 def borders(image):
     traces = []
-    for start, end, slope, intercept in [(5, 200, -.30, 526), (345, 610, -.48, 732)]:
+    for edge, start, end, slope, intercept in [('dark rim', 5, 200, -.30, 526), ('soil', 345, 610, -.48, 732)]:
         x = np.arange(start, end)
         y = np.rint(x * slope + intercept).astype(int)
         strip = image[y + np.arange(-20, 21)[:, None], x].astype(float)
-        # Thin dark edging on the far side, a change from road to darker soil on the near side.
-        contrast = (strip[:-6] + strip[6:]) / 2 - strip[3:-3] if start == 5 else strip[:-6] - strip[6:]
+        contrast = (strip[:-6] + strip[6:]) / 2 - strip[3:-3] if edge == 'dark rim' else strip[:-6] - strip[6:]
         peaks = contrast.argmax(axis=0)
         keep = contrast.max(axis=0) > 20
         y += peaks - 17

@@ -11,6 +11,9 @@ export function destinations(world: World) {
   const bridge = world.crossings.find((b) => b.id === 'south')!.at
   const wells = world.wells[1]
   const offset = ([x, z]: Point, u: number, v: number): Point => [x + u, z + v]
+  const [a, b, , d] = world.gardens.find((g) => g.kind === 'garden')!.points
+  const center: Point = [(b[0] + d[0]) / 2, (b[1] + d[1]) / 2]
+  const angle = Math.atan2(b[1] - a[1], b[0] - a[0])
   return [
     {
       name: 'Great Mosque',
@@ -81,6 +84,20 @@ export function destinations(world: World) {
       at: offset(palace, 23, 10),
       target: palace,
       tilt: 0.16,
+    },
+    {
+      name: 'Palace street',
+      description: 'The arcade faces the main street. The planting across from the garden is inferred.',
+      at: offset(market[1], -16 * Math.cos(angle), -16 * Math.sin(angle)),
+      target: palace,
+      tilt: 0.055,
+    },
+    {
+      name: 'Garden fountain',
+      description: 'Wartime photographs show the column and basin. The stonework and water level are estimates.',
+      at: offset(center, 11 * Math.cos(angle), 11 * Math.sin(angle)),
+      target: center,
+      tilt: 0.14,
     },
     {
       name: 'Above the mosque court',

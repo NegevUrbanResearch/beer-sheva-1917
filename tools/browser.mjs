@@ -5,10 +5,11 @@ import { preview } from 'vite'
 
 import { modernStreet, nearby, destinations } from '../src/map.ts'
 
-assert.ok(
-  !(await readdir('dist/assets')).some((file) => /^(garden|march|palace)-.*\.png$/.test(file)),
-  'Research images stay local',
-)
+const cameras = JSON.parse(await readFile('data/cameras.json', 'utf8'))
+const files = await readdir('dist', { recursive: true })
+const publicPhotos = cameras.filter((c) => c.public).map((c) => 'photographs/' + c.image)
+const images = files.filter((file) => /\.(png|jpe?g|webp|avif)$/i.test(file)).map((file) => file.replaceAll('\\', '/'))
+assert.deepEqual(images.sort(), ['preview.jpg', 'surface.png', ...publicPhotos].sort(), 'Research images stay local')
 const world = JSON.parse(await readFile('dist/world.json', 'utf8'))
 const locate = nearby(world)
 const { streets } = JSON.parse(await readFile('data/streets.json', 'utf8'))
@@ -118,6 +119,8 @@ try {
     'airfield',
     'residence',
     'palace',
+    'palace-street',
+    'fountain',
     'court',
     'overview',
   ].entries()) {
@@ -129,7 +132,7 @@ try {
     if (i === 0) assert.equal(await page.locator('#hebrew').textContent(), 'העצמאות')
     if (name === 'overview') assert.ok(await page.locator('#today').isHidden())
     if (name === 'court') assert.equal((await view(page))[5], 17)
-    if (name === 'residence' || name === 'palace') assert.ok(Math.abs((await view(page))[5] - 1.68) < 0.02)
+    if (['residence', 'palace', 'palace-street', 'fountain'].includes(name)) assert.ok(Math.abs((await view(page))[5] - 1.68) < 0.02)
     await capture(page, name)
   }
   const overview = await view(page)

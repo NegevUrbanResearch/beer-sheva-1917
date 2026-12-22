@@ -43,14 +43,18 @@ const ground = `
   sand = mix(sand,vec3(.63,.527,.387),mask.g*(.9+.1*dust));
   sand = mix(sand,vec3(.186,.189,.086),mask.b*(.75+.25*clods));
   vec2 offset = p - garden.xy;
-  vec2 bed = abs(mat2(garden.z, -garden.w, garden.w, garden.z) * offset);
+  vec2 plot = mat2(garden.z, -garden.w, garden.w, garden.z) * offset;
+  vec2 bed = abs(plot);
   float path = min(min(bed.x,bed.y),abs(length(bed)-14.5));
   float insideBed = 1.-smoothstep(24.1,24.7,max(bed.x*.96,bed.y));
   float edge = path + (dust-.5)*.29 + (clods-.5)*.21;
-  float planted = max(1.-smoothstep(2.5,2.75,length(bed)),smoothstep(.92,1.4,edge));
+  float planted = smoothstep(.92,1.4,edge);
   vec3 earth = mix(vec3(.157,.109,.068),vec3(.119,.151,.056),smoothstep(.26,.81,patches+.32*drift.y));
   vec3 planting = mix(vec3(.59,.458,.295),earth,planted);
   sand = mix(sand,planting,insideBed);
+  vec2 nursery = abs(plot - vec2(-15.5,56.25));
+  float soil = 1.-smoothstep(-.4,.36,max(nursery.x-10.,nursery.y-10.75)+drift.x*.23);
+  sand = mix(sand,earth,soil*smoothstep(.65,1.5,nursery.y)*(.79+.08*cos(plot.x*2.17)));
   vec2 court = mat2(mosque.z, -mosque.w, mosque.w, mosque.z) * (p - mosque.xy);
   float border = max(abs(court.y-11.3)-3.1,min(abs(court.x+3.),abs(court.x-16.))-6.);
   float gate = abs(court.x - 7.45 + .13*(court.y-8.) + drift.x*.76);
@@ -114,9 +118,35 @@ export function landscape(scene: T.Scene, { world, heights, surface }: Terrain) 
         .replace('#include <normal_fragment_maps>', reliefNormal)
         .replace('#include <fog_fragment>', atmosphere)
   }
-  const land = new T.Mesh(mesh, mat)
-  land.receiveShadow = true
-  scene.add(land)
+  mesh.computeBoundingBox()
+  const { min, max } = mesh.boundingBox!
+  const index = mesh.getIndex()!.array
+  const cells = n - 1
+  const size = 128
+  for (let j = 0; j < cells; j += size) {
+    for (let i = 0; i < cells; i += size) {
+      const right = Math.min(i + size, cells)
+      const bottom = Math.min(j + size, cells)
+      const row = (right - i) * 6
+      const triangles = new Uint32Array(row * (bottom - j))
+      for (let z = j; z < bottom; z++) {
+        const start = (z * cells + i) * 6
+        triangles.set(index.subarray(start, start + row), (z - j) * row)
+      }
+      const tile = new T.BufferGeometry()
+      tile.setAttribute('position', pos)
+      tile.setAttribute('normal', mesh.getAttribute('normal'))
+      tile.setIndex(new T.BufferAttribute(triangles, 1))
+      tile.boundingBox = new T.Box3(
+        new T.Vector3(axis[i], min.y, axis[j]),
+        new T.Vector3(axis[right], max.y, axis[bottom]),
+      )
+      tile.boundingSphere = tile.boundingBox.getBoundingSphere(new T.Sphere())
+      const land = new T.Mesh(tile, mat)
+      land.receiveShadow = true
+      scene.add(land)
+    }
+  }
   const far = new T.RingGeometry(
     horizon.inner,
     horizon.outer,
