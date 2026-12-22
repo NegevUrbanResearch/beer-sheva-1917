@@ -1,4 +1,5 @@
 import * as T from 'three'
+import horizon from '../data/horizon.json'
 import { groundUniforms } from './ground'
 import { reliefNormal } from './relief'
 import { random, type Terrain } from './world'
@@ -24,8 +25,8 @@ const ground = `
   float dust = texture2D(grain,q/77.).r;
   float clods = texture2D(grain,p/212.).r;
   float patches = texture2D(grain,q/790.).r;
-  float hills = texture2D(grain,p/10600.).r;
-  float wide = texture2D(grain,p/69900.).r;
+  float hills = texture2D(grain,p/10600.,-1.).r;
+  float wide = texture2D(grain,p/69900.,-2.).r;
   vec2 drift = vec2(patches-.5,clods-.5);
   vec4 area = texture2D(survey,uv + (drift*.37+(dust-.5)*.11)/extent);
   vec2 local = (p-town.xy)/town.z;
@@ -69,7 +70,18 @@ const ground = `
   tone *= 1. - .53 * mask.g * (1.-mask.g) - .18 * mask.g * (1.-smoothstep(.28,.52,patches));
   tone *= 1.-.38*exp(-wall*3.6)-.16*exp(-wall*.65);
   tone *= mix(1.,area.a,smoothstep(65.,125.,length(cameraPosition.xz-p)+max(cameraPosition.y-55.,0.)));
-  diffuseColor.rgb = sand * max(.18,tone);
+  float country = smoothstep(500.,1600.,length(p)) * (1.-max(mask.r,max(mask.g,mask.b)));
+  float cover = smoothstep(.28,.68,.64*wide+.36*hills);
+  vec3 steppe = mix(vec3(.40,.285,.183),vec3(.146,.152,.073),cover);
+  diffuseColor.rgb = mix(sand, steppe, .77*country) * max(.18,tone);
+`
+
+const atmosphere = `
+  float range = length(vViewPosition);
+  float air = 1.-exp(-range*.000165);
+  vec3 mist = mix(fogColor,vec3(.625,.667,.712),smoothstep(0.,4500.,range));
+  mist = mix(mist,fogColor,smoothstep(6000.,26000.,range));
+  gl_FragColor.rgb = mix(gl_FragColor.rgb,mist,air);
 `
 
 export function landscape(scene: T.Scene, { world, heights, surface }: Terrain) {
@@ -100,12 +112,28 @@ export function landscape(scene: T.Scene, { world, heights, surface }: Terrain) 
       s.fragmentShader
         .replace('#include <map_fragment>', ground)
         .replace('#include <normal_fragment_maps>', reliefNormal)
+        .replace('#include <fog_fragment>', atmosphere)
   }
   const land = new T.Mesh(mesh, mat)
   land.receiveShadow = true
   scene.add(land)
+  const far = new T.RingGeometry(
+    horizon.inner,
+    horizon.outer,
+    horizon.heights[0].length - 1,
+    horizon.heights.length - 1,
+  )
+  far.rotateX(-Math.PI / 2)
+  const points = far.getAttribute('position')
+  horizon.heights.flat().forEach((y, i) => {
+    const overlap = axis[n - 1] - Math.max(Math.abs(points.getX(i)), Math.abs(points.getZ(i)))
+    points.setY(i, y - Math.max(0, overlap) * 0.1)
+  })
+  far.computeVertexNormals()
+  scene.add(new T.Mesh(far, mat))
   const haze = new T.Color(0xe6d8c2)
-  const fog = new T.FogExp2(haze, 0.00036)
+  const walkingFog = 0.00049
+  const fog = new T.FogExp2(haze, walkingFog)
   scene.fog = fog
   const sunlight = new T.Vector3(...world.sun)
   const sky = new T.Mesh(
@@ -145,10 +173,15 @@ export function landscape(scene: T.Scene, { world, heights, surface }: Terrain) 
   Object.assign(sun.shadow.camera, { left: -112, right: 112, top: 112, bottom: -112, near: 3, far: 560 })
   sun.shadow.camera.updateProjectionMatrix()
   scene.add(sun, sun.target, new T.HemisphereLight(0xd3e6ff, 0xe2b388, 0.94))
+  const farClip = horizon.outer + Math.SQRT2 * world.extent
   return (camera: T.Camera) => {
+    if (camera instanceof T.PerspectiveCamera && camera.far < farClip) {
+      camera.far = farClip
+      camera.updateProjectionMatrix()
+    }
     sky.position.copy(camera.position)
     const p = camera.position
-    fog.density = T.MathUtils.lerp(0.00115, 0.000175, T.MathUtils.smoothstep(p.y, 55, 460))
+    fog.density = T.MathUtils.lerp(walkingFog, 0.000175, T.MathUtils.smoothstep(p.y, 55, 460))
     const x = Math.round(p.x / 20) * 20,
       z = Math.round(p.z / 20) * 20
     if (sun.target.position.x !== x || sun.target.position.z !== z || !sun.shadow.map) {

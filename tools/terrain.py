@@ -1,3 +1,7 @@
+import hashlib
+import json
+from pathlib import Path
+
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
 from pyproj import Transformer
@@ -106,3 +110,18 @@ def generate_terrain(tile, world, output):
     shade = shade.filter(ImageFilter.GaussianBlur(1.35))
     Image.merge("RGBA", (surface.filter(ImageFilter.GaussianBlur(.8)), wash,
                         grove.filter(ImageFilter.GaussianBlur(.55)), shade)).save(output / "surface.png")
+
+
+if __name__ == "__main__":
+    root = Path(__file__).resolve().parents[1]
+    tile = root / "archives/Copernicus_DSM_COG_10_N31_00_E034_00_DEM.tif"
+    if hashlib.sha256(tile.read_bytes()).hexdigest() not in (root / "data/manifest.tsv").read_text():
+        raise ValueError("Unrecognized elevation tile")
+    inner, outer = 8000, 19200
+    distance = np.arange(inner, outer + 1, 200)[:, None]
+    theta = np.linspace(0, 2 * np.pi, 513)
+    x, z = distance * np.cos(theta), -distance * np.sin(theta)
+    curvature = distance**2 / (2 * 6371000)
+    h = regional_ground(tile, x, z) - curvature
+    horizon = dict(inner=inner, outer=outer, heights=np.rint(h).astype(int).tolist())
+    (root / "data/horizon.json").write_text(json.dumps(horizon, separators=(",", ":")) + "\n")
