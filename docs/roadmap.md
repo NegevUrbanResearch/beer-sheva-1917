@@ -32,10 +32,26 @@ Chronological plan for Beer Sheva Old City reconstruction. Work one milestone pe
 - [x] Add date palms, cypresses, and tamarisks. Check the normal renders and keep the citrus rows. No local evidence supported a prickly-pear hedge.
 - [x] Pass both npm suites and the civic and town walks. Check that the courtyard gates open onto walkable yards.
 
-### Milestone 2B (active next) · Light street life
-- [ ] Check the period views and add a few walking or standing pedestrians, a horse-drawn carriage near the Serai, and light activity along Market Street. KKL is the modern street name.
-- [ ] Keep reduced-motion support intact and maintain smooth walking performance.
-- [ ] Walk from the mosque through the garden to the palace and market. Keep the lanes, shop approaches, and courtyard gates clear. Run both npm suites, `node tools/walk.mjs --breeze`, and `node tools/walk.mjs --town`.
+### Milestone 2B (active next) · Living 1917 world, moving steam train and quick 2A polish
+- [ ] Animate the currently frozen gardener (gentle continuous tending cycle) and bring the cloth seller slightly forward into stronger light with clearer motion.
+- [ ] Add ~10–14 restrained, uncrowded animated pedestrians (slow street walkers and quiet idle/conversing pairs) plus 2–3 additional Market Street vignettes (open shop stalls, baskets/sacks, café stools) — keep ordinary spring life separate from the military procession in `arrival`.
+- [ ] Build 1–2 authentic 1917 horse-drawn carriages modeled from `archives/LOC-13709-00139v.jpg` (positioned near the Serai/garden lane as seen in `LOC-13709-00138` and `LOC-13709-00135`, plus optionally one rolling slowly along Market Street).
+- [ ] Build a moving Ottoman steam locomotive with 3–4 wooden boxcars/carriages modeled from `archives/LOC-13709-00142v.jpg` running smoothly along the main line through the station (with a brief stop) and across the stone viaducts, with rotating wheels and subtle steam puffs.
+- [ ] Fold in two quick 2A visual fixes: fill masonry spandrels and flat stone coping above the 15 courtyard gate arches (`src/structures.ts`), and add the tall dark trees behind the ceremonial gate and shading the Governor's Residence visible in `LOC-13709-00137v.jpg` and `ggbain.08968.jpg` (`data/planting.json`).
+- [ ] Performance & accessibility discipline: keep draw calls and GLB vertex counts lean (merge/instance static parts), pause continuous animation rendering when the tab is hidden or a modal is open, and freeze all motion cleanly under `prefers-reduced-motion`.
+- **Done when:** Walking Mosque → Garden → Palace → Market and watching the railway feels genuinely alive without crowds, close-up renders of figures/carriage/train/courtyard gates look clean, and `npm test` + `npm run test:browser` + `node tools/walk.mjs --breeze` + `node tools/walk.mjs --town` pass.
+
+### Milestone 2C (up next after 2B) · Realistic Negev ground, wadi banks and embankment transitions
+- [ ] Upgrade `tools/terrain.py`, `src/landscape.ts`, `src/relief.ts`, and `src/railway.ts` from flat white-noise Lambert shading to historically faithful matte PBR terrain (`MeshStandardMaterial`, high matte roughness `0.85–0.98`, mipmapped + anisotropic detail normal/roughness maps with anti-tiling UV blending).
+- [ ] Pre-bake DEM-derived macro terrain detail (slope, micro-curvature/erosion gullies, drainage braids, and subtle outskirts fallow/field borders visible in `B02020.jpg` and the March 1917 aerial) so aerial views match the tonal richness and relief of the real photographs without looking artificial.
+- [ ] Add slope-driven rough eroded loess, exposed stone/scree, and instanced 3D rubble/rock clusters + dry scrub tufts along wadi bluffs and where raised railway bridge embankments/piers meet natural ground (keeping rails/ballast crisp), verified against `A01993C`, `H12284`, `B02020`, and `aerial`.
+- **Done when:** Bridge embankment connections, wadi banks, streets, and aerial views show crisp, natural matte earth detail without tiling artifacts or frame-rate regression, and all tests pass.
+
+### Milestone 2D (after 2C) · Exploration UX, horseback riding and timeline-ready HUD
+- [ ] Add a 3-mode exploration switcher (`Walk` · `Ride` · `Fly`): smooth mounted horseback riding (~2.25 m eye height, ~2.5× speed, subtle feel, keeping `Walk` for narrow garden gates, courtyards, and shopfronts).
+- [ ] Upgrade `src/album.ts` with a live **Photo Overlay mode** (opacity slider / split-wipe directly over the 3D render) alongside side-by-side comparison.
+- [ ] Make the minimap clickable to open a **fullscreen interactive map** with highlighted landmark pins (Palace, Mosque, Station, Viaduct, Market, Orchard, Trestle) and smooth **GTA-style fly-to camera transitions** (rise → glide → descend; instant on reduced motion).
+- [ ] Upgrade **Places** to visual thumbnail cards, polish desktop & phone responsive HUD layout, add the era **timeline bar** UI shell (`1917` active, ready for Phase 3/4), refresh stale `docs/views/` gallery renders, and verify draw-call / memory / mobile-viewport performance.
 
 ## Phase 3 — Multi-Era Architecture Seam
 

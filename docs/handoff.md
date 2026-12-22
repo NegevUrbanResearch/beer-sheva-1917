@@ -12,7 +12,7 @@ The [published viewer](https://negevurbanresearch.github.io/beer-sheva-1917/) re
 
 ## Immediate Next Steps
 
-Start **Milestone 2B** with the [kickoff prompt](next-thread.md). Capture the civic and market views before editing. Check the [Serai](serai.md) and [street photographs](photographs.md) for evidence of people, animals, and vehicles. Keep the procession in the arrival photograph separate from everyday street activity. The two existing figures are the gardener and cloth seller.
+Start **Milestone 2B** with the [kickoff prompt](next-thread.md): animate the frozen gardener and make the cloth seller clearer, add ~10–14 uncrowded animated pedestrians plus Market Street vignettes, build 1–2 authentic 1917 horse-drawn carriages from `archives/LOC-13709-00139v.jpg`, add a moving Ottoman steam locomotive with wooden carriages from `archives/LOC-13709-00142v.jpg`, and fold in courtyard gate arch spandrels + tall gate/Residence trees from `LOC-13709-00137v.jpg`. Keep draw calls lean and pause rendering when hidden or a modal is open. Keep the procession in `arrival` separate from everyday spring activity.
 
 ## Important Context
 
@@ -122,7 +122,9 @@ The linked gallery predates Milestone 1A. For current views, use the live album 
 - **Bridge.** The bank still differs from A01993C. At x = 65, 123, 175 and 221 the first deck edge remains 2 to 4 pixels low.
 - **Goods siding.** In the March aerial crop x = 125..234, y = 790..915, `line_angles` with a 35 px minimum found long edges near −79° in the scan and −67° in the render. Keep the survey trace. The number of parallel tracks remains uncertain.
 - **Town details.** Individual yards, upper floors, and plant species remain uncertain. No local evidence established a prickly-pear hedge. Tower record 123 comes from the separate full inventory.
-- **Street life (Milestone 2B).** Pedestrians, a carriage by the Serai, and light market activity remain to be added.
+- **Street life & quick 2A polish (Milestone 2B).** Frozen gardener, subtle cloth seller, ~10–14 pedestrians, carriages (`LOC-13709-00139v.jpg`), moving steam train (`LOC-13709-00142v.jpg`), courtyard gate arch spandrels/coping (`src/structures.ts`), and tall dark trees behind the ceremonial gate / Residence (`LOC-13709-00137v.jpg`, `ggbain.08968.jpg`).
+- **Negev ground & embankment seams (Milestone 2C).** Terrain currently uses 512² white-noise Lambert shading (`src/landscape.ts`, `src/relief.ts`) without matte PBR roughness/normals, DEM-derived slope/gully/erosion baking, or rough scree/scrub transitions where raised railway bridge embankments and wadi banks meet natural ground (compare `B02020`, `aerial`, `A01993C`, `H12284`).
+- **Exploration UX, riding & timeline-ready HUD (Milestone 2D).** Add `Ride` mode (`Walk` · `Ride` · `Fly`), photo overlay/split-wipe in `src/album.ts`, clickable fullscreen map with landmark pins and GTA-style fly-to transitions, thumbnail Places cards, era timeline bar shell (`1917` active), mobile/perf polish, and refreshed `docs/views/` gallery renders.
 - **Unresolved historical/GIS items (do not tunnel-vision):**
   - ~200 m east–west registration gap between the civic district and railway bridge (`docs/registration.md`); linear stretch kept until independent eastern ground control exists.
   - Low house roof projects 15–31 px too high in photo 5; 2-storey hipped building behind the fountain and longer building near the reservoir remain unidentified.
