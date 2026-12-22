@@ -2,7 +2,7 @@ from math import copysign, cos, sin, tau
 from pathlib import Path
 
 import bpy
-from mathutils import Vector
+from mathutils import Matrix, Vector
 from mathutils.bvhtree import BVHTree
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -136,7 +136,6 @@ def body():
             seam = jacket(20+i*s, 123+2*i)
             rod(previous, seam, 0.53, tint(walnut, 1.2))
             previous = seam
-    head()
 
 
 def arm(shoulder, elbow, grip, side):
@@ -149,6 +148,7 @@ def arm(shoulder, elbow, grip, side):
     grip = grip - X*side*1.4
     wrist = grip + Vector((side*2, 8, -2.5))
     lower = wrist - elbow
+    forearm = len(points)
     loft(elbow, [(-4, 5, 5), (1, 7, 7), (5, 7.4, 7.5), (8, 6.6, 6.8),
                  (9, 7.3, 7.4), (11.5, 7.2, 7), (12.2, 6, 6.2),
                  (13, 6.5, 6.6), (14, 6.2, 6.4)], linen, lower, X, 20, 0.052)
@@ -162,6 +162,7 @@ def arm(shoulder, elbow, grip, side):
     oval(grip + Vector((-2.48*side, 4.13, -1.38)), (1.92, 2.06, 3.23), skin,
          Vector((side*0.33, 1, 0.52)))
     oval(grip + Vector((-2.08*side, 1.74, -2.91)), (1.28, 2.15, 2.6), skin)
+    return range(forearm, len(points))
 
 
 def board(center, dims, tone):
@@ -227,7 +228,7 @@ def folded_stock():
             faces.append(tuple(range(ring, ring+16)))
 
 
-def drape(left, right):
+def drape(left, right, pull):
     section = [0, 0.13, 0.28, 0.49, 0.7, 0.85, 1]
     stripes = [(0, indigo), (0.026, ochre), (0.042, indigo), (0.08, linen),
                (0.19, indigo), (0.211, linen), (0.224, indigo), (0.321, linen),
@@ -243,6 +244,7 @@ def drape(left, right):
         warp.append((b, color))
     previous = None
     edge = []
+    offsets = []
     for u, color in warp:
         grip = left.lerp(right, u)
         tension = 4*u*(1-u)
@@ -265,19 +267,35 @@ def drape(left, right):
         stride = len(path)
         for j, p in enumerate(path):
             points.append(Vector(p))
+            if j < len(section):
+                offsets.append(pull * (u * (1-section[j])))
+            else:
+                slide = min(1, max(0, (77.7-p[2])/17))
+                offsets.append(Z * (u * slide * pull.z))
             dye = ochre if j in (stride-5, stride-4) else color
             colors.append(tint(dye, 0.94+0.07*wave+0.04*sin(610*u+2*j)))
             if j and previous is not None and previous != u:
                 k = start+j
                 faces.append((k-stride-1, k-stride, k, k-1))
         if previous != u:
-            edge.append((points[-1], color))
+            edge.append((points[-1], color, offsets[-1]))
         previous = u
-    for j, (p, color) in enumerate(edge[::2]):
+    for j, (p, color, offset) in enumerate(edge[::2]):
+        start = len(points)
         rod(p, p+Vector((sin(4*j)*0.64, 0.35*cos(j), -3.4-1.3*sin(j))), 0.25, color, 5)
+        offsets.extend([offset] * (len(points)-start))
+    return offsets
 
 
-def export(boards_end, cloth_start):
+def rotated_pose(obj, name, vertices, pivot, rotation):
+    pose = obj.shape_key_add(name=name, from_mix=False)
+    pose.value = 0
+    for i in vertices:
+        pose.data[i].co = (pivot + rotation @ (points[i]-pivot))/100
+    return pose
+
+
+def export(boards_end, head_vertices, forearm, elbow, lift, offsets):
     mesh = bpy.data.meshes.new("Cloth shop")
     mesh.from_pydata([p/100 for p in points], [], faces)
     mesh.update()
@@ -299,9 +317,12 @@ def export(boards_end, cloth_start):
     obj = bpy.data.objects.new("Handling cloth", mesh)
     bpy.context.collection.objects.link(obj)
     obj.shape_key_add(name="Basis")
-    breeze = obj.shape_key_add(name="Breeze")
-    breeze.value = 0.0
-    for i in range(cloth_start, len(points)):
+    rotated_pose(obj, "Look", head_vertices, Vector((18, 21, 151)), Matrix.Rotation(0.46, 3, 'Z'))
+    raised = rotated_pose(obj, "Lift", forearm, elbow, lift)
+    breeze = obj.shape_key_add(name="Breeze", from_mix=False)
+    breeze.value = 0
+    for i, offset in enumerate(offsets, len(points)-len(offsets)):
+        raised.data[i].co += offset/100
         p = points[i]
         if p.z < 77.7:
             t = min(1, (77.7-p.z)/34)
@@ -319,10 +340,15 @@ boards_end = counter()
 pegs()
 folded_stock()
 body()
+head_start = len(points)
+head()
+head_vertices = range(head_start, len(points))
 left = Vector((-16, -12, 134))
 right = Vector((56, -14, 115))
 arm(Vector((1, 25, 138)), Vector((-12, 19, 113)), left, -1)
-arm(Vector((39, 30, 135)), Vector((53, 18, 109)), right, 1)
-cloth_start = len(points)
-drape(left, right)
-export(boards_end, cloth_start)
+elbow = Vector((53, 18, 109))
+forearm = arm(Vector((39, 30, 135)), elbow, right, 1)
+lift = Matrix.Rotation(-0.16, 3, 'X')
+pull = lift @ (right-elbow) - (right-elbow)
+offsets = drape(left, right, pull)
+export(boards_end, head_vertices, forearm, elbow, lift, offsets)

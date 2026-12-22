@@ -149,8 +149,9 @@ export function nearby(world: World) {
   return (x: number, z: number) => {
     const [u, v] = garden.local(x, z)
     const fromMarket = streetDistance(market.points, x, z)
-    if (Math.abs(u) < garden.halfWidth + verge && Math.abs(v) < garden.halfDepth + verge
-      && fromMarket > market.width / 2) return 'Civic garden'
+    const outside = Math.max(Math.abs(u) - garden.halfWidth, Math.abs(v) - garden.halfDepth)
+    const approach = outside < 10 && Math.min(Math.abs(u), Math.abs(v)) < 16
+    if (outside <= 0 || (approach && fromMarket > market.width / 2)) return 'Civic garden'
     let nearest = Math.hypot(x + 250, z - 320) < 405 ? 'Old City' : 'Negev'
     let distance = 170
     for (const site of sites) {

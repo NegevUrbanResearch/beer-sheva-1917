@@ -244,15 +244,19 @@ async function start() {
   const fabric = cloth.scene.children[0]
   if (!(fabric instanceof T.Mesh) || !fabric.morphTargetInfluences) throw Error('Missing cloth animation')
   const weights = fabric.morphTargetInfluences
-  const hem = fabric.morphTargetDictionary!.Breeze
-  let gust = 0
-  function breeze(dt: number) {
+  const { Breeze, Look, Lift } = fabric.morphTargetDictionary!
+  let elapsed = 0
+  function inspectCloth(dt: number) {
     const distance = p.distanceTo(cloth.scene.position)
-    if (distance > 11 || reduced.matches) gust = 0
-    else if (distance < 7 || gust > 0) gust = Math.min(1, gust + dt / 3.4)
-    const amount = gust === 1 ? 0 : Math.sin(gust * Math.PI) ** 2 * (0.69 + 0.31 * Math.sin(21 * gust))
-    if (weights[hem] === amount) return false
-    weights[hem] = amount
+    const previous = elapsed
+    if (distance > 11 || reduced.matches) elapsed = 0
+    else if (distance < 7 || elapsed > 0) elapsed = Math.min(6, elapsed + dt)
+    if (previous === elapsed) return false
+    const gust = Math.min(1, elapsed / 3.4)
+    const ease = (start: number, end: number) => T.MathUtils.smoothstep(elapsed, start, end)
+    weights[Breeze] = gust === 1 ? 0 : Math.sin(gust * Math.PI) ** 2 * (0.69 + 0.31 * Math.sin(21 * gust))
+    weights[Look] = ease(1.4, 2.6) - ease(4.9, 6)
+    weights[Lift] = ease(2.1, 3.5) - ease(4.2, 5.7)
     return true
   }
   function finish() {
@@ -295,7 +299,7 @@ async function start() {
       else move(dt)
     }
     const moving = resized || !previous.equals(p) || camera.rotation.x !== pitch || camera.rotation.y !== yaw
-    const flutter = !menu.open && breeze(dt)
+    const handlingCloth = !menu.open && inspectCloth(dt)
     if (moving) {
       camera.rotation.set(pitch, yaw, 0, 'YXZ')
       listen()
@@ -304,7 +308,7 @@ async function start() {
       resized = false
       mapDirty = true
     }
-    if (moving || flutter) renderer.render(scene, camera)
+    if (moving || handlingCloth) renderer.render(scene, camera)
     if (mapDirty && now - lastMap > 80) {
       mapDirty = false
       const agl = p.y - height(p.x, p.z)
