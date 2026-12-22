@@ -12,11 +12,11 @@ All rows represent spring 1917. The [source notes](evidence.md) give dates for t
 
 | Feature | Location | Outline | Height and appearance |
 | --- | --- | --- | --- |
-| Streets | Moderate in the grid, low at the edges | Inferred widths, bends, and extensions | H12489 and J02503 suggest rough surfaces and planting on some streets. |
+| Streets | Moderate in the grid, low at the edges | Inferred widths, bends, and extensions | H12489 and J02503 suggest rough surfaces and planting on some streets. The [official arrival](alignment.md) supports curbs and wires. The simulated shop bays, hinges, parapets, stone colors and goods vary by building ID. |
 | Great Mosque | High relative to the governor's residence | Moderate. The model places the hall on the west of the tilted compound and the court and rooms to its east. | [Galper's account](landmarks.md) places the gate on the south wall. P01668.004 shows the dome, minaret and arches. Exact dimensions remain uncertain. |
 | Governor's residence | High, in its own enclosure opposite the garden | Moderate | The [Negev Museum](https://negev-museum.org.il/אודות/) describes two floors and an external stair. |
-| Government palace | Low, near the garden's western corner | Low | The Ottoman volume, pages 78 and 166, supports an upper storey and an arched frontage. Matching the building to a particular mark remains tentative. |
-| Civic garden | High | Moderate | Page 166 shows paths, small trees, and a central feature. Plant heights are estimates. |
+| Government palace | Moderate at the head of the main street | Low for exact corners | The [camera study](alignment.md) fits the arcade and a shadowed bay. The dated aerial and plan constrain the site more than the roof. |
+| Civic garden | High | Moderate | The [separate fountain view](alignment.md) resolves the central feature on page 166. Plant heights are estimates. |
 | Orange garden | High near the wadi | Low at the southern edge | The tree symbols indicate cultivation. They do not specify tree spacing or height. |
 | Hospitals and ruins | Moderate near the labels | Low | The assignment of each neighbouring structure and its condition remain uncertain. |
 | Houses, blocks, and shops | Moderate for the occupied area | Low for individual buildings | A house represents an isolated mark or wing. A block can include several buildings and yards. Shop locations, internal divisions, and elevations are provisional. |

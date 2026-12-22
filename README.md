@@ -2,7 +2,7 @@
 
 [Published prototype](https://negevurbanresearch.github.io/beer-sheva-1917/) · [Published photographs](https://negevurbanresearch.github.io/beer-sheva-1917/?photo=mosque)
 
-The [civic district revision](docs/handoff.md) shown below is local. Start the viewer locally to see the south gate, mosque court, garden and government buildings.
+The [civic district revision](docs/handoff.md) shown below is local. Start the viewer locally to see the south gate, mosque court, garden and government buildings. Under **Places**, choose [Palace street view](docs/views/palace-street.jpg) or [Garden fountain](docs/views/fountain.jpg). Read the [palace alignment study](docs/alignment.md) and [comparison through 1948](docs/mandate-evidence.md). The walk stays in spring 1917.
 
 Explore Ottoman Beer Sheva on foot or in free flight. The browser opens above the railway, descends toward the Great Mosque, and leaves you free to follow the streets or cross the wadi.
 
@@ -33,7 +33,7 @@ Open the local URL Vite prints. The generated terrain and scene are in Git. You 
 
 Start moving to skip the approach. The viewer also respects reduced motion. Use **?** for controls and sources.
 
-The label beside the map shows the historical location and [a nearby modern street](docs/streets.md) in English and Hebrew. The [photo notes](docs/photographs.md) explain how to reproduce the camera checks and enable three extra local archive comparisons.
+The label beside the map shows the historical location and [a nearby modern street](docs/streets.md) in English and Hebrew. The [photo notes](docs/photographs.md) explain how to reproduce the camera checks and enable four extra local archive comparisons.
 
 ## What the prototype represents
 

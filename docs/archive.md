@@ -1,5 +1,7 @@
 # Inspect the research archive
 
+The [December study folder](https://drive.google.com/drive/folders/1swlf3tXBCS4vNDD37U99PBeo_HwiJAiW) contains the new photographs in comparison views, the alignment measurements, and the Mandate research packet. The 14 added source files are in [Historical maps and photographs](https://drive.google.com/drive/folders/14_Ra4iioQKZDSLhm02mIqmBo4CaE0uUl). The [alignment study](alignment.md) identifies duplicate exposures. The Mandate packet carries its own provenance table for page extracts.
+
 ## Open the data in QGIS
 
 1. Load [preservation.geojson](../data/preservation.geojson) and [landmarks.geojson](../data/landmarks.geojson) as vector layers. Both use WGS 84 longitude and latitude. Set the project to Israel 1993 / Israeli TM Grid, EPSG:2039, for distances in metres.
