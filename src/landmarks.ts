@@ -34,7 +34,7 @@ const ashlar = 0xd6c3a3
 const glass = 0x2b3431
 const wood = 0x694735
 const iron = 0x453e32
-const tile = 0xaa5639
+const tile = 0x97583e
 const pi = Math.PI
 
 export function stoneMaterial() {
@@ -556,7 +556,7 @@ function gable(m: Masonry, width: number, length: number, eaves: number, rise: n
       place(new THREE.BoxGeometry(0.06, 0.04, length + 0.64), 0x91452f, u, 0.124, 0)
     }
     for (let z = -length / 2 - 0.23; z < length / 2 + 0.3; z += 0.23) {
-      place(new THREE.BoxGeometry(run + 0.41, 0.076, 0.069), 0xb46141, run / 2 + 0.21, 0.13, z)
+      place(new THREE.BoxGeometry(run + 0.41, 0.076, 0.069), 0xa86748, run / 2 + 0.21, 0.13, z)
     }
     for (const end of [-1, 1]) {
       place(
@@ -601,6 +601,21 @@ function post(m: Masonry, x: number) {
   m.box(trim, x, 5.15, 0, 0.46, 0.11, 0.46)
 }
 
+function shutters(m: Masonry, x: number, sill: number, height: number, width: number, open: boolean) {
+  const leaf = width / 2 - 0.025
+  for (const side of [-1, 1]) {
+    const center = x + side * (open ? width * 0.75 + 0.15 : width * 0.25)
+    const paint = open ? 0x5d6455 : 0x696952
+    m.box(paint, center, sill, 0.164, leaf, height, 0.07)
+    for (const y of [0.04, height / 2, height - 0.14])
+      m.box(0x484e42, center, sill + y, 0.217, leaf, 0.087, 0.05)
+    for (const sign of [-1, 1])
+      m.box(0x535544, center + sign * (leaf / 2 - 0.035), sill, 0.21, 0.06, height, 0.05)
+    for (let j = 1; j < 5; j++)
+      m.box(0x424136, center + (j / 5 - 0.5) * leaf, sill, 0.2, 0.011, height, 0.015)
+  }
+}
+
 function residence(m: Masonry) {
   m.block(0, -2.5, 18, 9, -1.2, 4.15)
   m.block(0, -3, 16, 8, 4.15, 8.05)
@@ -609,6 +624,7 @@ function residence(m: Masonry) {
   m.block(0, 3.6, 6.14, 5.94, 4.15, 8.07)
   gable(m, 6.14, 5.94, 8.07, 2.78)
   m.faceOutward(0, 2)
+  m.put(new THREE.PlaneGeometry(17.9, 3.5), ashlar, 0, 2.08, 0.012, 0.48)
   door(m, 0, 0.39)
   for (const side of [-1, 1]) {
     windowBay(m, side * 2.93, 1.03)
@@ -623,16 +639,24 @@ function residence(m: Masonry) {
   m.box(trim, 0, 8.49, 0.1, 0.89, 0.13, 0.23)
   m.faceOutward(0, 6.54)
   arcade(m, 4, 2.43, 4.12)
-  m.box(base, 0, -1.19, -2.14, 10.6, 1.58, 5)
-  m.box(stone, 0, 3.76, -2.24, 10.44, 0.22, 5.22)
-  m.box(trim, 0, 3.98, -2.0375, 10.67, 0.17, 5.005)
+  m.box(base, 0, -1.19, -2.14, 18.12, 1.58, 5)
+  m.box(stone, 0, 3.76, -2.24, 18.1, 0.22, 5.22)
+  m.box(trim, 0, 3.98, -2.0375, 18.38, 0.17, 5.005)
+  m.box(base, 0, -0.45, 0.68, 4.98, 0.59, 0.85)
+  m.box(stone, 0, 0.14, 0.55, 4.85, 0.13, 0.69)
+  m.box(trim, 0, 0.27, 0.42, 4.72, 0.12, 0.45)
   m.faceOutward(0, 6.9)
-  railing(m, 0, 10.15)
-  for (const x of [-5.1, -2.43, 0, 2.43, 5.1]) post(m, x)
+  railing(m, 0, 17.7)
+  for (const x of [-8.82, -5.1, -2.43, 0, 2.43, 5.1, 8.82]) post(m, x)
   for (const side of [-1, 1]) {
-    m.faceOutward(side * 4.86, 4.27, (side * pi) / 2)
+    m.faceOutward(side * 7.04, 6.8)
+    m.box(ashlar, 0, 0.31, -0.29, 3.93, 3.5, 0.58)
+    windowBay(m, 0, 1.15, 1.12, 1.5)
+    shutters(m, 0, 1.15, 1.47, 1.12, side === -1)
+    m.box(ashlar, side * 1.66, 0.38, -0.17, 0.62, 3.4, 0.67)
+    m.faceOutward(side * 8.72, 4.27, (side * pi) / 2)
     arcade(m, 2, 2.27, 4.12, 'round')
-    m.faceOutward(side * 5.1, 4.43, (side * pi) / 2)
+    m.faceOutward(side * 8.82, 4.43, (side * pi) / 2)
     railing(m, 0, 4.7)
     post(m, 0)
     post(m, side * 2.34)
@@ -645,6 +669,7 @@ function residence(m: Masonry) {
     eye(m, 0, 8.91, 0.24)
     m.faceOutward(side * 5.93, 1)
     windowBay(m, 0, 5.03)
+    shutters(m, 0, 5.03, 1.82, 1.1, true)
   }
   m.faceOutward(0, -7, pi)
   for (const x of [-6, -3, 0, 3, 6]) {
@@ -654,35 +679,55 @@ function residence(m: Masonry) {
 }
 
 function palace(m: Masonry) {
-  m.block(0, -1.5, 13, 14, -1.2, 9.27)
+  m.block(0, -1.5, 13, 14, -1.2, 9.5)
   m.faceOutward(0, 5.5)
-  door(m, 1.5, 0.36)
-  windowBay(m, -4.76, 1.08)
-  windowBay(m, -4.76, 5.71)
-  m.block(1.5, 7, 10, 3, 4.37, 10.22)
-  m.faceOutward(1.5, 8.17)
-  arcade(m, 3, 3.1, 4.38)
-  m.box(base, 0, -1.2, -1.17, 10.1, 1.56, 3)
-  m.faceOutward(1.5, 8.5)
-  for (const x of [-3.1, 0, 3.1]) {
-    surround(m, x, 5.14, 7.66, 1.13, 1.14, 0, 0.13)
-    windowBay(m, x, 5.36, 1.43, 1.84)
+  m.put(new THREE.PlaneGeometry(9.08, 4.43), ashlar, 1.95, 2.56, 0.012, 0.36)
+  door(m, 1.95, 0.36)
+  for (const x of [-0.89, 4.79]) windowBay(m, x, 1.15, 1.15, 2.05)
+  windowBay(m, -4.56, 1.08, 1.32, 1.83)
+  shutters(m, -4.56, 1.08, 1.81, 1.32, true)
+  windowBay(m, -4.56, 5.71, 1.18, 2.17)
+  shutters(m, -4.56, 5.71, 2.14, 1.18, false)
+  for (const x of [-6.29, -2.83]) m.box(stone, x, 0.31, 0.11, 0.34, 9.03, 0.27)
+  m.box(trim, -4.55, 4.72, 0.15, 4.11, 0.16, 0.42)
+  m.box(trim, -4.55, 8.86, 0.15, 4.11, 0.16, 0.42)
+  m.block(1.95, 7, 9.1, 3, 4.77, 11.41)
+  m.faceOutward(1.95, 8.17)
+  arcade(m, 3, 2.84, 4.81)
+  m.box(base, 0, -1.2, -1.17, 9.16, 1.56, 3)
+  m.box(stone, 0, -0.42, 0.64, 8.92, 0.55, 0.7)
+  m.box(trim, 0, 0.13, 0.48, 8.8, 0.13, 0.49)
+  m.box(stone, 0, 0.26, 0.34, 8.7, 0.1, 0.24)
+  m.faceOutward(1.95, 8.5)
+  for (const x of [-2.84, 0, 2.84]) {
+    surround(m, x, 5.44, 8.38, 1.02, 1.11, 0, 0.14)
+    windowBay(m, x, 5.74, 1.37, 2.47)
+    shutters(m, x, 5.74, 2.45, 1.37, false)
+    for (let j = -3; j <= 3; j++)
+      m.box(iron, x + j * 0.205, 5.68, 0.34, 0.038, 1.03, 0.038)
+    m.box(iron, x, 6.7, 0.34, 1.42, 0.058, 0.064)
+    m.box(stone, x, 5.56, 0.21, 1.57, 0.13, 0.46)
   }
-  for (const x of [-4.65, -1.55, 1.55, 4.65]) {
-    m.box(stone, x, 4.53, 0.13, 0.32, 5.39, 0.31)
-    m.box(trim, x, 9.53, 0.18, 0.52, 0.19, 0.42)
+  for (const x of [-4.26, -1.42, 1.42, 4.26]) {
+    m.box(stone, x, 4.87, 0.13, 0.33, 6.43, 0.31)
+    m.box(trim, x, 9.83, 0.18, 0.52, 0.19, 0.42)
   }
-  m.box(trim, 0, 4.35, 0, 10.28, 0.19, 0.63)
-  m.box(trim, 0, 9.57, 0, 10.28, 0.15, 0.58)
-  m.put(new THREE.CircleGeometry(0.69, 16, 0, pi), stone, 0, 10.14, 0.04)
-  m.box(wood, 0, 10.16, -0.27, 0.084, 5.5, 0.084)
+  for (const y of [4.72, 9.91, 10.41, 11.28])
+    m.box(trim, 0, y, 0.09, 9.42, 0.19, 0.57)
+  m.put(solid(arch(0.99, 0.91, 'round'), 0.46), stone, 0, 11.4, -0.39)
+  m.put(new THREE.TorusGeometry(0.89, 0.085, 6, 18, pi), trim, 0, 11.4, 0.09)
+  m.box(wood, 0, 11.38, -0.27, 0.084, 5.5, 0.084)
   for (const side of [-1, 1]) {
     m.faceOutward(side * 6.5, -1.5, (side * pi) / 2)
     for (const x of [-4.9, -1.62, 1.62, 4.9]) {
       windowBay(m, x, 1.07)
       windowBay(m, x, 5.59, 1.23, 2.01)
     }
-    m.box(trim, 0, 4.35, 0, 14.25, 0.19, 0.32)
+    m.box(trim, 0, 4.72, 0, 14.25, 0.19, 0.32)
+    m.faceOutward(1.95 + side * 4.55, 7, (side * pi) / 2)
+    m.box(ashlar, 0, 4.78, 0.02, 3.02, 5.3, 0.09)
+    m.box(trim, 0, 4.72, 0.06, 3.37, 0.19, 0.4)
+    m.box(trim, 0, 9.91, 0.06, 3.37, 0.19, 0.4)
   }
   m.faceOutward(0, -8.5, pi)
   for (const x of [-4.5, -1.5, 1.5, 4.5]) {
@@ -691,10 +736,10 @@ function palace(m: Masonry) {
   }
   m.faceOutward(0, -1.5)
   m.put(
-    new THREE.CylinderGeometry(1.1, 9.45, 2.43, 4).rotateY(pi / 4).scale(1, 1, 1.08),
-    0x8d5943,
+    new THREE.CylinderGeometry(1.1, 9.45, 2.66, 4).rotateY(pi / 4).scale(1, 1, 1.08),
+    0x8b5d48,
     0,
-    10.46,
+    10.82,
     0,
   )
 }

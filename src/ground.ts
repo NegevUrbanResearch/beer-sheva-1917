@@ -86,12 +86,11 @@ function streetDetail(world: World) {
       kind === 'mosque' || kind === 'residence' || kind === 'palace' || kind === 'station'
         ? size(kind, width, depth)
         : [width, depth]
-    if (kind === 'residence' || kind === 'palace') {
-      // The projecting porticoes leave part of the front corners open.
+    if (kind === 'palace') {
       const c = Math.cos(bearing),
         s = Math.sin(bearing)
-      const scaleX = w / (kind === 'residence' ? 18 : 13)
-      const scaleZ = d / (kind === 'residence' ? 14 : 17)
+      const scaleX = w / 13
+      const scaleZ = d / 17
       const base = (u: number, v: number, width: number, depth: number) =>
         stamp(
           x + c * u * scaleX - s * v * scaleZ,
@@ -101,13 +100,8 @@ function streetDetail(world: World) {
           (depth * scaleZ) / 2,
           'wall',
         )
-      if (kind === 'residence') {
-        base(0, -2.5, 18, 9)
-        base(0, 4.4, 10.6, 5)
-      } else {
-        base(0, -1.5, 13, 14)
-        base(1.5, 7, 10.1, 3)
-      }
+      base(0, -1.5, 13, 14)
+      base(1.95, 7, 9.16, 3)
     } else {
       if (kind === 'mosque') {
         const c = Math.cos(bearing),
