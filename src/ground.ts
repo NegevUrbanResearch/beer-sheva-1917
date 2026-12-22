@@ -51,7 +51,7 @@ function streetDetail(world: World) {
   function stamp(x: number, z: number, bearing: number, w: number, d: number, layer: 'wall' | 'rut') {
     const c = Math.cos(bearing),
       s = Math.sin(bearing)
-    const reach = layer === 'wall' ? 16 : 2
+    const reach = layer === 'wall' ? 16 : 2.5
     const dx = Math.abs(c) * w + Math.abs(s) * d + reach
     const dz = Math.abs(s) * w + Math.abs(c) * d + reach
     const left = Math.max(0, Math.floor((x - town.x - dx) / step))
@@ -69,8 +69,12 @@ function streetDetail(world: World) {
           const distance = Math.sqrt(Math.max(u - w, 0) ** 2 + Math.max(v - d, 0) ** 2)
           pixels[index] = Math.max(pixels[index], 255 * (1 - distance / reach))
         } else if (u < w + 0.15) {
-          // Same wheel spacing as the broader, filtered tracks in surface.png.
-          pixels[index + 1] = Math.max(pixels[index + 1], 255 * (1 - Math.abs(v - 0.8) / 0.8))
+          const along = a * c + b * s
+          const across = b * c - a * s
+          const turn = Math.sin(along * 0.093 + x) * Math.min(0.48, (w - along) * 0.06, (w + along) * 0.06)
+          const rut = (offset: number) => 1 - Math.abs(Math.abs(across - offset) - 0.8) / 0.8
+          const passing = d > 0 ? 0.76 * rut(d - turn) : 0
+          pixels[index + 1] = Math.max(pixels[index + 1], 255 * Math.max(rut(turn), passing))
         }
       }
     }
@@ -89,7 +93,7 @@ function streetDetail(world: World) {
     if (kind === 'palace') {
       const c = Math.cos(bearing),
         s = Math.sin(bearing)
-      const scaleX = w / 13
+      const scaleX = w / 17
       const scaleZ = d / 17
       const base = (u: number, v: number, width: number, depth: number) =>
         stamp(
@@ -100,8 +104,8 @@ function streetDetail(world: World) {
           (depth * scaleZ) / 2,
           'wall',
         )
-      base(0, -1.5, 13, 14)
-      base(1.95, 7, 9.16, 3)
+      base(0, -1.5, 17, 14)
+      base(0, 7, 9.16, 3)
     } else {
       if (kind === 'mosque') {
         const c = Math.cos(bearing),
@@ -124,7 +128,7 @@ function streetDetail(world: World) {
     for (let i = 1; i < points.length; i++) {
       const [a, b] = points[i - 1],
         [x, z] = points[i]
-      stamp((a + x) / 2, (b + z) / 2, Math.atan2(z - b, x - a), Math.hypot(x - a, z - b) / 2, 0, 'rut')
+      stamp((a + x) / 2, (b + z) / 2, Math.atan2(z - b, x - a), Math.hypot(x - a, z - b) / 2, width >= 10 ? 2.7 : 0, 'rut')
     }
   }
   return filtered(new T.DataTexture(pixels, n, n, T.RGFormat))

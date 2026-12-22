@@ -26,7 +26,7 @@ def ground_points(points, axis, heights):
     return np.column_stack((x, y, z))
 
 
-def project(points, camera):
+def project(points, camera, center=CENTER):
     """Apply inverse YXZ rotation, then project to pixels measured from top left."""
     yaw, pitch, focal, roll = camera[3:]
     x, y, z = (points - camera[:3]).T
@@ -36,7 +36,7 @@ def project(points, camera):
     depth = forward * np.cos(pitch) + y * np.sin(pitch)
     c, s = np.cos(roll), np.sin(roll)
     pixels = np.column_stack((right * c - down * s, right * s + down * c))
-    return CENTER + pixels * (focal / depth[:, None])
+    return center + pixels * (focal / depth[:, None])
 
 
 def fit_camera(points, pixels, weights, allow_roll=True):

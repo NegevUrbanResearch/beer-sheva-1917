@@ -1,11 +1,11 @@
 import * as THREE from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
-import { reliefNormal } from './relief'
+import { noise, reliefNormal } from './relief'
 
 const plans = {
   mosque: { width: 20, depth: 15, build: mosque },
   residence: { width: 18, depth: 14, build: residence },
-  palace: { width: 13, depth: 17, build: palace },
+  palace: { width: 17, depth: 17, build: palace },
   station: { width: 24, depth: 10, build: station },
 }
 
@@ -55,20 +55,7 @@ export function stoneMaterial() {
     `,
       )
     shader.fragmentShader =
-      `
-      varying vec4 face;
-      float seed(vec2 p) {
-        vec3 q = fract(p.xyx * vec3(.1031, .1030, .0973));
-        q += dot(q, q.yzx + 33.33);
-        return fract((q.x + q.y) * q.z);
-      }
-      float grain(vec2 p) {
-        vec2 cell = floor(p), t = fract(p);
-        t *= t * (3.0 - 2.0 * t);
-        return mix(mix(seed(cell), seed(cell + vec2(1.,0.)), t.x),
-                   mix(seed(cell + vec2(0.,1.)), seed(cell + 1.), t.x), t.y) - .5;
-      }
-    ` +
+      'varying vec4 face;\n' + noise +
       shader.fragmentShader.replace(
         '#include <color_fragment>',
         `
@@ -672,26 +659,28 @@ function residence(m: Masonry) {
 }
 
 function palace(m: Masonry) {
-  m.block(0, -1.5, 13, 14, -1.2, 9.5)
+  m.block(0, -1.5, 17, 14, -1.2, 9.5)
   m.faceOutward(0, 5.5)
-  m.put(new THREE.PlaneGeometry(9.08, 4.43), ashlar, 1.95, 2.56, 0.012, 0.36)
-  door(m, 1.95, 0.36)
-  for (const x of [-0.89, 4.79]) windowBay(m, x, 1.15, 1.15, 2.05)
-  windowBay(m, -4.56, 1.08, 1.32, 1.83)
-  shutters(m, -4.56, 1.08, 1.81, 1.32, true)
-  windowBay(m, -4.56, 5.71, 1.18, 2.17)
-  shutters(m, -4.56, 5.71, 2.14, 1.18, false)
-  for (const x of [-6.29, -2.83]) m.box(stone, x, 0.31, 0.11, 0.34, 9.03, 0.27)
-  m.box(trim, -4.55, 4.72, 0.15, 4.11, 0.16, 0.42)
-  m.box(trim, -4.55, 8.86, 0.15, 4.11, 0.16, 0.42)
-  m.block(1.95, 7, 9.1, 3, 4.77, 11.41)
-  m.faceOutward(1.95, 8.17)
+  m.put(new THREE.PlaneGeometry(9.08, 4.43), ashlar, 0, 2.56, 0.012, 0.36)
+  door(m, 0, 0.36)
+  for (const side of [-1, 1]) {
+    const x = side * 6.52
+    windowBay(m, side * 2.84, 1.15, 1.15, 2.05)
+    windowBay(m, x, 1.08, 1.32, 1.83)
+    shutters(m, x, 1.08, 1.81, 1.32, true)
+    windowBay(m, x, 5.71, 1.18, 2.17)
+    shutters(m, x, 5.71, 2.14, 1.18, false)
+    for (const dx of [-1.73, 1.73]) m.box(stone, x + dx, 0.31, 0.11, 0.34, 9.03, 0.27)
+    for (const y of [4.72, 8.86]) m.box(trim, x, y, 0.15, 4.11, 0.16, 0.42)
+  }
+  m.block(0, 7, 9.1, 3, 4.77, 11.41)
+  m.faceOutward(0, 8.17)
   arcade(m, 3, 2.84, 4.81, 'round')
   m.box(base, 0, -1.2, -1.17, 9.16, 1.56, 3)
   m.box(stone, 0, -0.42, 0.64, 8.92, 0.55, 0.7)
   m.box(trim, 0, 0.13, 0.48, 8.8, 0.13, 0.49)
   m.box(stone, 0, 0.26, 0.34, 8.7, 0.1, 0.24)
-  m.faceOutward(1.95, 8.5)
+  m.faceOutward(0, 8.5)
   for (const x of [-2.84, 0, 2.84]) {
     surround(m, x, 5.44, 8.38, 1.02, 1.11, 0, 0.14)
     windowBay(m, x, 5.74, 1.37, 2.47)
@@ -711,13 +700,13 @@ function palace(m: Masonry) {
   m.put(new THREE.TorusGeometry(0.89, 0.085, 6, 18, pi), trim, 0, 11.4, 0.09)
   m.box(wood, 0, 11.38, -0.27, 0.084, 5.5, 0.084)
   for (const side of [-1, 1]) {
-    m.faceOutward(side * 6.5, -1.5, (side * pi) / 2)
+    m.faceOutward(side * 8.5, -1.5, (side * pi) / 2)
     for (const x of [-4.9, -1.62, 1.62, 4.9]) {
       windowBay(m, x, 1.07)
       windowBay(m, x, 5.59, 1.23, 2.01)
     }
     m.box(trim, 0, 4.72, 0, 14.25, 0.19, 0.32)
-    m.faceOutward(1.95 + side * 4.55, 7, (side * pi) / 2)
+    m.faceOutward(side * 4.55, 7, (side * pi) / 2)
     m.box(ashlar, 0, 4.78, 0.02, 3.02, 5.3, 0.09)
     m.box(trim, 0, 4.72, 0.06, 3.37, 0.19, 0.4)
     m.box(trim, 0, 9.91, 0.06, 3.37, 0.19, 0.4)
@@ -729,7 +718,7 @@ function palace(m: Masonry) {
   }
   m.faceOutward(0, -1.5)
   m.put(
-    new THREE.CylinderGeometry(1.1, 9.45, 2.66, 4).rotateY(pi / 4).scale(1, 1, 1.08),
+    new THREE.CylinderGeometry(1.1, 10.2, 2.66, 4).rotateY(pi / 4).scale(1.20, 1, 1),
     0x8b5d48,
     0,
     10.82,

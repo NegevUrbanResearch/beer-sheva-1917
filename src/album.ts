@@ -8,7 +8,7 @@ const research = import.meta.env.DEV
   : []
 
 const photographs = views.flatMap((view) => {
-  if (view.image.endsWith('.jpg')) return [{ ...view, url: './photographs/' + view.image }]
+  if (view.public) return [{ ...view, url: './photographs/' + view.image }]
   return research.includes(view.image) ? [{ ...view, url: './output/album/' + view.image }] : []
 })
 

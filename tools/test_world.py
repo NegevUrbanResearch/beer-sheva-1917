@@ -69,6 +69,15 @@ class WorldTest(unittest.TestCase):
         self.assertGreater(bearing - math.asin(radius / math.hypot(dx, dz)), half_angle,
                            "The residence falls outside the right edge of P01668.004")
 
+    def test_palace_faces_the_market_road(self):
+        palace = next(b for b in self.world["buildings"] if b["kind"] == "palace")
+        market = next(r for r in self.world["roads"] if r["id"] == "market-road")
+        a, b = np.array(market["points"][:2])
+        axis = (b - a) / np.linalg.norm(b - a)
+        front = np.array([-math.sin(palace["bearing"]), math.cos(palace["bearing"])])
+        self.assertGreater(front @ axis, math.cos(math.radians(3)))
+        self.assertLess(abs((palace["at"] - a) @ [-axis[1], axis[0]]), 3)
+
     def test_access(self):
         roads = union_all([LineString(r["points"]).buffer(r["width"] / 2) for r in self.world["roads"]])
         for b in self.world["buildings"]:

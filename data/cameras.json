@@ -1,6 +1,6 @@
 [
   {
-    "id":"mosque", "title":"Great Mosque", "image":"P01668.004.jpg",
+    "id":"mosque", "title":"Great Mosque", "image":"P01668.004.jpg", "public":true,
     "credit":"D. Macaulay · AWM P01668.004", "date":"November 1917",
     "source":"https://www.awm.gov.au/collection/C254306",
     "width":640, "height":391, "caption":14,
@@ -8,7 +8,7 @@
     "note":"Compare the paired windows, south gate and minaret. The middle window is partly blind behind the prayer niche. The low range and planting are estimates. The ambulances arrived after the battle."
   },
   {
-    "id":"residence", "title":"Governor’s residence", "image":"J02503.jpg",
+    "id":"residence", "title":"Governor’s residence", "image":"J02503.jpg", "public":true,
     "credit":"Australian War Memorial · J02503", "date":"8 November 1917",
     "source":"https://www.awm.gov.au/collection/C2942",
     "width":640, "height":405, "caption":14,
@@ -32,11 +32,19 @@
     "note":"Look for the garden near the bottom centre and the wadi beyond town. Thirteen road junctions set the camera. Four other junctions missed by a median of six pixels on the original."
   },
   {
-    "id":"palace", "title":"Government palace", "image":"palace.png",
-    "credit":"Ottoman archives · Palestine, p. 78", "date":"Undated",
-    "source":"https://www.devletarsivleri.gov.tr/varliklar/dosyalar/eskisiteden/yayinlar/osmanli-arsivi-yayinlar/OSMANLI%20BELGELER%C4%B0NDE%20FILISTIN.pdf#page=78",
-    "width":437, "height":303, "caption":0,
-    "position":[-337.256,20.5515,200.7956], "yaw":1.41516, "pitch":-0.01645, "roll":0, "fov":20.14924,
-    "note":"Compare the three arches, recessed left wing and roofline. The model looks across the garden where the photograph shows a road. The palace site, height and camera position are estimates."
+    "id":"palace", "title":"Government palace", "image":"Beersheba_in_1917_03.jpg",
+    "credit":"American Colony album · Library of Congress, Serai", "date":"Wartime, exact date uncertain",
+    "source":"https://cdn.loc.gov/service/pnp/ppmsca/13700/13709/00138v.jpg",
+    "width":953, "height":644, "caption":0,
+    "position":[-346.2398,22.3267,225.2781], "yaw":1.192811, "pitch":-0.04443, "roll":0, "fov":22.40294,
+    "note":"The arcade faces down the road between two planted plots. The right wing is partly in shadow. Its depth, the garden edges and the camera height remain estimates."
+  },
+  {
+    "id":"fountain", "title":"Garden fountain", "image":"LOC-13709-00136v.jpg",
+    "credit":"American Colony album · Library of Congress, Beersheba Gardens", "date":"Wartime, exact date uncertain",
+    "source":"https://cdn.loc.gov/service/pnp/ppmsca/13700/13709/00136v.jpg",
+    "width":1024, "height":694, "caption":63,
+    "position":[-347.01,18.55,217.5], "yaw":0.733, "pitch":-0.139, "roll":0, "fov":32.3,
+    "note":"Look along the path to the column, with the palace on the left and the mosque on the right. The basin profile, fittings and water level are estimates."
   }
 ]
