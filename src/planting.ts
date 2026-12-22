@@ -18,6 +18,7 @@ export function planting(scene: T.Scene, { world, height }: Terrain, gardener: T
   const wood = new Batch()
   const stones = new Batch(new T.IcosahedronGeometry(0.5))
   const { tree, shrub, tuft, contact, draw } = trees(height)
+  const barriers: ((x: number, z: number) => boolean)[] = []
   for (const { kind, points } of world.gardens) {
     if (kind === 'orchard') {
       const xs = points.map((p) => p[0]),
@@ -38,6 +39,17 @@ export function planting(scene: T.Scene, { world, height }: Terrain, gardener: T
     function garden(dx: number, dz: number): Point {
       return [x + dx * cos - dz * sin, z + dx * sin + dz * cos]
     }
+    const halfWidth = 25.4, halfDepth = 24.4, bedRadius = 2.66
+    barriers.push((a, b) => {
+      const dx = Math.abs((a - x) * cos + (b - z) * sin)
+      const dz = Math.abs((b - z) * cos - (a - x) * sin)
+      if (dx * dx + dz * dz < (bedRadius + 0.48) ** 2) return true
+      if (Math.min(dx, dz) < 1.2) return false
+      return (
+        (Math.abs(dx - halfWidth) < 0.43 && dz < 24.9) ||
+        (Math.abs(dz - halfDepth) < 0.43 && dx < 24.9)
+      )
+    })
     const [footX, footZ] = garden(1.9, -15.9)
     const ground = height(footX, footZ)
     gardener.position.set(footX, ground, footZ)
@@ -82,8 +94,8 @@ export function planting(scene: T.Scene, { world, height }: Terrain, gardener: T
     for (const sign of [-1, 1]) {
       for (const direction of [-1, 1]) {
         const bearing = direction === 1 ? angle : angle + Math.PI
-        fence((d) => garden(direction * d, sign * 24.4), bearing)
-        fence((d) => garden(sign * 25.4, direction * d), bearing + Math.PI / 2)
+        fence((d) => garden(direction * d, sign * halfDepth), bearing)
+        fence((d) => garden(sign * halfWidth, direction * d), bearing + Math.PI / 2)
       }
     }
     // Leave the axial paths and the circular walk on the March aerial open.
@@ -127,8 +139,8 @@ export function planting(scene: T.Scene, { world, height }: Terrain, gardener: T
     const center = height(x, z)
     for (let i = 0; i < 30; i++) {
       const t = (i * Math.PI) / 15
-      const a = x + 2.66 * Math.sin(t)
-      const b = z - 2.66 * Math.cos(t)
+      const a = x + bedRadius * Math.sin(t)
+      const b = z - bedRadius * Math.cos(t)
       wood.add(i % 3 ? 0xb39b77 : 0xa58d69, a, center + 0.125, b, 0.569, 0.52, 0.33, t)
       wood.add(
         i % 4 ? 0xc7ae88 : 0xbea17e,
@@ -284,5 +296,6 @@ export function planting(scene: T.Scene, { world, height }: Terrain, gardener: T
   stones.draw(scene, false)
   const trunk = draw(scene)
   const person = gardener.position
-  return (x: number, z: number) => trunk(x, z) || Math.hypot(x - person.x, z - person.z) < 0.78
+  return (x: number, z: number) =>
+    barriers.some((blocked) => blocked(x, z)) || Math.hypot(x - person.x, z - person.z) < 0.78 || trunk(x, z)
 }
