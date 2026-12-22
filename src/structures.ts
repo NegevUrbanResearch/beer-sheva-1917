@@ -2,7 +2,7 @@ import * as T from 'three'
 import plan from '../data/annex.json'
 import { clothShop } from './map'
 import { surface } from './facades'
-import { landmark, size, stoneMaterial } from './landmarks'
+import { ceremonialGate, landmark, size, stoneMaterial } from './landmarks'
 import { goodsShed, random, type Building, type Terrain } from './world'
 
 export class Batch {
@@ -429,37 +429,44 @@ function build(b: Building, y: number, walls: Batch, detail: Batch, sacks: Batch
   }
 }
 
-function enclosure(b: Building, terrain: Terrain['height'], walls: Batch, detail: Batch) {
+function enclosure(scene: T.Scene, b: Building, terrain: Terrain['height'], walls: Batch, detail: Batch) {
   const c = Math.cos(b.bearing), s = Math.sin(b.bearing)
   const [x, z] = b.at
-  const front = 9.8
-  const gateLeft = -17.5, gateRight = -13
+  const front = 16
+  const gateLeft = -14.9, gateRight = -10.9
+  const mid = (gateLeft + gateRight) / 2
+  const gate = ceremonialGate(gateRight - gateLeft)
+  const gx = x + c * mid - s * front, gz = z + s * mid + c * front
+  gate.position.set(gx, terrain(gx, gz), gz)
+  gate.rotation.y = -b.bearing
+  scene.add(gate)
   const runs = [
-    [-27, -27, 27, -27],
-    [-27, -27, -27, front],
+    [-30.5, -27, 27, -27],
+    [-30.5, -27, -30.5, front],
     [27, -27, 27, front],
-    [-27, front, gateLeft, front],
+    [-51, -2.5, -51, 5],
+    [-51, 5, -40.2, 5],
+    [-30.5, front, gateLeft, front],
     [gateRight, front, 27, front],
   ]
   for (const [left, back, right, end] of runs) {
-    const railing = back === front
+    const railing = back === front || left === -51
     const distance = Math.hypot(right - left, end - back)
-    const n = Math.round(distance / 4)
+    const n = Math.round(distance / (railing ? 3.42 : 4))
     const angle = b.bearing + Math.atan2(end - back, right - left)
     const length = distance / n
     const dx = Math.cos(angle), dz = Math.sin(angle)
     const startX = x + c * left - s * back, startZ = z + s * left + c * back
     for (let j = 0; j <= n; j++) {
       const px = startX + j * length * dx, pz = startZ + j * length * dz
-      if (left !== right || (j > 0 && j < n)) {
-        const gate = railing && ((j === 0 && left === gateRight) || (j === n && right === gateLeft))
-        pier(px, pz, gate ? 'gate' : railing ? 'railing' : 'wall')
-      }
+      const corner = left === right && (j === n || (j === 0 && !railing))
+      const portal = (j === 0 && left === gateRight) || (j === n && right === gateLeft)
+      if (!corner && !portal) pier(px, pz, railing)
       if (j === n) break
       const a = px + dx * length / 2, e = pz + dz * length / 2
-      const top = terrain(a, e) + (railing ? 0.3 : 1.68)
-      const thick = railing ? 0.33 : 0.46
-      const height = railing ? 0.68 : 2.3
+      const top = terrain(a, e) + (railing ? 0.19 : 1.68)
+      const thick = railing ? 0.28 : 0.46
+      const height = railing ? 0.54 : 2.3
       walls.add(0xc3ad89, a, top - height / 2, e, length, height, thick, angle)
       const slabs = Math.round(length / 0.68)
       for (let i = 0; i < slabs; i++) {
@@ -468,23 +475,23 @@ function enclosure(b: Building, terrain: Terrain['height'], walls: Batch, detail
           length / slabs - 0.012, 0.12, thick + 0.1, angle)
       }
       if (!railing) continue
-      for (const level of [0.24, 0.86])
-        detail.add(0x494239, a, top + level, e, length, 0.037, 0.043, angle)
-      const bars = Math.round(length / 0.14)
-      for (let i = 2; i < bars - 1; i++) {
+      for (const level of [0.21, 0.83])
+        detail.add(0x494239, a, top + level, e, length, 0.028, 0.038, angle)
+      const bars = Math.round(length / 0.2)
+      for (let i = 1; i < bars; i++) {
         const t = length * i / bars
-        detail.add(0x484139, px + dx * t, top + 0.57, pz + dz * t, 0.022, 0.92, 0.022, angle)
+        detail.add(0x484139, px + dx * t, top + 0.53, pz + dz * t, 0.019, 0.85, 0.019, angle)
       }
     }
   }
-  function pier(px: number, pz: number, kind: 'gate' | 'railing' | 'wall') {
+  function pier(px: number, pz: number, railing: boolean) {
     const y = terrain(px, pz)
-    const width = kind === 'gate' ? 0.76 : kind === 'railing' ? 0.4 : 0.57
-    const h = kind === 'gate' ? 2.78 : kind === 'railing' ? 1.26 : 1.92
-    walls.add(0xd7c3a0, px, y + h / 2, pz, width, h, width, b.bearing)
-    detail.add(0xb9a283, px, y + 0.13, pz, width + 0.12, 0.62, width + 0.12, b.bearing)
-    detail.add(0xe1cfac, px, y + h, pz, width + 0.17, 0.14, width + 0.17, b.bearing)
-    if (kind === 'wall') return
+    const width = railing ? 0.29 : 0.57
+    const h = railing ? 1.2 : 1.92
+    walls.add(0xeddcbd, px, y + h / 2, pz, width, h, width, b.bearing)
+    detail.add(0xcdb797, px, y + 0.06, pz, width + 0.12, 0.6, width + 0.12, b.bearing)
+    detail.add(0xeadabc, px, y + h, pz, width + 0.13, 0.11, width + 0.13, b.bearing)
+    if (!railing) return
     for (let k = 0; k < 4; k++) {
       const size = (width + 0.1) * (1 - k * 0.23)
       detail.add(0xe6d6bb, px, y + h + 0.1 + k * 0.055, pz, size, 0.06, size, b.bearing)
@@ -494,6 +501,8 @@ function enclosure(b: Building, terrain: Terrain['height'], walls: Batch, detail
   return (a: number, e: number) => {
     const u = c * (a - x) + s * (e - z),
       v = c * (e - z) - s * (a - x)
+    if (Math.hypot(u - mid + 1.4, v - front + 3.5) < 1.25) return true
+    if (Math.abs(v - front) < 0.95 && Math.min(Math.abs(u - gateLeft), Math.abs(u - gateRight)) < 0.95) return true
     return runs.some(([l, b, r, f]) => u > l - 0.61 && u < r + 0.61 && v > b - 0.61 && v < f + 0.61)
   }
 }
@@ -511,7 +520,7 @@ export function structures(scene: T.Scene, { world, height }: Terrain, annex: T.
     let { width, depth } = b
     if (b.kind === 'mosque' || b.kind === 'residence' || b.kind === 'gabled' ||
         b.kind === 'palace' || b.kind === 'station' || b.kind === 'waterTower') {
-      if (b.kind === 'residence') footprints.push(enclosure(b, height, compound, detail))
+      if (b.kind === 'residence') footprints.push(enclosure(scene, b, height, compound, detail))
       const model = landmark(b.kind, width, depth)
       model.position.set(x, y, z)
       model.rotation.y = -b.bearing

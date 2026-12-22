@@ -4,7 +4,7 @@ import { noise, reliefNormal } from './relief'
 
 const plans = {
   mosque: { width: 20, depth: 15, build: mosque },
-  residence: { width: 18, depth: 14, build: residence },
+  residence: { width: 10.6, depth: 14.2, build: residence },
   palace: { width: 18, depth: 21, build: palace },
   gabled: { width: 18, depth: 14, build: gabledHouse },
   station: { width: 24, depth: 10, build: station },
@@ -600,39 +600,97 @@ function shutters(m: Masonry, x: number, sill: number, height: number, width: nu
   }
 }
 
-function residence(m: Masonry) {
-  m.block(0, -2, 18, 10, -1.2, 4.25)
-  m.block(0, 0, 18, 14, 4.25, 8.5)
-  m.faceOutward(0, 3)
-  door(m, 0, 0.32)
-  for (const x of [-6.4, -3.1, 3.1, 6.4]) windowBay(m, x, 1.09)
-  m.faceOutward(0, 6.68)
-  arcade(m, 4, 4.35, 4.26)
-  m.box(base, 0, -1.14, -1.71, 18.1, 1.47, 4.08)
-  m.faceOutward(0, 7)
-  for (const x of [-7, -4.9, -2.8, 2.8, 4.9, 7]) windowBay(m, x, 5.12, 1.06, 2.04)
-  door(m, 0, 4.45)
-  m.box(trim, 0, 4.25, 0.74, 4.6, 0.22, 1.58)
-  for (let i = -9; i <= 9; i++) m.box(iron, i * 0.24, 4.45, 1.46, 0.04, 0.96, 0.04)
-  m.box(iron, 0, 5.4, 1.46, 4.38, 0.07, 0.07)
+export function ceremonialGate(span: number) {
+  const m = new Masonry()
+  for (const x of [-span / 2, span / 2]) {
+    m.faceOutward(x, 0)
+    m.box(base, 0, -0.35, 0, 1.14, 0.91, 1.14)
+    m.box(trim, 0, 0.56, 0, 1.06, 0.16, 1.06)
+    m.box(ashlar, 0, 0.72, 0, 0.86, 2.31, 0.86)
+    for (let side = 0; side < 4; side++) {
+      m.faceOutward(x, 0, side * pi / 2)
+      for (const u of [-0.37, 0.37]) m.box(trim, u, 0.72, 0.44, 0.14, 2.31, 0.096)
+      for (const y of [0.72, 2.89]) m.box(trim, 0, y, 0.44, 0.6, 0.14, 0.096)
+    }
+    for (const [y, w] of [[3.03, 1.02], [3.16, 1.14], [3.29, 1.28], [3.42, 0.97]])
+      m.box(trim, 0, y, 0, w, 0.13, w)
+    m.put(new THREE.ConeGeometry(0.77, 0.66, 4).rotateY(pi / 4), stone, 0, 3.88, 0)
+  }
+  m.faceOutward(-1.4, -3.5)
+  m.round(ashlar, -0.3, 1.2, 0.88, 0.88, 8)
+  for (let i = 0; i < 8; i++) {
+    const a = i * pi / 4
+    m.box(trim, 0.76 * Math.cos(a), 0.9, 0.76 * Math.sin(a), 0.1, 1.16, 0.1)
+  }
+  m.round(trim, 2.06, 0.14, 1.04, 1.04, 8)
+  m.put(new THREE.SphereGeometry(0.88, 24, 10, 0, 2 * pi, 0, pi / 2), stone, 0, 2.2, 0)
+  m.round(iron, 3.08, 0.28, 0.044, 0.018)
+  return m.mesh()
+}
+
+function shutteredWindow(m: Masonry, x: number) {
+  m.box(glass, x, 5.15, 0.025, 1.04, 1.98, 0.07)
+  m.box(trim, x, 5, 0.12, 1.43, 0.15, 0.32)
+  m.box(trim, x, 7.13, 0.04, 1.35, 0.19, 0.21)
+  m.box(wood, x, 5.15, 0.08, 0.06, 1.98, 0.06)
+  m.box(wood, x, 6.59, 0.08, 1.04, 0.07, 0.06)
   for (const side of [-1, 1]) {
-    m.box(iron, side * 2.16, 5.4, 0.73, 0.07, 0.07, 1.5)
-    m.faceOutward(side * 8.68, 4.86, side * pi / 2)
-    arcade(m, 1, 3.64, 4.26, 'round', false)
-    m.faceOutward(side * 9, 0, side * pi / 2)
-    for (const z of [-4.9, -1.65, 1.65, 4.9]) {
-      windowBay(m, z, 5.12, 1.12, 2)
+    const u = x + side * 0.79
+    m.box(0x50483b, u, 5.15, 0.08, 0.48, 1.98, 0.12)
+    for (const y of [5.23, 6.05, 6.91]) m.box(wood, u, y, 0.15, 0.49, 0.11, 0.04)
+  }
+}
+
+function residence(m: Masonry) {
+  m.block(0, -1.9, 10.6, 10.4, -1.2, 4.25)
+  m.block(0, 0, 10.6, 14.2, 4.25, 8.4)
+  m.faceOutward(0, 3.3)
+  door(m, 0, 0.32)
+  for (const x of [-3.36, 3.36]) windowBay(m, x, 1.09)
+  m.faceOutward(0, 6.78)
+  arcade(m, 3, 3.35, 4.26, 'round')
+  m.box(base, 0, -1.14, -1.56, 10.7, 1.47, 3.88)
+  m.faceOutward(0, 7.1)
+  for (const x of [-4.15, -2, 2, 4.15]) shutteredWindow(m, x)
+  door(m, 0, 4.45)
+  m.box(trim, 0, 4.25, 0.74, 3.15, 0.22, 1.58)
+  for (let i = -7; i <= 7; i++) m.box(iron, i * 0.21, 4.45, 1.46, 0.04, 0.96, 0.04)
+  m.box(iron, 0, 5.4, 1.46, 3.02, 0.07, 0.07)
+  for (const side of [-1, 1]) {
+    m.faceOutward(0, 7.1)
+    m.box(iron, side * 1.47, 5.4, 0.73, 0.07, 0.07, 1.5)
+    m.faceOutward(side * 5, 5.2, side * pi / 2)
+    arcade(m, 1, 3.16, 4.26, 'round', false)
+    m.faceOutward(side * 5.3, 0, side * pi / 2)
+    for (const z of [-5.2, -1.7, 1.7, 5.2]) {
+      shutteredWindow(m, z)
       if (side * z > -3) windowBay(m, z, 1.12)
     }
-    m.faceOutward(0, 7)
   }
-  m.faceOutward(0, -7, pi)
-  for (const x of [-6.5, -3.25, 0, 3.25, 6.5]) {
+  m.faceOutward(0, -7.1, pi)
+  for (const x of [-3.7, -1.25, 1.25, 3.7]) {
     windowBay(m, x, 1.15)
-    windowBay(m, x, 5.12)
+    shutteredWindow(m, x)
   }
-  m.faceOutward(0, 0)
-  m.put(new THREE.CylinderGeometry(0.1, 1, 2.65, 4).rotateY(pi / 4).scale(13.3, 1, 10.47), tile, 0, 9.8, 0)
+  m.faceOutward(0, 0, pi / 2)
+  m.box(wood, 0, 8.32, 0, 15.4, 0.18, 11.8)
+  const ridge = 1.8, run = 5.9, eave = 8.5, rise = 2.85
+  for (const side of [-1, 1]) {
+    const x = (ridge + run) * side, z = run * side
+    const a = [-x, eave, z], b = [x, eave, z], end = [x, eave, -z]
+    const c = [ridge * side, eave + rise, 0], d = [-ridge * side, eave + rise, 0]
+    const roof = new THREE.BufferGeometry()
+    roof.setAttribute('position', new THREE.Float32BufferAttribute([...a, ...b, ...c, ...a, ...c, ...d, ...b, ...end, ...c], 3))
+    roof.computeVertexNormals()
+    m.put(roof, 0x573a30, 0, 0, 0)
+    for (let row = 1; row <= 20; row++) {
+      const r = row * run / 20
+      const y = eave + rise * (1 - row / 20)
+      m.box(0x724a3a, 0, y, side * r, 2 * (ridge + r), 0.044, 0.066)
+      m.box(0x724a3a, side * (r + ridge), y, 0, 0.066, 0.044, 2 * r)
+    }
+  }
+  m.box(0x754936, 0, eave + rise - 0.03, 0, 2 * ridge, 0.12, 0.17)
 }
 
 function gabledHouse(m: Masonry) {
