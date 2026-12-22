@@ -14,6 +14,19 @@ Modern building sources can help locate surviving landmarks. The 1917 street net
 
 [Streets GL](https://github.com/StrandedKitty/streets-gl) generates geometry from vector tiles. [3D OSM Model for QGIS](https://github.com/YusufEminoglu/osm_3d_model) illustrates an export workflow with pedestrian views. Neither establishes what stood here in 1917.
 
-The prototype uses a Python build step for the terrain, road coverage and block subdivisions. Three.js renders those data and the four custom landmark models. The height function uses the same triangle split as the visible ground. Instanced meshes group repeated objects. The renderer skips unchanged views. Blender 5.3 ran a Python command in background mode on the development machine. This milestone has no Blender dependency.
+The prototype uses a Python build step for the terrain, road coverage and block subdivisions. Three.js renders those data and the four custom landmark models. The height function uses the same triangle split as the visible ground. Instanced meshes group repeated objects. The renderer skips unchanged views. The [Blender generators](landmarks.md) produce a single mesh each for the courtyard range and the gardener. Blender is only needed to rebuild those assets. The sky, near shadows and distant shadow mask share the sun vector in the generated world. The angle and haze are artistic choices. The sound generator creates its audio context on first use.
 
-The [Chrome checks](../tools/browser.mjs) cover navigation and touch emulation. The desktop build produced one JavaScript bundle above Vite’s default 500 kB warning threshold. Before adding heavier assets, compare load time, memory and turning on a physical phone and desktop. Compare a street view with a period photograph withheld from modelling.
+The [Chrome checks](../tools/browser.mjs) cover navigation and touch emulation. Run `node tools/sound.mjs` after a build for keyboard and touch opt-in, audible garden wind, silence at altitude, simulated visibility changes and mute. Vite still warns about the JavaScript bundle exceeding 500 kB. The bundle measured 828 kB minified and 221 kB compressed with gzip.
+
+## Turning in the garden
+
+Run `npm run build` and `node tools/turn.mjs` for the current version. To compare, save an earlier production build as `output/base-dist` and run `node tools/turn.mjs output/base-dist dist`. The [test](../tools/turn.mjs) alternates builds for five pairs and saves the raw measurements in `output/turn.json`. For each fresh page it turns through 12 warm-up frames, resets the view to the Civic garden stop, verifies identical starting poses and holds the right arrow for 42 frames. It counts WebGL draws and submitted triangles on frame five.
+
+On 22 December 2026, headless Chrome at 1440 × 900 used an RTX 5070 Ti through ANGLE. The baseline at `deaa96a` included the new photo tools and destinations with the earlier graphics.
+
+| Build | Median frame interval in all five runs | Range of 95th percentiles | Draws | Triangles |
+| --- | ---: | ---: | ---: | ---: |
+| Baseline | 16.7 ms | 16.8 ms | 15 | 2,936,978 |
+| Civic revision | 16.7 ms | 16.7–16.9 ms | 15 | 2,814,459 |
+
+Both results are near the display interval. The test cannot establish GPU headroom or a speedup. It measures a short turn with sound off. Startup time, memory pressure, physical phones and slower graphics hardware remain untested.
