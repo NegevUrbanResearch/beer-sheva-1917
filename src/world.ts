@@ -12,6 +12,7 @@ const building = z.object({
     'gabled',
     'palace',
     'station',
+    'waterTower',
     'block',
     'shop',
     'house',
@@ -45,6 +46,7 @@ export type World = z.infer<typeof schema>
 export type Building = z.infer<typeof building>
 export type Point = z.infer<typeof point>
 export type Height = (x: number, z: number) => number
+export const goodsShed = 'shed-17'
 
 export async function load() {
   const [json, binary, surface] = await Promise.all([
@@ -53,8 +55,11 @@ export async function load() {
     new T.TextureLoader().loadAsync('./surface.png'),
   ])
   const world = schema.parse(json)
-  const axis = world.axis
   const heights = new Int16Array(binary)
+  return { world, height: terrainHeight(world.axis, heights), surface, heights }
+}
+
+export function terrainHeight(axis: number[], heights: Int16Array): Height {
   const n = axis.length
   if (heights.length !== n * n) throw Error('Elevation grid size mismatch')
   function cell(p: number) {
@@ -79,7 +84,7 @@ export async function load() {
         : heights[k + n + 1] * (u + v - 1) + heights[k + 1] * (1 - v) + heights[k + n] * (1 - u)) / 100
     )
   }
-  return { world, height, surface, heights }
+  return height
 }
 
 export type Terrain = Awaited<ReturnType<typeof load>>

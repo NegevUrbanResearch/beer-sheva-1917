@@ -46,7 +46,7 @@ export function destinations(world: World) {
     },
     {
       name: 'Railway station',
-      description: 'The passenger building west of the goods yard.',
+      description: 'Follow the rails east to the twin tanks and goods yard. The platform layout is inferred.',
       at: offset(station, 22, -21),
       target: station,
       tilt: 0.08,
@@ -135,6 +135,7 @@ export function nearby(world: World) {
   const names: Record<string, string> = {
     mosque: 'Great Mosque',
     station: 'Railway station',
+    waterTower: 'Railway water tower',
     hangar: 'Aerodrome',
     hospital: 'Hospital area',
     residence: 'Governor’s residence',

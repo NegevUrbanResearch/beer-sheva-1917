@@ -122,7 +122,8 @@ def compile_world():
             gardens.append(plot)
         else:
             buildings.extend(outline(plot, reserved))
-    for kind, entries in [("station", [area["station"]]), ("shed", area["sheds"]),
+    for kind, entries in [("station", [area["station"]]), ("waterTower", [area["waterTower"]]),
+                          ("shed", area["sheds"]),
                           ("airfield", area["hangars"])]:
         for i, (u, v, w, d, degrees) in enumerate(entries):
             a = math.radians(degrees)

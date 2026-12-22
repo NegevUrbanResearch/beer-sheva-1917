@@ -1,0 +1,109 @@
+import assert from 'node:assert/strict'
+import { readFile } from 'node:fs/promises'
+import * as T from 'three'
+import { railway } from '../src/railway.ts'
+import { terrainHeight } from '../src/world.ts'
+
+const world = JSON.parse(await readFile('public/world.json', 'utf8'))
+const data = await readFile('public/ground.bin')
+const height = terrainHeight(world.axis, new Int16Array(data.buffer, data.byteOffset, data.length / 2))
+const scene = new T.Scene()
+const floor = railway(scene, world, height)
+
+const tiles = new Map()
+const cell = x => Math.floor(x / 3)
+for (const mesh of scene.children) {
+  const geometry = mesh.geometry.index ? mesh.geometry.toNonIndexed() : mesh.geometry
+  const positions = geometry.attributes.position
+  const transform = new T.Matrix4()
+  const point = i => new T.Vector3().fromBufferAttribute(positions, i).applyMatrix4(transform)
+  for (let j = 0; j < (mesh.count ?? 1); j++) {
+    if (mesh.isInstancedMesh) mesh.getMatrixAt(j, transform)
+    for (let i = 0; i < positions.count; i += 3) {
+      const triangle = new T.Triangle(point(i), point(i + 1), point(i + 2))
+      if (Math.abs(triangle.getNormal(new T.Vector3()).y) < 0.98) continue
+      const { a, b, c } = triangle
+      for (let x = cell(Math.min(a.x, b.x, c.x)); x <= cell(Math.max(a.x, b.x, c.x)); x++) {
+        for (let z = cell(Math.min(a.z, b.z, c.z)); z <= cell(Math.max(a.z, b.z, c.z)); z++) {
+          const key = x + ',' + z
+          if (!tiles.has(key)) tiles.set(key, [])
+          tiles.get(key).push({ triangle, beam: mesh.isInstancedMesh })
+        }
+      }
+    }
+  }
+}
+
+const ray = new T.Ray(new T.Vector3(), new T.Vector3(0, -1, 0))
+const hit = new T.Vector3()
+function top(x, z, surfaceOnly = false) {
+  ray.origin.set(x, 100, z)
+  let y = -Infinity
+  for (const { triangle: { a, b, c }, beam } of tiles.get(cell(x) + ',' + cell(z)) ?? []) {
+    if (surfaceOnly && beam) continue
+    if (ray.intersectTriangle(a, b, c, false, hit)) y = Math.max(y, hit.y)
+  }
+  return y
+}
+
+for (const [name, points] of Object.entries(world.tracks)) {
+  let previous = floor(...points[0], Infinity)
+  let sections = 0, sleepers = 0
+  for (let i = 1; i < points.length; i++) {
+    const [x0, z0] = points[i - 1]
+    const dx = points[i][0] - x0, dz = points[i][1] - z0
+    const length = Math.hypot(dx, dz)
+    for (let s = 0.25; s < length; s += 0.5) {
+      const x = x0 + dx * s / length, z = z0 + dz * s / length
+      const where = name + ' segment ' + i + ' at ' + s + ' m'
+      const walk = floor(x, z, previous)
+      const bed = top(x, z, true)
+      assert.ok(bed > height(x, z), 'Buried or missing ballast on ' + where)
+      const surface = top(x, z)
+      assert.ok(Math.abs(walk - surface) < 0.14, 'Walking surface on ' + where)
+      assert.ok(Math.abs(previous - walk) < 0.17, 'Step on ' + where)
+      const tie = surface - bed
+      if (tie > 0.08 && tie < 0.12) sleepers++
+      for (const sign of [-1, 1]) {
+        const spread = Math.min(s, length - s) < 2.5 ? 4 : 0
+        let rail = -Infinity
+        for (let j = -spread; j <= spread; j++) {
+          const side = sign * 0.56 + j * 0.04
+          const u = x - side * dz / length, v = z + side * dx / length
+          rail = Math.max(rail, top(u, v))
+          assert.ok(bed > height(u, v), 'Buried track on ' + where)
+        }
+        assert.ok(Math.abs(rail - bed - 0.22) < 0.015, 'Rail height on ' + where)
+      }
+      previous = walk
+      sections++
+    }
+  }
+  assert.ok(sleepers > sections / 5, 'Missing sleepers on ' + name)
+  console.log(name, sections, 'track sections checked')
+}
+
+for (const { at, id } of world.crossings) {
+  const ground = height(...at)
+  assert.equal(floor(...at, ground), ground, id + ' below')
+  assert.ok(floor(...at, 20) > ground + 3, id + ' above')
+}
+
+for (const [name, x, z] of [['platform', -670, -332], ['loading dock', -278, -60]]) {
+  const ground = height(x, z)
+  const y = top(x, z)
+  assert.ok(y > ground + 0.2, name + ' surface')
+  assert.ok(Math.abs(floor(x, z, ground) - y) < 0.03, name + ' walking height')
+}
+
+for (const [road, x, z] of [
+  ['Jerusalem', -1038.156, -491.135],
+  ['aerodrome', -34.94, -108.674],
+  ['cemetery', 134.441, -54.525],
+  ['Hebron', 839.46, 360.93],
+  ['well road', 951.685, 616.009],
+]) {
+  const planks = top(x, z)
+  assert.ok(Math.abs(planks - top(x, z, true) - 0.2) < 0.015, road + ' crossing')
+  assert.ok(Math.abs(floor(x, z, height(x, z)) - planks) < 0.02, road + ' walking height')
+}

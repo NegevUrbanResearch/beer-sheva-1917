@@ -104,7 +104,8 @@ def generate_terrain(tile, world, output):
         w, d = building["width"] / 2, building["depth"] / 2
         basis = np.array([[np.cos(a), np.sin(a)], [-np.sin(a), np.cos(a)]])
         corners = np.array([[-w,-d], [w,-d], [w,d], [-w,d]]) @ basis + building["at"]
-        height = {"station": 8, "mosque": 7, "residence": 8, "gabled": 8, "palace": 12, "ruin": 1}.get(building["kind"], 4)
+        height = {"station": 8, "waterTower": 10, "mosque": 7, "residence": 8, "gabled": 8,
+                  "palace": 12, "ruin": 1}.get(building["kind"], 4)
         for t in np.arange(0, height, .75):
             shadow.polygon([pixel(p + t * offset) for p in corners], fill=118)
     shade = shade.filter(ImageFilter.GaussianBlur(1.35))

@@ -8,6 +8,7 @@ const plans = {
   palace: { width: 18, depth: 21, build: palace },
   gabled: { width: 18, depth: 14, build: gabledHouse },
   station: { width: 24, depth: 10, build: station },
+  waterTower: { width: 11.8, depth: 5.9, build: waterTower },
 }
 
 type Kind = keyof typeof plans
@@ -758,6 +759,35 @@ function palace(m: Masonry) {
     10.82,
     0,
   )
+}
+
+function waterTower(m: Masonry) {
+  const radius = 2.95
+  function course(color: number, bottom: number, height: number, ledge = 0) {
+    const r = radius + ledge
+    const outline = new THREE.Shape()
+    outline.absarc(radius, 0, r, -pi / 2, pi / 2, false)
+    outline.absarc(-radius, 0, r, pi / 2, 1.5 * pi, false)
+    m.put(solid(outline, height).rotateX(-pi / 2), color, 0, bottom, 0)
+  }
+  course(base, -1, 1.46, 0.14)
+  course(ashlar, 0.46, 7.54)
+  course(trim, 4.18, 0.18, 0.1)
+  course(base, 7.73, 0.27, 0.12)
+  course(trim, 8, 0.18, 0.23)
+  for (const sign of [-1, 1]) {
+    m.faceOutward(sign * radius, 0)
+    m.round(0x534c42, 8.18, 2.25, 2.48, 2.48, 32)
+    for (const y of [8.3, 9.27, 10.36]) m.round(iron, y, 0.09, 2.55, 2.55, 32)
+    m.faceOutward(0, sign * radius, sign === 1 ? 0 : pi)
+    if (sign === 1) door(m, 0, 0.15)
+    else windowBay(m, 0, 1.32)
+    for (const x of [-1.98, 1.98]) {
+      windowBay(m, x, 5.12, 0.77, 1.28)
+      m.box(iron, x, 0.05, 0.22, 0.14, 4.9, 0.14)
+      for (const y of [0.84, 2.93, 4.74]) m.box(iron, x, y, 0.14, 0.26, 0.11, 0.34)
+    }
+  }
 }
 
 function station(m: Masonry) {

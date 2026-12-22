@@ -3,7 +3,7 @@ import plan from '../data/annex.json'
 import { clothShop } from './map'
 import { surface } from './facades'
 import { landmark, size, stoneMaterial } from './landmarks'
-import { random, type Building, type Terrain } from './world'
+import { goodsShed, random, type Building, type Terrain } from './world'
 
 export class Batch {
   private readonly matrices: T.Matrix4[] = []
@@ -319,6 +319,20 @@ function build(b: Building, y: number, walls: Batch, detail: Batch, sacks: Batch
     const boards = local(timber, x, y, z, angle)
     const goods = local(sacks, x, y, z, angle)
     const frontage = side === 0 && shop
+    if (b.id === goodsShed && side === 0) {
+      wall(color, 0, 1.25, edge - 0.2, w, 5.5, 0.4)
+      for (const bay of [-6.8, 0, 6.8]) {
+        face(trim, bay, 3.34, edge, 4.12, 0.28, 0.42)
+        for (const sign of [-1, 1]) {
+          const u = bay + sign * 0.86
+          boards(0x725239, u, 1.8, edge + 0.07, 1.69, 2.82, 0.13)
+          for (const y of [0.72, 2.91]) face(0x4d3c2e, u, y, edge + 0.16, 1.71, 0.14, 0.08)
+          face(0x58432e, u, 1.82, edge + 0.16, 2.65, 0.14, 0.08, sign * 0.96)
+          face(trim, bay + sign * 1.85, 1.8, edge, 0.24, 2.82, 0.34)
+        }
+      }
+      continue
+    }
     if (gardenHouse) {
       face(trim, 0, h - 0.26, edge, length + 0.18, 0.14, 0.23)
       face(trim, 0, 0.78, edge, length + 0.12, 0.1, 0.16)
@@ -494,7 +508,8 @@ export function structures(scene: T.Scene, { world, height }: Terrain, annex: T.
     const [x, z] = b.at,
       y = height(x, z)
     let { width, depth } = b
-    if (b.kind === 'mosque' || b.kind === 'residence' || b.kind === 'gabled' || b.kind === 'palace' || b.kind === 'station') {
+    if (b.kind === 'mosque' || b.kind === 'residence' || b.kind === 'gabled' ||
+        b.kind === 'palace' || b.kind === 'station' || b.kind === 'waterTower') {
       if (b.kind === 'residence') footprints.push(enclosure(b, height, compound, detail))
       const model = landmark(b.kind, width, depth)
       model.position.set(x, y, z)
