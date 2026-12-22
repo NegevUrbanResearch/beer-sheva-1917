@@ -28,23 +28,34 @@ async function start() {
   const capture = params.has('capture')
   const {
     renderer, camera, scene, daily, terrain, sky, solid, floor,
-    animate, showTrain, advanceTrain, locomotive,
+    animate, showTrain, stageStation, advanceTrain, locomotive,
   } = await town(canvas, structural, capture)
   const reduced = matchMedia('(prefers-reduced-motion: reduce)')
   const { height, world } = terrain
   const listen = gardenSound(camera, terrain)
   let photo: View | undefined
   let viewDirty = true
-  function resize() {
-    viewDirty = true
-    if (photo) {
-      const { width, height, caption } = photo
-      const scale = capture ? Math.max(1, 2048 / width) : Math.min(1800 / width, 1800 / (height + caption))
-      renderer.setDrawingBufferSize(width, height + caption, scale)
+  function projectPhoto(view: View) {
+    const { width, height, caption, fov } = view
+    if (capture) {
+      renderer.setDrawingBufferSize(width, height + caption, Math.max(1, 2048 / width))
+      camera.fov = fov
+      camera.setViewOffset(width, height, 0, 0, width, height + caption)
       return
     }
-    renderer.setDrawingBufferSize(innerWidth, innerHeight, Math.min(devicePixelRatio, 1.5, 1850 / innerWidth))
-    camera.aspect = innerWidth / innerHeight
+    const scan = $('archive').getBoundingClientRect()
+    const imageHeight = scan.height * height / (height + caption)
+    const focal = imageHeight / (2 * Math.tan(T.MathUtils.degToRad(fov / 2)))
+    const w = canvas.clientWidth, h = canvas.clientHeight
+    camera.fov = T.MathUtils.radToDeg(2 * Math.atan(h / (2 * focal)))
+    camera.setViewOffset(w, h, (w - scan.width) / 2 - scan.left, (h - imageHeight) / 2 - scan.top, w, h)
+  }
+  function resize() {
+    viewDirty = true
+    const w = canvas.clientWidth, h = canvas.clientHeight
+    renderer.setDrawingBufferSize(w, h, Math.min(devicePixelRatio, 1.5, 1850 / w))
+    if (photo) return projectPhoto(photo)
+    camera.aspect = w / h
     camera.fov = T.MathUtils.clamp(65 / Math.sqrt(camera.aspect), 65, 76)
     camera.updateProjectionMatrix()
   }
@@ -118,13 +129,16 @@ async function start() {
     menu.close()
     canvas.focus()
   }
-  const sections = { atlas: 'Town Map & Places', album: 'Photos', about: 'Controls and sources' }
-  function open(section: keyof typeof sections) {
+  function pauseTravel() {
     stop()
     finish()
     if (document.pointerLockElement) document.exitPointerLock()
+  }
+  const sections = { atlas: 'Town Map & Places', about: 'Controls and sources' }
+  function open(section: keyof typeof sections) {
+    pauseTravel()
     for (const id of Object.keys(sections)) $(id).hidden = id !== section
-    menu.className = section === 'album' ? 'photos' : section
+    menu.className = section
     menu.setAttribute('aria-label', sections[section])
     menu.showModal()
     menu.scrollTop = 0
@@ -193,9 +207,12 @@ async function start() {
   addEventListener('blur', stop)
   addEventListener('keydown', (e) => {
     if (e.ctrlKey || e.metaKey || e.altKey) return
-    if (photo && (e.code === 'Escape' || /^Key[WASD]$/.test(e.code))) {
+    if (photo) {
+      if (e.code !== 'Escape' && !/^Key[WASD]$/.test(e.code)) return
       e.preventDefault()
+      if (e.code !== 'Escape') keys.add(e.code)
       photos.explore()
+      return
     }
     if (menu.open) return
     if (!unfollow.hidden) {
@@ -390,16 +407,25 @@ async function start() {
     canvas.dataset.view = JSON.stringify(values.map(v => +v.toFixed(3)))
   }
 
-  function lockPhoto(view: View) {
+  function setPhoto(view?: View) {
+    if (!structural) {
+      if (view?.id === 'station') stageStation()
+      else if (photo?.id === 'station') advanceTrain(0)
+      daily.visible = view?.id !== 'arrival'
+    }
     photo = view
+  }
+  function lockPhoto(view: View) {
+    projectPhoto(view)
+    if (photo === view) {
+      viewDirty = true
+      return
+    }
+    setPhoto(view)
     if (horse) horse.root.visible = false
-    const { width, height, caption, position, pitch, yaw, roll, fov } = view
+    const { position, pitch, yaw, roll } = view
     camera.position.fromArray(position)
     camera.rotation.set(pitch, yaw, roll, 'YXZ')
-    camera.fov = fov
-    camera.setViewOffset(width, height, 0, 0, width, height + caption)
-    daily.visible = !structural && view.id !== 'arrival'
-    resize()
     sky(camera)
     renderer.render(scene, camera)
     reportView(camera.position, yaw, pitch)
@@ -414,18 +440,17 @@ async function start() {
       pitch = camera.rotation.x
       setMode('fly')
     }
-    photo = undefined
-    daily.visible = !structural
+    setPhoto()
     camera.clearViewOffset()
     resize()
   }
-  const photos = album(canvas, menu, () => open('album'), lockPhoto, releasePhoto)
+  const photos = album(canvas, pauseTravel, lockPhoto, releasePhoto)
   let last = performance.now(),
     lastMap = 0,
     mapDirty = true
   let scheduled = false
   function paused() {
-    return document.hidden || (menu.open && !photo && (!trackTrain || reduced.matches || structural))
+    return document.hidden || (menu.open && (!trackTrain || reduced.matches || structural))
   }
   function wake() {
     last = performance.now()
@@ -449,9 +474,10 @@ async function start() {
     }
     const dt = T.MathUtils.clamp((now - last) / 1000, 0, 0.08)
     last = now
-    const live = !reduced.matches && !structural
-    if (live) advanceTrain(dt)
+    const live = !reduced.matches && !structural && !capture
+    if (live && photo?.id !== 'station') advanceTrain(dt)
     if (photo) {
+      if (viewDirty) sky(camera)
       if (viewDirty || (live && daily.visible && animate(dt))) renderer.render(scene, camera)
       viewDirty = false
       requestAnimationFrame(frame)

@@ -2,12 +2,14 @@ import assert from 'node:assert/strict'
 import { mkdir, readFile, readdir } from 'node:fs/promises'
 import { chromium } from 'playwright-core'
 import { preview } from 'vite'
+import { Euler, Matrix4, Vector3 } from 'three'
 
 import { modernStreet, nearby, destinations } from '../src/map.ts'
 
 const cameras = JSON.parse(await readFile('data/cameras.json', 'utf8'))
+const album = cameras.filter(c => c.public)
 const files = await readdir('dist', { recursive: true })
-const publicPhotos = cameras.filter((c) => c.public).map((c) => 'photographs/' + c.image)
+const publicPhotos = album.map(c => 'photographs/' + c.image)
 assert.equal(new Set(publicPhotos).size, 16)
 const world = JSON.parse(await readFile('dist/world.json', 'utf8'))
 const places = destinations(world)
@@ -37,8 +39,26 @@ const url = server.resolvedUrls.local[0]
 const browser = await chromium.launch({ channel: 'chrome' })
 const issues = []
 await mkdir('output/views', { recursive: true })
+function observeLens() {
+  const gl = WebGL2RenderingContext.prototype
+  const { getUniformLocation, uniformMatrix4fv } = gl
+  const names = new WeakMap()
+  window.lens = {}
+  gl.getUniformLocation = function (program, name) {
+    const location = getUniformLocation.call(this, program, name)
+    if (location && (name === 'projectionMatrix' || name === 'viewMatrix')) names.set(location, name)
+    return location
+  }
+  gl.uniformMatrix4fv = function (location, transpose, data, ...rest) {
+    const name = names.get(location)
+    if (name && this.canvas.id === 'scene') window.lens[name] = Array.from(data)
+    return uniformMatrix4fv.call(this, location, transpose, data, ...rest)
+  }
+}
+
 async function open(options) {
   const page = await browser.newPage(options)
+  await page.addInitScript(observeLens)
   page.setDefaultTimeout(15000)
   page.on('pageerror', (e) => issues.push(e.message))
   page.on('console', (m) => {
@@ -91,11 +111,42 @@ async function checkMap(page) {
   }
 }
 
-async function checkOverlay(page) {
-  const [a, b] = await page.locator('#archive, #scene').evaluateAll(elements =>
-    elements.map(el => el.getBoundingClientRect()))
-  for (const key of ['x', 'y', 'width', 'height'])
-    assert.ok(a.width > 0 && Math.abs(a[key] - b[key]) < 0.1, 'Misaligned ' + key)
+async function checkOverlay(page, zoom = 1) {
+  const id = new URL(page.url()).searchParams.get('photo')
+  const photo = album.find(c => c.id === id)
+  const { position, pitch, yaw, roll, width, height, caption, fov } = photo
+  const { scan, viewport, projection, view } = await page.evaluate(async () => {
+    const img = document.querySelector('#archive')
+    await img.decode()
+    await new Promise(requestAnimationFrame)
+    const canvas = document.querySelector('body > #scene')
+    return {
+      scan: img.getBoundingClientRect().toJSON(),
+      viewport: canvas.getBoundingClientRect().toJSON(),
+      projection: window.lens.projectionMatrix, view: window.lens.viewMatrix,
+    }
+  })
+  const { width: w, height: h } = page.viewportSize()
+  assert.deepEqual([viewport.x, viewport.y, viewport.width, viewport.height], [0, 0, w, h])
+  assert.ok(scan.width > 0 && scan.height > 0)
+  if (zoom === 1) {
+    assert.ok(scan.left >= 0 && scan.top >= 0 && scan.right <= w && scan.bottom <= h, id + ' uncropped')
+    assert.ok(Math.abs(scan.left + scan.right - w) < 1 && Math.abs(scan.top + scan.bottom - h) < 1, id + ' centered')
+  }
+  const lens = new Matrix4().fromArray(projection).multiply(new Matrix4().fromArray(view))
+  const focal = height / (2 * Math.tan(fov * Math.PI / 360))
+  const rotation = new Euler(pitch, yaw, roll, 'YXZ')
+  let error = 0
+  for (const u of [0, width]) for (const v of [0, height, height + caption]) {
+    const point = new Vector3(u - width / 2, height / 2 - v, -focal)
+      .applyEuler(rotation).add(new Vector3(...position)).applyMatrix4(lens)
+    const dx = (1 + point.x) * w / 2 - (scan.left + u * scan.width / width)
+    const dy = (1 - point.y) * h / 2 - (scan.top + v * scan.height / (height + caption))
+    error = Math.max(error, Math.hypot(dx, dy))
+  }
+  assert.ok(error < 0.5, `${id} ${w}×${h} projection drift ${error} px`)
+  console.log(id, w + '×' + h, zoom + '× maximum projection error', error.toFixed(3), 'CSS px')
+  return scan
 }
 
 async function checkMount(page, structural) {
@@ -224,6 +275,7 @@ try {
       await page.locator('#list button[data-place=palace]').hover()
       await capture(page, 'places')
     }
+    if (name === 'station') await page.emulateMedia({ reducedMotion: 'reduce' })
     await page.locator('#list button').nth(i).click()
     await page.waitForSelector('#scene:not([aria-busy])')
     await waitFor(page, 0, at[0], 0.01)
@@ -237,6 +289,7 @@ try {
     if (name === 'court') assert.equal((await view(page))[5], 17)
     if (['residence', 'palace', 'palace-street', 'fountain'].includes(name)) assert.ok(Math.abs((await view(page))[5] - 1.68) < 0.02)
     await capture(page, name)
+    if (name === 'station') await page.emulateMedia({ reducedMotion: 'no-preference' })
   }
   await page.locator('#open-map').click()
   await page.getByRole('button', { name: /^Railway bridge/ }).click()
@@ -274,35 +327,25 @@ try {
   const canvas = await render.elementHandle()
   await page.locator('#photos').click()
   const source = page.locator('#archive')
-  await source.evaluate((img) => img.decode())
-  assert.equal(await page.locator('#count').textContent(), '1 / ' + publicPhotos.length)
-  assert.equal(await source.evaluate((img) => img.naturalWidth), 640)
-  assert.ok(await canvas.evaluate(el => el === document.querySelector('#model #scene') && !!el.getContext('webgl2')))
-  await checkOverlay(page)
-  await page.locator('#pair').click()
-  await capture(page, 'pair-mosque')
-  await page.locator('#next').press('Enter')
-  assert.ok(await page.locator('#album').isVisible())
-  assert.match(page.url(), /photo=residence/)
-  await source.evaluate((img) => img.decode())
-  await capture(page, 'pair-residence')
-  await page.locator('#overlay').click()
-  await checkOverlay(page)
-  await page.locator('#pair').click()
-  for (const photo of cameras.filter(c => c.public).slice(2)) {
-    await page.locator('#next').click()
+  assert.ok(await canvas.evaluate(el => el === document.querySelector('body > #scene') && !!el.getContext('webgl2')))
+  assert.equal(await page.locator('dialog[open]').count(), 0)
+  for (const [i, photo] of album.entries()) {
+    if (i === 1) await page.locator('#next').press('Enter')
+    else if (i) await page.locator('#next').click()
     assert.equal(new URL(page.url()).searchParams.get('photo'), photo.id)
+    assert.equal(await page.locator('#count').textContent(), (i + 1) + ' / ' + album.length)
     const dimensions = await source.evaluate(async img => {
       await img.decode()
       return [img.naturalWidth, img.naturalHeight]
     })
     assert.deepEqual(dimensions, [photo.width, photo.height + photo.caption])
-    assert.equal(await page.locator('#date').textContent(), photo.date + ' · Photograph')
+    assert.ok((await page.locator('#date').textContent()).includes(photo.date))
     assert.equal(await page.locator('#credit').getAttribute('href'), photo.source)
     await source.waitFor({ state: 'visible' })
     const pose = await view(page)
     for (const [axis, value] of [...photo.position, photo.yaw, photo.pitch].entries())
       assert.ok(Math.abs(pose[axis] - value) < 0.001, photo.id + ' camera pose')
+    const fit = await checkOverlay(page)
     await capture(page, 'pair-' + photo.id)
     if (photo.id === 'market') {
       const frame = await render.screenshot()
@@ -310,32 +353,29 @@ try {
       assert.ok(!frame.equals(await render.screenshot()), 'Street life continues behind the photograph')
       assert.deepEqual(await view(page), pose, 'Photo camera stays locked')
     }
-    await page.locator('#overlay').click()
-    await checkOverlay(page)
-    await page.locator('#pair').click()
     if (photo.id === 'palace') {
-      await page.locator('#overlay').click()
-      const range = page.getByRole('slider', { name: 'Photo opacity' })
+      const range = page.locator('#adjust input')
+      await page.locator('#album summary').click()
+      assert.ok(await page.locator('#credit').isVisible())
       await capture(page, 'overlay')
+      await page.locator('#album summary').click()
       await range.press('Home')
-      const bare = await page.locator('#model').screenshot()
+      const bare = await page.screenshot({ clip: fit })
       await range.press('End')
-      assert.ok(!bare.equals(await page.locator('#model').screenshot()), 'Photo opacity changes the view')
-      await page.locator('#split').click()
-      await capture(page, 'split')
+      assert.ok(!bare.equals(await page.screenshot({ clip: fit })), 'Photo opacity changes the view')
+      await range.press('ArrowLeft')
+      assert.equal(await range.inputValue(), '99')
+      await range.fill('50')
       await page.locator('#larger').click()
-      await page.getByRole('slider', { name: 'Split position' }).press('ArrowLeft')
-      assert.equal(await page.locator('#adjust input').inputValue(), '49')
-      await checkOverlay(page)
-      await page.locator('#pair').click()
-      const transform = element => element.evaluate(el => el.style.transform)
-      const centered = await transform(source)
-      assert.match(centered, /scale\(2\)/)
+      const centered = await checkOverlay(page, 2)
+      assert.ok(Math.abs(centered.width - 2 * fit.width) < 1)
       await page.keyboard.press('ArrowLeft')
-      assert.notEqual(await transform(source), centered)
-      assert.equal(await transform(source), await transform(render))
+      assert.ok((await checkOverlay(page, 2)).left > centered.left)
+      await page.setViewportSize({ width: 1100, height: 820 })
+      await checkOverlay(page, 2)
+      await page.setViewportSize({ width: 1440, height: 900 })
       await page.locator('#fit').click()
-      assert.match(await transform(source), /scale\(1\)/)
+      await checkOverlay(page)
     }
   }
   await page.locator('#next').click()
@@ -349,11 +389,12 @@ try {
   await page.locator('#photos').click()
   await page.locator('#next').click()
   await page.locator('#explore').click()
+  await page.locator('#album').waitFor({ state: 'hidden' })
   await waitFor(page, 0, cameras.find(c => c.id === 'garden').position[0])
   await page.locator('#photos').click()
   await page.locator('#prev').click()
   await page.keyboard.down('w')
-  await page.waitForSelector('#menu', { state: 'hidden' })
+  await page.waitForSelector('#album', { state: 'hidden' })
   await page.keyboard.up('w')
   assert.doesNotMatch(page.url(), /photo=/)
   assert.equal(await page.locator('#fly').getAttribute('aria-pressed'), 'true')
@@ -371,39 +412,45 @@ try {
   const before = await view(mobile)
   assert.ok(Math.abs(before[5] - 1.68) < 0.02, 'Reduced motion skips descent')
   await capture(mobile, 'touch')
+  await mobile.locator('#open-map').tap()
+  const trainPin = () => mobile.locator('#train-pin').boundingBox()
+  const initialPin = await trainPin()
+  await mobile.keyboard.press('Escape')
   await mobile.locator('#photos').tap()
-  await mobile.locator('#archive').evaluate((img) => img.decode())
-  await capture(mobile, 'touch-photos')
-  await checkOverlay(mobile)
-  await mobile.locator('#pair').tap()
-  await mobile.locator('#archive').tap()
-  assert.equal(await mobile.locator('#fit').textContent(), '2×')
-  await mobile.locator('#next').tap()
-  assert.equal(await mobile.locator('#fit').textContent(), '1×')
-  const portrait = cameras.filter(c => c.public).findIndex(c => c.id === 'portrait')
-  for (let i = 0; i < publicPhotos.length + 1 - portrait; i++) await mobile.locator('#prev').tap()
-  assert.equal(new URL(mobile.url()).searchParams.get('photo'), 'portrait')
-  await mobile.locator('#archive').evaluate((img) => img.decode())
-  const [original, reproduction] = await mobile.locator('.frame').evaluateAll(frames =>
-    frames.map(frame => frame.getBoundingClientRect()))
-  assert.equal(original.top, reproduction.top)
-  assert.ok(reproduction.bottom < mobile.viewportSize().height)
-  await capture(mobile, 'touch-portrait')
-  await mobile.locator('#split').tap()
-  await checkOverlay(mobile)
   const cdp = await mobile.context().newCDPSession(mobile)
   const touch = (type, x, y) =>
     cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] })
-  const box = await mobile.locator('#model').boundingBox()
-  await touch('touchStart', box.x + box.width / 2, box.y + 55)
-  for (let step = 1; step <= 8; step++)
-    await touch('touchMove', box.x + box.width * (0.5 - step / 32), box.y + 55)
-  await touch('touchEnd')
-  assert.equal(await mobile.locator('#adjust input').inputValue(), '25')
-  await checkOverlay(mobile)
-  await capture(mobile, 'touch-split')
-  await mobile.locator('form button').tap()
-  await mobile.locator('#menu').waitFor({ state: 'hidden', timeout: 2000 })
+  for (const [i, photo] of album.entries()) {
+    if (i) await mobile.locator('#next').tap()
+    assert.equal(new URL(mobile.url()).searchParams.get('photo'), photo.id)
+    const fit = await checkOverlay(mobile)
+    if (!i) {
+      await capture(mobile, 'touch-photos')
+      await mobile.touchscreen.tap(195, 422)
+      assert.ok(Math.abs((await checkOverlay(mobile, 2)).width - 2 * fit.width) < 1)
+    }
+    if (photo.id === 'portrait') {
+      await capture(mobile, 'touch-portrait')
+      await mobile.locator('#larger').tap()
+      const centered = await checkOverlay(mobile, 2)
+      await touch('touchStart', 195, 422)
+      for (let step = 1; step <= 8; step++) await touch('touchMove', 195 - step * 12, 422 + step * 8)
+      await touch('touchEnd')
+      const panned = await checkOverlay(mobile, 2)
+      assert.ok(panned.left < centered.left - 60 && panned.top > centered.top + 40, 'Touch pans both axes')
+    }
+    if (photo.id === 'station') {
+      await capture(mobile, 'touch-station')
+      await mobile.locator('#restore').tap()
+      await waitFor(mobile, 0, before[0])
+      await mobile.locator('#open-map').tap()
+      assert.deepEqual(await trainPin(), initialPin, 'Station photo restores the live train')
+      await mobile.keyboard.press('Escape')
+      await mobile.locator('#photos').tap()
+    }
+  }
+  await mobile.locator('#restore').tap()
+  await mobile.locator('#album').waitFor({ state: 'hidden', timeout: 2000 })
   await waitFor(mobile, 0, before[0])
   assert.deepEqual(await view(mobile), before)
   assert.ok(await mobile.locator('#stick').isVisible())
@@ -411,7 +458,7 @@ try {
   await capture(mobile, 'touch-ride')
   await mobile.locator('#photos').tap()
   await checkOverlay(mobile)
-  await mobile.locator('form button').tap()
+  await mobile.locator('#restore').tap()
   await waitFor(mobile, 5, 2.25)
   await touch('touchStart', 81, 760)
   await touch('touchMove', 81, 710)

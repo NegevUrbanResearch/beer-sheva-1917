@@ -45,7 +45,7 @@
           <button id="ride" aria-pressed="false" title="Ride on horseback (R)">Ride</button>
           <button id="fly" aria-pressed="false" title="Fly (F)">Fly</button>
         </div>
-        <button id="photos" aria-haspopup="dialog" aria-label="Compare historical photos">
+        <button id="photos" aria-controls="album" aria-label="Compare historical photos">
           <svg
             width="20"
             height="20"
@@ -95,6 +95,37 @@
     <div id="vertical" hidden>
       <button aria-label="Rise">↑</button><button aria-label="Descend">↓</button>
     </div>
+    <section id="album" aria-label="Historical photographs" hidden>
+      <div id="scan" tabindex="-1">
+        <img id="archive" alt="" draggable="false" />
+        <span id="photo-status" role="status"></span>
+      </div>
+      <details>
+        <summary id="subject" aria-live="polite"></summary>
+        <div id="date"></div>
+        <p id="comparison"></p>
+        <a id="credit" target="_blank" rel="noopener"></a>
+      </details>
+      <button id="restore" aria-label="Return to previous view" title="Return to previous view">×</button>
+      <div class="album-tools">
+        <div class="paging">
+          <button id="prev" aria-label="Previous photograph">←</button>
+          <span id="count" aria-live="polite"></span>
+          <button id="next" aria-label="Next photograph">→</button>
+        </div>
+        <label id="adjust">
+          <span id="setting">Opacity</span>
+          <input type="range" aria-labelledby="setting" min="0" max="100" value="50" />
+          <output>50%</output>
+        </label>
+        <div class="magnification" role="group" aria-label="Zoom photo and scene">
+          <button id="smaller" aria-label="Zoom out">−</button>
+          <button id="fit" aria-label="Reset zoom" title="Reset zoom">1×</button>
+          <button id="larger" aria-label="Zoom in">+</button>
+        </div>
+        <button id="explore">Explore from here</button>
+      </div>
+    </section>
     <dialog id="menu" aria-label="Explore Beer Sheva">
       <form method="dialog"><button aria-label="Close">×</button></form>
       <section id="atlas" hidden>
@@ -108,52 +139,6 @@
         </div>
         <button id="follow"><svg width="22" height="22" aria-hidden="true"><use href="#engine"/></svg><span>Follow train</span></button>
         <div id="list" role="group" aria-label="Places"></div>
-      </section>
-      <section id="album" hidden>
-        <h2 id="subject"></h2>
-        <div class="album-tools">
-          <div class="modes" role="group" aria-label="Compare views">
-            <button id="pair" aria-pressed="true" title="Side by side">Pair</button>
-            <button id="overlay" aria-pressed="false">Overlay</button>
-            <button id="split" aria-pressed="false">Split</button>
-          </div>
-          <div class="magnification" role="group" aria-label="Zoom both views">
-            <button id="smaller" aria-label="Zoom out">−</button>
-            <button id="fit" aria-label="Reset zoom" title="Reset zoom">1×</button>
-            <button id="larger" aria-label="Zoom in">+</button>
-          </div>
-        </div>
-        <div class="pair">
-          <figure>
-            <figcaption id="date"></figcaption>
-            <div class="frame" id="original">
-              <div id="scan">
-                <img id="archive" alt="" draggable="false" />
-                <span id="photo-status" role="status"></span>
-              </div>
-            </div>
-            <a id="credit" target="_blank" rel="noopener"></a>
-          </figure>
-          <figure>
-            <figcaption>Spring 1917 · Reconstruction</figcaption>
-            <div class="frame" id="model">
-              <div id="divider" hidden></div>
-            </div>
-            <span id="lens">Estimated camera position and lens</span>
-          </figure>
-        </div>
-        <label id="adjust" hidden>
-          <span id="setting">Photo opacity</span>
-          <input type="range" aria-labelledby="setting" min="0" max="100" value="50" />
-          <output>50%</output>
-        </label>
-        <p id="comparison"></p>
-        <footer>
-          <button id="prev" aria-label="Previous photograph">←</button>
-          <span id="count" aria-live="polite"></span>
-          <button id="next" aria-label="Next photograph">→</button>
-          <button id="explore">Explore from here</button>
-        </footer>
       </section>
       <section id="about">
         <h2>Explore Beer Sheva</h2>
@@ -221,9 +206,10 @@
           >.
         </p>
         <p>
-          In Photos, compare the views side by side, adjust photo opacity in Overlay or drag the divider in Split.
-          Select a detail to zoom. Choose Explore from here, press Escape or use WASD to leave the photo
-          at the same viewpoint. The camera angles are estimates.
+          In Photos, adjust opacity to compare a scan with the town. Select a detail to zoom, then drag
+          or use the arrows to pan. Open the title for the caption and archive link.
+          Choose Explore from here, press Escape or use WASD to fly from the photograph.
+          Select × to return to your previous view. The camera angles are estimates.
           November photographs show the town after the battle.
           The gardener, traders and passersby are imagined. Wartime photographs guide the horse carriage
           and steam train. Their colors, journeys and timing are inferred. The procession appears only

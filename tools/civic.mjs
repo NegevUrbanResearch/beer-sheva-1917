@@ -4,7 +4,7 @@ import { chromium } from 'playwright-core'
 import { createServer } from 'vite'
 import { destinations } from '../src/map.ts'
 
-const views = JSON.parse(await readFile('data/cameras.json', 'utf8'))
+const views = JSON.parse(await readFile('data/cameras.json', 'utf8')).filter(c => c.public)
 const places = destinations(JSON.parse(await readFile('public/world.json', 'utf8')))
 const out = 'output/civic'
 await mkdir(out, { recursive: true })
@@ -18,9 +18,8 @@ try {
   page.on('console', (message) => {
     if (message.type() === 'error') errors.push(message.text())
   })
-  await page.goto(server.resolvedUrls.local[0] + '?capture&photo=mosque')
+  await page.goto(server.resolvedUrls.local[0] + '?photo=mosque')
   await page.waitForSelector('#album:visible')
-  await page.locator('#pair').click()
   for (const { id, width, height, caption } of views) {
     assert.equal(new URL(page.url()).searchParams.get('photo'), id)
     const size = await page.locator('#archive').evaluate(async (img) => {
@@ -28,14 +27,13 @@ try {
       return [img.naturalWidth, img.naturalHeight]
     })
     assert.deepEqual(size, [width, height + caption])
-    await page.locator('#menu').screenshot({ path: out + '/pair-' + id + '.jpg', quality: 95 })
-    if (id === 'palace') {
-      const png = await page.locator('#model #scene').evaluate(canvas => canvas.toDataURL())
-      await writeFile(out + '/palace-render.png', Buffer.from(png.split(',')[1], 'base64'))
-    }
+    await page.screenshot({ path: out + '/pair-' + id + '.jpg', quality: 95 })
     await page.locator('#next').click()
   }
-  await page.keyboard.press('Escape')
+  await page.goto(server.resolvedUrls.local[0] + '?capture&photo=palace')
+  const png = await page.locator('body > #scene[data-view]').evaluate(canvas => canvas.toDataURL())
+  await writeFile(out + '/palace-render.png', Buffer.from(png.split(',')[1], 'base64'))
+  await page.locator('#restore').click()
   for (const id of ['mosque', 'garden', 'residence', 'palace', 'palace-street', 'fountain', 'court']) {
     await page.locator('#open-map').click()
     const place = places.find(({ name }) => name.toLowerCase().includes(id.replace('-', ' ')))

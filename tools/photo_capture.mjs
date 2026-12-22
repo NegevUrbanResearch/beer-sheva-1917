@@ -34,7 +34,7 @@ try {
           return [img.src.split('/').pop(), img.naturalWidth, img.naturalHeight]
         })
         assert.deepEqual(source, [image, width, height + caption])
-        const png = await page.locator('#model #scene').evaluate(canvas => canvas.toDataURL())
+        const png = await page.locator('body > #scene').evaluate(canvas => canvas.toDataURL())
         assert.deepEqual(errors, [])
         await mkdir(join(out, id), { recursive: true })
         await writeFile(join(out, id, file), Buffer.from(png.split(',')[1], 'base64'))

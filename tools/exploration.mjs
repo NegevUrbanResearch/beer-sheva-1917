@@ -55,11 +55,8 @@ try {
     for (let i = 0; i < 6; i++) {
       await click('#photos')
       await page.locator('#archive').evaluate(img => img.decode())
-      if (hasMap) {
-        await click('#overlay')
-        await click('#split')
-      }
-      await click('#menu form button')
+      await click('#larger')
+      await click('#restore')
       if (hasMap) {
         await click('#open-map')
         await page.getByRole('button', { name: 'Market', exact: true }).click()
