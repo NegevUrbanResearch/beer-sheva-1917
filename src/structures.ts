@@ -1,4 +1,5 @@
 import * as T from 'three'
+import plan from '../data/annex.json'
 import { landmark, size } from './landmarks'
 import { random, type Building, type Terrain } from './world'
 
@@ -212,7 +213,50 @@ function build(b: Building, y: number, walls: Batch, detail: Batch, sacks: Batch
   }
 }
 
-export function structures(scene: T.Scene, { world, height }: Terrain) {
+function enclosure(b: Building, terrain: Terrain['height'], walls: Batch, detail: Batch) {
+  const c = Math.cos(b.bearing),
+    s = Math.sin(b.bearing)
+  const [x, z] = b.at
+  // The aerial shows a compound. The two short returns leave its garden side open.
+  const runs = [
+    [-27, -27, 27, -27],
+    [-27, -27, -27, 5],
+    [27, -27, 27, 5],
+    [-27, 5, -11, 5],
+    [11, 5, 27, 5],
+  ]
+  for (const [left, back, right, front] of runs) {
+    const n = Math.round(Math.hypot(right - left, front - back) / 4)
+    const angle = b.bearing + Math.atan2(front - back, right - left)
+    const length = Math.hypot(right - left, front - back) / n
+    for (let j = 0; j < n; j++) {
+      const u = left + ((right - left) * (j + 0.5)) / n,
+        v = back + ((front - back) * (j + 0.5)) / n
+      const a = x + c * u - s * v,
+        e = z + s * u + c * v
+      const y = terrain(a, e) + 1.85
+      walls.add(0xcdb995, a, y - 1.35, e, length, 2.7, 0.48, angle)
+      detail.add(0xe0cfb0, a, y + 0.08, e, length - 0.014, 0.16, 0.58, angle)
+      if (left === right && j === 0) continue
+      const px = a - (Math.cos(angle) * length) / 2,
+        pz = e - (Math.sin(angle) * length) / 2
+      pier(px, pz)
+    }
+    if (left !== right) pier(x + c * right - s * front, z + s * right + c * front)
+  }
+  function pier(px: number, pz: number) {
+    const y = terrain(px, pz) + 1.85
+    detail.add(0xb8a080, px, y - 1.25, pz, 0.67, 3.02, 0.67, b.bearing)
+    detail.add(0xe5d4b0, px, y + 0.33, pz, 0.8, 0.14, 0.8, b.bearing)
+  }
+  return (a: number, e: number) => {
+    const u = c * (a - x) + s * (e - z),
+      v = c * (e - z) - s * (a - x)
+    return runs.some(([l, b, r, f]) => u > l - 0.61 && u < r + 0.61 && v > b - 0.61 && v < f + 0.61)
+  }
+}
+
+export function structures(scene: T.Scene, { world, height }: Terrain, annex: T.Group) {
   const walls = new Batch(new T.BoxGeometry(), masonry()),
     detail = new Batch()
   const sacks = new Batch(new T.SphereGeometry(0.5, 9, 7))
@@ -223,9 +267,17 @@ export function structures(scene: T.Scene, { world, height }: Terrain) {
       y = height(x, z)
     let { width, depth } = b
     if (b.kind === 'mosque' || b.kind === 'residence' || b.kind === 'palace' || b.kind === 'station') {
+      if (b.kind === 'residence') footprints.push(enclosure(b, height, walls, detail))
       const model = landmark(b.kind, width, depth)
       model.position.set(x, y, z)
       model.rotation.y = -b.bearing
+      if (b.kind === 'mosque') {
+        annex.position.set(plan.x, 0, plan.z)
+        annex.traverse((node) => {
+          if (node instanceof T.Mesh) node.castShadow = node.receiveShadow = true
+        })
+        model.add(annex)
+      }
       scene.add(model)
       const footprint = size(b.kind, width, depth)
       width = footprint[0]
@@ -236,6 +288,12 @@ export function structures(scene: T.Scene, { world, height }: Terrain) {
     footprints.push((u, v) => {
       const across = (u - x) * c + (v - z) * s,
         along = (v - z) * c - (u - x) * s
+      if (
+        b.kind === 'mosque' &&
+        Math.abs(across - plan.x) < plan.width / 2 + 0.37 &&
+        Math.abs(along - plan.z) < plan.depth / 2 + 0.37
+      )
+        return true
       return (
         Math.abs(across) < width / 2 + 0.37 &&
         along > -depth / 2 - 0.37 &&

@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { groundUniforms } from './ground'
 import { random, type Terrain } from './world'
 
 function noiseTexture() {
@@ -16,29 +17,52 @@ function noiseTexture() {
 const ground = `
   vec2 p = vGround;
   vec2 uv = p/(extent*2.)+.5;
-  float fine = texture2D(grain,p/7.3).r;
-  float grit = texture2D(grain,p/1.74).r;
-  float dust = texture2D(grain,p/61.).r;
-  float patches = texture2D(grain,p/622.).r;
+  vec2 q = mat2(.8,.6,-.6,.8)*p;
+  float fine = texture2D(grain,q/6.1).r;
+  float grit = texture2D(grain,p/19.7).r;
+  float dust = texture2D(grain,q/77.).r;
+  float clods = texture2D(grain,p/212.).r;
+  float patches = texture2D(grain,q/790.).r;
   float hills = texture2D(grain,p/10600.).r;
   float wide = texture2D(grain,p/69900.).r;
-  vec4 area = texture2D(survey,uv + ((patches-.5)*.53+(dust-.5)*.26)/extent);
+  vec2 drift = vec2(patches-.5,clods-.5);
+  vec4 area = texture2D(survey,uv + (drift*.37+(dust-.5)*.11)/extent);
+  vec2 local = (p-town.xy)/town.z;
+  vec2 detail = texture2D(street,local + drift*.14/town.z).rg;
+  detail *= 1.-smoothstep(.46,.5,max(abs(local.x-.5),abs(local.y-.5)));
+  float wall = (1.-detail.r)*16.;
+  float yard = 1.-smoothstep(2.,15.,wall+drift.x*4.);
   vec3 mask = area.rgb;
   mask *= 1.-smoothstep(.48,.5,max(abs(uv.x-.5),abs(uv.y-.5)));
-  float road = smoothstep(.06,.9,mask.r);
-  float grass = smoothstep(.41,.75, .32*patches + .3*hills + .38*wide + .11*dust - .05);
-  vec3 sand = mix(vec3(.51,.37,.236),vec3(.21,.223,.101),grass);
+  float road = smoothstep(.04,.91,mask.r + (dust-.5)*.09);
+  float grass = smoothstep(.42,.75,.24*patches + .3*hills + .36*wide + .16*clods + .1*dust - .08);
+  vec3 sand = mix(vec3(.46,.336,.224),vec3(.215,.226,.104),grass*(1.-.92*yard));
+  sand = mix(sand,vec3(.481,.383,.277),yard*.72);
   sand = mix(sand,vec3(.51,.411,.294),mask.g*(.9+.1*dust));
-  sand = mix(sand,vec3(.16,.198,.064),mask.b);
-  sand = mix(sand,vec3(.565,.455,.331),road*.98);
-  float wear = (1.-mask.r) * road * .17;
-  float tone = .985 - wear + (fine-.5)*.39 + (grit-.5)*.34 + (dust-.5)*.29 + (patches-.5)*.17 + (hills-.5)*.12;
+  sand = mix(sand,vec3(.186,.189,.086),mask.b*(.75+.25*clods));
+  vec2 offset = p - garden.xy;
+  vec2 bed = abs(mat2(garden.z, -garden.w, garden.w, garden.z) * offset);
+  float path = min(min(bed.x,bed.y),abs(length(bed)-14.5));
+  float insideBed = 1.-smoothstep(24.1,24.7,max(bed.x*.96,bed.y));
+  vec3 planting = mix(vec3(.54,.434,.29),vec3(.133,.136,.07),
+       smoothstep(1.04,1.39,path+(dust-.5)*.24));
+  sand = mix(sand,planting,insideBed);
+  sand = mix(sand,vec3(.57,.473,.356),road);
+  float verge = 4.*road*(1.-road);
+  float tracks = smoothstep(.31,.94,detail.g+.14*(dust-.5)) * (.08+.17*patches);
+  float chips = texture2D(gravel,p/5.8).r-.502;
+  float stones = texture2D(gravel,(p+drift*.046)/11.3).r-.502;
+  float scatter = .54+.6*clods+.42*verge-.25*road;
+  float tone = 1.-verge*.135-tracks + (chips*1.12+stones*.89)*scatter;
+  tone += (fine-.5)*.35 + (grit-.5)*.29 + (dust-.5)*.28 + (clods-.5)*.21 + (patches-.5)*.18 + (hills-.5)*.11;
+  tone *= 1.-.38*exp(-wall*3.6)-.16*exp(-wall*.65);
   tone *= mix(1.,area.a,smoothstep(65.,125.,length(cameraPosition.xz-p)+max(cameraPosition.y-55.,0.)));
-  diffuseColor.rgb = sand * tone * (1. - .14*smoothstep(.81,.95,grit));
+  diffuseColor.rgb = sand * max(.18,tone);
 `
 
 export function landscape(scene: T.Scene, { world, heights, surface }: Terrain) {
   const grain = noiseTexture()
+  const detail = groundUniforms(world)
   const axis = world.axis,
     n = axis.length
   const mesh = new T.PlaneGeometry(1, 1, n - 1, n - 1)
@@ -51,6 +75,7 @@ export function landscape(scene: T.Scene, { world, heights, surface }: Terrain) 
   surface.anisotropy = 4
   mat.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, {
+      ...detail,
       survey: { value: surface },
       grain: { value: grain },
       extent: { value: world.extent },
@@ -59,7 +84,7 @@ export function landscape(scene: T.Scene, { world, heights, surface }: Terrain) 
       'varying vec2 vGround;\n' +
       s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvGround=position.xz;')
     s.fragmentShader =
-      'varying vec2 vGround; uniform sampler2D grain, survey; uniform float extent;\n' +
+      'varying vec2 vGround; uniform sampler2D grain, survey, street, gravel; uniform vec3 town; uniform vec4 garden; uniform float extent;\n' +
       s.fragmentShader.replace('#include <map_fragment>', ground)
   }
   const land = new T.Mesh(mesh, mat)
@@ -95,7 +120,7 @@ export function landscape(scene: T.Scene, { world, heights, surface }: Terrain) 
   )
   sky.renderOrder = -1
   scene.add(sky)
-  const sun = new T.DirectionalLight(0xffe3bb, 3.18)
+  const sun = new T.DirectionalLight(0xffe8cb, 3.38)
   sun.castShadow = true
   sun.shadow.autoUpdate = false
   sun.shadow.mapSize.set(2048, 2048)
@@ -103,7 +128,7 @@ export function landscape(scene: T.Scene, { world, heights, surface }: Terrain) 
   sun.shadow.bias = -0.00016
   Object.assign(sun.shadow.camera, { left: -112, right: 112, top: 112, bottom: -112, near: 3, far: 560 })
   sun.shadow.camera.updateProjectionMatrix()
-  scene.add(sun, sun.target, new T.HemisphereLight(0xdceaff, 0xe1b888, 1.18))
+  scene.add(sun, sun.target, new T.HemisphereLight(0xd8e8ff, 0xe0b992, 1.06))
   return (camera: T.Camera) => {
     sky.position.copy(camera.position)
     const p = camera.position

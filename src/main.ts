@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { streets } from '../data/streets.json'
 import { load } from './world'
 import { landscape } from './landscape'
@@ -35,10 +36,10 @@ async function start() {
   addEventListener('resize', resize)
   resize()
   const scene = new T.Scene()
-  const terrain = await load()
+  const [terrain, annex] = await Promise.all([load(), new GLTFLoader().loadAsync('./annex.glb')])
   const { height, world } = terrain
   const sky = landscape(scene, terrain)
-  const wall = structures(scene, terrain)
+  const wall = structures(scene, terrain, annex.scene)
   const tree = planting(scene, terrain)
   const floor = railway(scene, world, height)
   const map = mapView(world, document.querySelector<HTMLCanvasElement>('#map')!, streets)

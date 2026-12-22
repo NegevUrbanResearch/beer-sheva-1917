@@ -30,13 +30,70 @@ export function landmark(kind: Kind, width: number, depth: number): THREE.Group 
 const stone = 0xd8c3a1
 const trim = 0xeddcbb
 const base = 0xaf9473
-const mortar = 0xbfa788
-const recess = 0x937656
+const ashlar = 0xd6c3a3
 const glass = 0x2b3431
 const wood = 0x694735
 const iron = 0x453e32
 const tile = 0xaa5639
 const pi = Math.PI
+
+function stoneMaterial() {
+  const material = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.93 })
+  material.onBeforeCompile = (shader) => {
+    shader.vertexShader =
+      `
+      attribute float coursed;
+      varying vec4 face;
+    ` +
+      shader.vertexShader.replace(
+        '#include <begin_vertex>',
+        `
+      #include <begin_vertex>
+      vec2 wall = vec2(dot(position.xz, vec2(normal.z, -normal.x)), position.y);
+      face = vec4(abs(normal.y) > 0.7 ? position.xz : wall, position.y, coursed);
+    `,
+      )
+    shader.fragmentShader =
+      `
+      varying vec4 face;
+      float seed(vec2 p) {
+        vec3 q = fract(p.xyx * vec3(.1031, .1030, .0973));
+        q += dot(q, q.yzx + 33.33);
+        return fract((q.x + q.y) * q.z);
+      }
+      float grain(vec2 p) {
+        vec2 cell = floor(p), t = fract(p);
+        t *= t * (3.0 - 2.0 * t);
+        return mix(mix(seed(cell), seed(cell + vec2(1.,0.)), t.x),
+                   mix(seed(cell + vec2(0.,1.)), seed(cell + 1.), t.x), t.y) - .5;
+      }
+    ` +
+      shader.fragmentShader.replace(
+        '#include <color_fragment>',
+        `
+      #include <color_fragment>
+      vec2 p = face.xy;
+      float pixel = length(fwidth(p));
+      float grainFine = grain(p * 92.) * (1. - smoothstep(.002,.025,pixel));
+      float grainMid = grain(p * 13.) * (1. - smoothstep(.025,.13,pixel));
+      float streak = grain(p * vec2(2.7, .58));
+      float patina = .18 * streak + .19 * grainMid + .25 * grainFine;
+      float dust = 1. - smoothstep(.1, 1.85, face.z + streak * .7);
+      diffuseColor.rgb *= 1. + patina - vec3(.27,.32,.38) * dust;
+      vec2 blockUV = p * vec2(1.27, 3.14) + grainMid * .026;
+      vec2 aa = max(fwidth(blockUV) * .55, vec2(.003));
+      blockUV.x += seed(vec2(floor(blockUV.y), 4.));
+      vec2 edge = min(fract(blockUV), 1. - fract(blockUV));
+      vec2 gap = vec2(.011,.024);
+      vec2 slab = smoothstep(gap - aa, gap + aa, edge);
+      float joints = (1. - slab.x * slab.y) * (1. - smoothstep(.04,.21,pixel));
+      float tint = (seed(floor(blockUV)) - .5) * (1. - smoothstep(.14,.52,pixel));
+      diffuseColor.rgb *= 1. + face.w * (.27 * tint - .43 * joints);
+    `,
+      )
+  }
+  return material
+}
 
 class Masonry {
   private parts: THREE.BufferGeometry[] = []
@@ -55,17 +112,15 @@ class Masonry {
     const colors = new Float32Array(count * 3)
     for (let i = 0; i < count; i++) paint.toArray(colors, i * 3)
     geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3))
+    geometry.setAttribute(
+      'coursed',
+      new THREE.BufferAttribute(new Float32Array(count).fill(color === ashlar ? 1 : 0), 1),
+    )
     this.parts.push(geometry)
   }
 
   mesh() {
-    const mesh = new THREE.Mesh(
-      mergeGeometries(this.parts),
-      new THREE.MeshStandardMaterial({
-        vertexColors: true,
-        roughness: 0.95,
-      }),
-    )
+    const mesh = new THREE.Mesh(mergeGeometries(this.parts), stoneMaterial())
     mesh.castShadow = mesh.receiveShadow = true
     return mesh
   }
@@ -78,53 +133,22 @@ class Masonry {
     this.put(new THREE.CylinderGeometry(top, r, h, sides).rotateY(pi / sides), color, 0, bottom + h / 2, 0)
   }
 
-  wall(width: number, bottom: number, height: number) {
-    const rows = Math.ceil(height / 0.37)
-    const step = height / rows
-    const positions: number[] = []
-    const colors: number[] = []
-    const color = new THREE.Color()
-    for (let row = 0; row < rows; row++) {
-      let left = -width / 2
-      const y = bottom + row * step + 0.007
-      const top = y + step - 0.014
-      for (let i = 0; left < width / 2; i++) {
-        const variation = Math.sin(row * 13 + i * 39.45)
-        const span = i === 0 && row % 2 ? 0.42 : 0.95 + variation * 0.17
-        const w = width / 2 - left < span + 0.25 ? width / 2 - left : span
-        const a = left + 0.008
-        const b = left + w - 0.008
-        positions.push(a, y, 0, b, y, 0, a, top, 0, a, top, 0, b, y, 0, b, top, 0)
-        color.setHex(row ? stone : base).multiplyScalar(1 + variation * 0.065)
-        for (let j = 0; j < 6; j++) colors.push(color.r, color.g, color.b)
-        left += w
-      }
-    }
-    const wall = new THREE.BufferGeometry()
-    wall.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3))
-    wall.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3))
-    wall.computeVertexNormals()
-    this.parts.push(wall.translate(0, 0, 0.014).applyMatrix4(this.frame))
-  }
-
   block(x: number, z: number, w: number, d: number, bottom: number, top: number) {
     this.faceOutward(x, z)
-    this.box(mortar, 0, bottom, 0, w, top - bottom, d)
+    this.box(ashlar, 0, bottom, 0, w, top - bottom, d)
     if (bottom < 0) this.box(base, 0, -1.2, 0, w + 0.14, 1.51, d + 0.14)
-    for (const side of [-1, 1]) {
-      this.faceOutward(x, z + (side * d) / 2, side > 0 ? 0 : pi)
-      this.wall(w, Math.max(0, bottom), top - Math.max(0, bottom))
-      this.faceOutward(x + (side * w) / 2, z, (side * pi) / 2)
-      this.wall(d, Math.max(0, bottom), top - Math.max(0, bottom))
-    }
-    this.faceOutward(x, z)
     this.box(trim, 0, top - 0.24, 0, w + 0.27, 0.18, d + 0.27)
   }
 }
 
-function arch(radius: number, rise: number) {
+function arch(radius: number, rise: number, style: 'pointed' | 'round' = 'pointed') {
   const curve = new THREE.Shape()
   curve.moveTo(-radius, 0)
+  if (style === 'round') {
+    curve.bezierCurveTo(-radius, rise * 0.5523, -radius * 0.5523, rise, 0, rise)
+    curve.bezierCurveTo(radius * 0.5523, rise, radius, rise * 0.5523, radius, 0)
+    return curve
+  }
   curve.bezierCurveTo(-radius, rise * 0.48, -radius * 0.6, rise * 0.8, 0, rise)
   curve.bezierCurveTo(radius * 0.6, rise * 0.8, radius, rise * 0.48, radius, 0)
   return curve
@@ -132,6 +156,35 @@ function arch(radius: number, rise: number) {
 
 function solid(shape: THREE.Shape, depth: number) {
   return new THREE.ExtrudeGeometry(shape, { depth, bevelEnabled: false, curveSegments: 6 })
+}
+
+function voussoirs(
+  m: Masonry,
+  x: number,
+  spring: number,
+  z: number,
+  radius: number,
+  rise: number,
+  border: number,
+  style: 'pointed' | 'round' = 'pointed',
+) {
+  const segments = radius > 1 ? 9 : 5
+  const inner = arch(radius, rise, style).getPoints(segments)
+  const outer = arch(radius + border, rise + border, style).getPoints(segments)
+  for (let i = 1; i < inner.length; i++) {
+    const a = inner[i - 1],
+      b = inner[i],
+      c = outer[i],
+      d = outer[i - 1]
+    const wedge = new THREE.Shape([
+      a.clone().lerp(b, 0.025),
+      b.clone().lerp(a, 0.025),
+      c.clone().lerp(d, 0.025),
+      d.clone().lerp(c, 0.025),
+    ])
+    m.put(solid(wedge, 0.15), trim, x, spring, z, 0.91 + 0.09 * Math.sin(i * 4.4))
+  }
+  m.box(trim, x, spring + rise - 0.05, z + 0.1, border * 1.1, border + 0.11, 0.2)
 }
 
 function opening(
@@ -164,13 +217,14 @@ function surround(
 ) {
   const band = arch(radius + border, rise + border)
   for (const p of arch(radius, rise).getPoints(6).reverse()) band.lineTo(p.x, p.y)
-  m.put(solid(band, 0.13), trim, x, spring, z)
+  m.put(solid(band, 0.07), base, x, spring, z)
+  voussoirs(m, x, spring, z + 0.02, radius, rise, border)
   for (const side of [-1, 1]) {
     const post = x + side * (radius + border / 2)
-    m.box(stone, post, floor, z + 0.06, border, spring - floor, 0.12)
+    m.box(ashlar, post, floor, z + 0.075, border, spring - floor, 0.15)
+    m.box(trim, post - side * border * 0.35, floor, z + 0.16, 0.038, spring - floor - 0.09, 0.05)
     m.box(trim, post, spring - 0.09, z + 0.09, border + 0.1, 0.1, 0.18)
   }
-  m.box(trim, x, spring + rise - 0.04, z + 0.1, border * 1.4, border + 0.12, 0.16)
 }
 
 function windowBay(m: Masonry, x: number, bottom: number, width = 1.1, height = 1.85) {
@@ -193,20 +247,31 @@ function door(m: Masonry, x: number, floor: number) {
   }
 }
 
-function arcade(m: Masonry, count: number, span: number, top: number) {
+function arcade(
+  m: Masonry,
+  count: number,
+  span: number,
+  top: number,
+  style: 'pointed' | 'round' = 'pointed',
+) {
   const r = (span - 0.55) / 2
-  const spring = top - r - 0.42
+  const rise = style === 'round' ? r : r * 1.14
+  const spring = top - rise - 0.39
   for (let i = 0; i <= count; i++) {
     const x = (i - count / 2) * span
-    m.box(stone, x, 0.3, 0, 0.55, top - 0.3, 0.6)
-    m.box(trim, x, 0.3, 0, 0.77, 0.45, 0.82)
-    m.box(trim, x, spring - 0.14, 0, 0.82, 0.2, 0.86)
+    if (style === 'pointed' || (i > 0 && i < count)) {
+      m.box(ashlar, x, 0.3, 0, 0.55, top - 0.3, 0.55)
+      m.box(base, x, 0.3, 0, 0.75, 0.33, 0.75)
+      m.box(trim, x, 0.63, 0, 0.68, 0.13, 0.68)
+      m.box(trim, x, spring - 0.23, 0, 0.64, 0.105, 0.64)
+      m.box(trim, x, spring - 0.125, 0, 0.78, 0.16, 0.78)
+    }
     if (i === count) break
-    const wall = arch(r, r)
+    const wall = arch(r, rise, style)
     wall.lineTo(r, top - spring)
     wall.lineTo(-r, top - spring)
-    m.put(solid(wall, 0.6), stone, x + span / 2, spring, -0.3)
-    surround(m, x + span / 2, 0.75, spring, r, r, 0.29, 0.17)
+    m.put(solid(wall, 0.55), ashlar, x + span / 2, spring, -0.275)
+    voussoirs(m, x + span / 2, spring, 0.245, r, rise, 0.2, style)
   }
 }
 
@@ -217,53 +282,81 @@ function eye(m: Masonry, x: number, y: number, radius: number, z = 0.05) {
     m.put(new THREE.BoxGeometry(radius * 2, 0.04, 0.04).rotateZ((i * pi) / 4), base, x, y, z + 0.03)
 }
 
-function mosqueBay(m: Masonry, x: number) {
-  opening(m, x, 1.1, 4.07, 1.8, 1.95, mortar, 0, 0.23)
+function mosqueBay(m: Masonry, x: number, span = 4.85) {
+  const front = new THREE.Shape()
+  front.moveTo(-span / 2, 0.31)
+  front.lineTo(span / 2, 0.31)
+  front.lineTo(span / 2, 6.53)
+  front.lineTo(-span / 2, 6.53)
+  const niche = arch(1.77, 2.03)
+  niche.lineTo(1.77, -2.97)
+  niche.lineTo(-1.77, -2.97)
+  const openingPath = new THREE.Path(niche.getPoints(6).map((p) => new THREE.Vector2(p.x, p.y + 4.07)))
+  front.holes.push(openingPath)
+  m.put(solid(front, 0.27), ashlar, x, 0, -0.015)
+  surround(m, x, 1.1, 4.07, 1.77, 2.03, 0.235, 0.23)
   for (const side of [-1, 1]) {
-    const center = x + 0.69 * side
-    opening(m, center, 1.29, 3.85, 0.46, 0.7, glass, 0.045)
-    for (const offset of [-0.22, 0, 0.22]) m.box(iron, center + offset, 1.29, 0.108, 0.032, 2.84, 0.032)
-    for (let i = 1; i <= 5; i++) m.box(iron, center, 1.29 + i * 0.5, 0.11, 0.92, 0.037, 0.04)
+    const center = x + 0.7 * side
+    opening(m, center, 1.29, 3.88, 0.48, 0.7, glass)
+    for (const offset of [-0.24, 0, 0.24])
+      m.box(iron, center + offset, 1.29, 0.108, 0.032, offset ? 2.91 : 3.2, 0.032)
+    for (let i = 1; i <= 6; i++) m.box(iron, center, 1.29 + i * 0.42, 0.11, 0.96, 0.035, 0.04)
   }
-  eye(m, x, 5.04, 0.39, 0.082)
-  m.box(trim, x, 1.08, 0.12, 3.65, 0.17, 0.32)
+  eye(m, x, 5.11, 0.39)
+  m.box(trim, x, 1.08, 0.21, 4.13, 0.17, 0.48)
+  m.box(base, x, 0.94, 0.15, 3.98, 0.14, 0.36)
+  m.box(trim, x, 0.85, 0.18, 3.89, 0.09, 0.39)
 }
 
 function mosque(m: Masonry) {
-  m.block(-2.5, 0, 15, 15, -1.2, 6.85)
-  m.block(7.5, -1.5, 5, 12, -1.2, 6.82)
+  m.faceOutward(0, 0)
+  m.box(ashlar, 0, -1.2, -1.5, 20, 7.76, 12)
+  m.box(ashlar, -2.5, -1.2, 6, 15, 7.76, 3)
+  m.box(base, 0, -1.2, 0, 20.57, 1.52, 15.57)
   for (const side of [-1, 1]) {
     m.faceOutward(-2.5, side * 7.5, side === 1 ? 0 : pi)
     for (const x of [-4.85, 0, 4.85]) mosqueBay(m, x)
     m.faceOutward(side * 10, side === 1 ? -1.5 : 0, (side * pi) / 2)
-    for (const x of [-3, 3]) mosqueBay(m, x)
+    const half = side === 1 ? 3 : 3.75
+    for (const x of [-half, half]) mosqueBay(m, x, half * 2)
   }
   m.faceOutward(7.5, -7.5, pi)
   mosqueBay(m, 0)
   m.faceOutward(7.5, 4.5)
   door(m, 0, 0.36)
-  m.box(base, 0, -1.2, 1.5, 5, 1.56, 3)
+  m.box(stone, 0, 0.31, 1.52, 4.99, 0.08, 3.07)
+  m.box(base, 0, -0.6, 3.47, 3.58, 0.79, 0.57)
+  m.box(trim, 0, 0.19, 3.31, 3.4, 0.15, 0.31)
   m.faceOutward(7.5, 7.15)
   arcade(m, 1, 4.12, 6.6)
   m.faceOutward(0, 0)
-  m.box(stone, 0, 6.51, 0, 20.36, 0.38, 15.36)
-  m.box(trim, 0, 6.87, 0, 20.55, 0.16, 15.55)
+  m.box(base, 0, 6.42, 0, 20.64, 0.15, 15.64)
+  m.box(trim, 0, 6.57, 0, 20.84, 0.12, 15.84)
+  m.box(stone, 0, 6.69, 0, 20.56, 0.2, 15.56)
+  m.box(trim, 0, 6.89, 0, 20.97, 0.14, 15.97)
   for (const x of [-9.8, 4.87, 9.74]) {
     for (const z of [-7.27, 7.27]) {
       m.faceOutward(x, z)
-      m.box(stone, 0, 0.24, 0, 0.68, 7.03, 0.68)
-      m.box(trim, 0, 7.24, 0, 0.83, 0.17, 0.83)
-      m.round(wood, 7.41, 0.33, 0.23, 0.025, 8)
+      m.box(ashlar, 0, 0.24, 0, 1.07, 7.03, 1.09)
+      m.box(trim, 0, 0.32, 0, 1.16, 0.25, 1.18)
+      m.box(trim, 0, 7.24, 0, 1.19, 0.17, 1.19)
+      m.round(base, 7.41, 0.2, 0.36, 0.17, 8)
+      m.put(new THREE.SphereGeometry(0.15, 10, 6), stone, 0, 7.65, 0)
     }
   }
   m.faceOutward(-2.5, 0)
-  m.round(stone, 7, 1.94, 3.28, 3.28, 8)
+  m.round(ashlar, 7, 1.94, 3.28, 3.28, 8)
+  m.round(trim, 7, 0.19, 3.62, 3.45, 8)
+  m.round(base, 8.74, 0.15, 3.29, 3.41, 8)
   m.round(trim, 8.88, 0.24, 3.47, 3.47, 8)
   for (let i = 0; i < 8; i++) {
     const a = (i * pi) / 4
     m.faceOutward(-2.5 + Math.sin(a) * 3.03, Math.cos(a) * 3.03, a)
-    opening(m, 0, 7.25, 8.13, 0.38, 0.46, glass)
+    opening(m, 0, 7.25, 8.13, 0.42, 0.46, glass)
     m.box(iron, 0, 7.25, 0.06, 0.06, 1.28, 0.05)
+    for (const y of [7.58, 7.97]) m.box(iron, 0, y, 0.08, 0.84, 0.046, 0.052)
+    m.box(trim, 0, 7.19, 0.09, 1.28, 0.1, 0.26)
+    m.box(ashlar, 1.23, 7.16, -0.03, 0.29, 1.67, 0.26)
   }
   m.faceOutward(-2.5, 0)
   const profile = [
@@ -275,29 +368,55 @@ function mosque(m: Masonry) {
     new THREE.Vector2(0.46, 3.22),
     new THREE.Vector2(0, 3.34),
   ]
-  m.put(new THREE.LatheGeometry(profile, 36), 0xb8ae99, 0, 9.1, 0)
+  m.put(new THREE.LatheGeometry(profile, 48), 0xb8ae99, 0, 9.1, 0)
+  m.round(base, 9.11, 0.12, 3.14, 3.08, 48)
+  for (let i = 0; i < 16; i++) {
+    const a = (i * pi) / 8
+    const seam = new THREE.CatmullRomCurve3(
+      profile.map((p) => new THREE.Vector3(p.x * Math.sin(a), p.y, p.x * Math.cos(a))),
+    )
+    m.put(new THREE.TubeGeometry(seam, 16, 0.021, 4), 0x938b7d, 0, 9.1, 0)
+  }
   m.round(iron, 12.37, 0.73, 0.095, 0.025)
+  m.put(new THREE.SphereGeometry(0.115, 10, 8), base, 0, 12.67, 0)
   minaret(m, 5.9, -5.94)
 }
 
 function minaret(m: Masonry, x: number, z: number) {
   m.faceOutward(x, z)
-  m.round(stone, 7, 9.72, 1.28, 1.14, 12)
-  for (const y of [7.9, 12.16, 15.95]) m.round(trim, y, 0.17, 1.33, 1.33, 12)
+  m.round(ashlar, 7, 9.49, 1.28, 1.14, 12)
+  for (const y of [7.9, 12.16, 15.95]) {
+    const radius = 1.35 - (y - 7.9) * 0.014
+    m.round(base, y - 0.09, 0.11, radius - 0.05, radius - 0.012, 12)
+    m.round(trim, y, 0.14, radius, radius, 12)
+  }
   m.round(stone, 16.4, 0.69, 1.16, 1.64)
   m.round(trim, 17.06, 0.2, 1.69)
-  m.round(stone, 17.2, 2.13, 0.86, 0.7)
-  m.round(trim, 18.1, 0.11, 1.62)
+  m.round(ashlar, 17.2, 2.13, 0.86, 0.7)
+  m.round(trim, 19.12, 0.17, 0.79, 0.89)
   m.round(iron, 19.26, 2.4, 0.83, 0.055)
   m.round(base, 21.55, 0.6, 0.08, 0.02)
-  for (let i = 0; i < 24; i++) {
-    const a = (i * pi) / 12
+  m.put(new THREE.SphereGeometry(0.12, 10, 8), base, 0, 21.69, 0)
+  for (const y of [17.4, 17.98, 18.14]) {
+    const rail = new THREE.TorusGeometry(1.49, y === 18.14 ? 0.062 : 0.033, 5, 32)
+    m.put(rail.rotateX(pi / 2), iron, 0, y, 0)
+  }
+  for (let i = 0; i < 32; i++) {
+    const a = (i * pi) / 16
     m.faceOutward(x + 1.49 * Math.sin(a), z + 1.49 * Math.cos(a), a)
-    m.box(stone, 0, 17.24, 0, 0.14, 0.87, 0.14)
-    if (i % 3 === 0) m.box(trim, 0, 18.18, 0, 0.2, 0.34, 0.2)
-    if (i % 6 === 0) {
+    if (i % 4 === 0) {
+      m.box(stone, 0, 17.24, 0, 0.22, 0.97, 0.22)
+      m.box(trim, 0, 18.21, 0, 0.28, 0.12, 0.28)
+      m.round(stone, 18.33, 0.23, 0.13, 0.04, 8)
+    } else m.box(iron, 0, 17.24, 0, 0.045, 0.87, 0.045)
+    if (i % 2 === 0) {
+      m.box(trim, 0, 16.65, -0.12, 0.17, 0.44, 0.34)
+      m.box(stone, 0, 16.48, -0.22, 0.15, 0.17, 0.21)
+    }
+    if (i % 8 === 0) {
       m.box(glass, 0, 17.27, -0.67, 0.37, 1.4, 0.09)
-      m.box(recess, 0, 14.35, -0.34, 0.17, 0.7, 0.06)
+      m.box(iron, 0, 14.35, -0.34, 0.14, 0.7, 0.06)
+      m.box(iron, 0, 9.21, -0.28, 0.14, 0.7, 0.06)
     }
   }
 }
@@ -308,17 +427,28 @@ function gable(m: Masonry, width: number, length: number, eaves: number, rise: n
   crossSection.moveTo(-r, 0)
   crossSection.lineTo(0, rise)
   crossSection.lineTo(r, 0)
-  m.put(solid(crossSection, length), stone, 0, eaves, -length / 2)
+  m.put(solid(crossSection, length), ashlar, 0, eaves - 0.025, -length / 2)
   const pitch = Math.atan2(rise, r)
   for (const side of [-1, 1]) {
     const angle = -side * pitch
     const run = Math.hypot(rise, r)
-    const roof = new THREE.BoxGeometry(run + 0.51, 0.18, length + 0.66)
-    m.put(roof.rotateZ(angle), tile, side * (r / 2 + 0.16), eaves + rise / 2 - 0.05, 0)
-    for (let i = 1; i <= 12; i++) {
-      const t = i / 12
-      const course = new THREE.BoxGeometry(0.07, 0.07, length + 0.62)
-      m.put(course.rotateZ(angle), 0x93432d, side * r * t, eaves + rise * (1 - t) + 0.15, 0)
+    const place = (part: THREE.BufferGeometry, color: number, u: number, y: number, z: number) =>
+      m.put(part.translate(side * u, y, z).rotateZ(angle), color, 0, eaves + rise, 0)
+    place(new THREE.BoxGeometry(run + 0.48, 0.14, length + 0.66), tile, run / 2 + 0.19, 0.052, 0)
+    for (let u = 0.34; u < run + 0.42; u += 0.34) {
+      place(new THREE.BoxGeometry(0.06, 0.04, length + 0.64), 0x91452f, u, 0.124, 0)
+    }
+    for (let z = -length / 2 - 0.23; z < length / 2 + 0.3; z += 0.23) {
+      place(new THREE.BoxGeometry(run + 0.41, 0.076, 0.069), 0xb46141, run / 2 + 0.21, 0.13, z)
+    }
+    for (const end of [-1, 1]) {
+      place(
+        new THREE.BoxGeometry(run + 0.52, 0.19, 0.13),
+        wood,
+        run / 2 + 0.22,
+        -0.05,
+        end * (length / 2 + 0.33),
+      )
     }
     for (let i = 0; i < length; i++) {
       const beam = new THREE.BoxGeometry(0.7, 0.15, 0.12)
@@ -329,13 +459,29 @@ function gable(m: Masonry, width: number, length: number, eaves: number, rise: n
 }
 
 function railing(m: Masonry, x: number, width: number) {
-  m.box(trim, x, 4.91, 0, width, 0.16, 0.33)
-  m.box(stone, x, 4.14, 0, width, 0.12, 0.3)
-  const n = Math.ceil(width / 0.38)
-  for (let i = 0; i <= n; i++) {
-    const w = i % 4 === 0 ? 0.22 : 0.12
-    m.box(stone, x + width * (i / n - 0.5), 4.26, 0, w, 0.65, w)
+  m.box(trim, x, 4.95, 0, width, 0.13, 0.34)
+  m.box(base, x, 4.89, 0, width, 0.06, 0.29)
+  m.box(stone, x, 4.15, 0, width, 0.12, 0.3)
+  const n = Math.round(width / 0.34)
+  const profile = [
+    [0.089, 0],
+    [0.089, 0.09],
+    [0.055, 0.13],
+    [0.079, 0.22],
+    [0.08, 0.29],
+    [0.045, 0.49],
+    [0.084, 0.55],
+    [0.084, 0.62],
+  ].map(([radius, y]) => new THREE.Vector2(radius, y))
+  for (let i = 0; i < n; i++) {
+    const center = x + width * ((i + 0.5) / n - 0.5)
+    m.put(new THREE.LatheGeometry(profile, 8), trim, center, 4.27, 0)
   }
+}
+
+function post(m: Masonry, x: number) {
+  m.box(ashlar, x, 4.14, 0, 0.39, 1.01, 0.39)
+  m.box(trim, x, 5.15, 0, 0.46, 0.11, 0.46)
 }
 
 function residence(m: Masonry) {
@@ -343,27 +489,37 @@ function residence(m: Masonry) {
   m.block(0, -3, 16, 8, 4.15, 8.05)
   m.faceOutward(0, -3, pi / 2)
   gable(m, 8, 16, 8.05, 2.46)
-  m.block(0, 3.3, 6.55, 6.8, 4.15, 8.07)
-  gable(m, 6.55, 6.8, 8.07, 2.6)
+  m.block(0, 3.6, 7.04, 5.94, 4.15, 8.07)
+  gable(m, 7.04, 5.94, 8.07, 2.78)
   m.faceOutward(0, 2)
   door(m, 0, 0.39)
   for (const side of [-1, 1]) {
     windowBay(m, side * 2.93, 1.03)
     windowBay(m, side * 6.68, 1.03)
   }
-  m.faceOutward(0, 6.7)
-  for (const x of [-1.9, 0, 1.9]) windowBay(m, x, 4.62, 1.35, 2.02)
-  m.box(glass, 0, 8.55, 0.04, 0.37, 1.04, 0.13)
+  m.faceOutward(0, 6.57)
+  for (const x of [-1.96, 0, 1.96]) {
+    windowBay(m, x, 4.72, 1.4, 2.02)
+    for (const dx of [-0.45, -0.22, 0.22, 0.45]) m.box(iron, x + dx, 4.72, 0.12, 0.027, 2.02, 0.028)
+  }
+  opening(m, 0, 8.59, 9.67, 0.22, 0.32, glass)
+  m.box(trim, 0, 8.49, 0.1, 0.89, 0.13, 0.23)
   m.faceOutward(0, 6.54)
   arcade(m, 4, 2.43, 4.12)
-  m.box(base, 0, -1.2, -2.14, 10.6, 1.59, 5)
-  m.box(trim, 0, 3.91, -2.09, 10.67, 0.24, 4.9)
-  m.faceOutward(0, 6.84)
-  railing(m, 0, 10.35)
+  m.box(base, 0, -1.19, -2.14, 10.6, 1.58, 5)
+  m.box(stone, 0, 3.76, -2.24, 10.44, 0.22, 5.22)
+  m.box(trim, 0, 3.98, -2.0375, 10.67, 0.17, 5.005)
+  m.faceOutward(0, 6.9)
+  railing(m, 0, 10.15)
+  for (const x of [-5.1, -2.43, 0, 2.43, 5.1]) post(m, x)
   for (const side of [-1, 1]) {
-    m.faceOutward(side * 5.16, 4.54, (side * pi) / 2)
-    railing(m, 0, 4.55)
-    m.faceOutward(side * 3.275, 3.3, (side * pi) / 2)
+    m.faceOutward(side * 4.86, 4.27, (side * pi) / 2)
+    arcade(m, 2, 2.27, 4.12, 'round')
+    m.faceOutward(side * 5.1, 4.43, (side * pi) / 2)
+    railing(m, 0, 4.7)
+    post(m, 0)
+    post(m, side * 2.34)
+    m.faceOutward(side * 3.52, 3.3, (side * pi) / 2)
     door(m, -1 * side, 4.15)
     m.faceOutward(side * 9, -2.5, (side * pi) / 2)
     windowBay(m, 0, 1.03)
