@@ -2,7 +2,7 @@
 
 [Published prototype](https://negevurbanresearch.github.io/beer-sheva-1917/) · [Published photographs](https://negevurbanresearch.github.io/beer-sheva-1917/?photo=mosque)
 
-The [civic district revision](docs/handoff.md) shown below is local. Start the viewer locally to see the south gate, mosque court, garden and government buildings. Under **Places**, choose [Palace street view](docs/views/palace-street.jpg) or [Garden fountain](docs/views/fountain.jpg). Read the [palace alignment study](docs/alignment.md) and [comparison through 1948](docs/mandate-evidence.md). The walk stays in spring 1917.
+The [mosque to market walk](docs/walk.md) is local. The published prototype shows an earlier version.
 
 Explore Ottoman Beer Sheva on foot or in free flight. The browser opens above the railway, descends toward the Great Mosque, and leaves you free to follow the streets or cross the wadi.
 
@@ -33,13 +33,17 @@ Open the local URL Vite prints. The generated terrain and scene are in Git. You 
 
 Start moving to skip the approach. The viewer also respects reduced motion. Use **?** for controls and sources.
 
+## Walk to the market
+
+Walk up to the mosque gate, then turn around. Cross toward the [garden entrance](docs/views/entrance.jpg) with two pale posts. The dots on the small map mark openings in the fence. Follow the path to the basin and take the southwest path toward the palace. Cross the street and approach the arches. Turn back down the [broad street](docs/views/market-turn.jpg) and look left at the first [row of shops](docs/views/shops.jpg). Walk up to the striped cloth and watch the seller check its edge.
+
 The label beside the map shows the historical location and [a nearby modern street](docs/streets.md) in English and Hebrew. The [photo notes](docs/photographs.md) explain how to reproduce the camera checks and enable four extra local archive comparisons.
 
 ## What the prototype represents
 
 The 4 km by 4 km navigable area covers the town and the traced approaches. The [March aerial](docs/aerial.md) and [survey reproduced in June](docs/registration.md) guide the streets, railway, gardens, crossings, and occupied ground. The [landmarks](docs/landmarks.md) have individual exterior models. Other buildings approximate the massing within mapped plots.
 
-The [gardener by the circular path](docs/views/garden.jpg) is a static, imagined figure. The wind is a spatial audio simulation. The streets still lack pedestrians and moving vehicles. The colors, weather, planting and surface wear are reconstructions.
+The [gardener](docs/views/garden.jpg) and [cloth seller](docs/views/cloth.jpg) illustrate possible activities. The gardener stands still. The seller moves briefly as you approach unless you prefer reduced motion. Wind is simulated. The streets still lack passing pedestrians and moving vehicles. Colors, weather, planting and surface wear are reconstructions.
 
 The [registration report](docs/registration.md) explains the 9.6 m root mean square error at two civic checks and the much larger uncertainty east of town. The [terrain procedure](docs/geography.md) explains how modern elevation data informs the ground. Modern streets and buildings do not supply the historical layout.
 
@@ -47,6 +51,7 @@ The [registration report](docs/registration.md) explains the 9.6 m root mean squ
 
 - Run `npm run build` for a static build in `dist`. Serve it with `npm run preview`.
 - Run `npm run test:browser` with Chrome installed. It builds the viewer, exercises navigation, and saves screenshots under `output/views`.
+- Run `node tools/walk.mjs --breeze` for the continuous walk and cloth movement. Run `node tools/walk.mjs --edges` to test an angled approach to a gatepost and the basin.
 - After building, run `node tools/sound.mjs` to check the audio controls and `node tools/turn.mjs` to [measure a turn in the garden](docs/browser.md).
 - [Install the Python dependencies and rebuild the map](docs/geography.md). Run `npm test` for the geographic checks and TypeScript.
 - Read the [handoff and screenshots](docs/handoff.md), [decision log](docs/milestone.tsv), and [browser notes](docs/browser.md).

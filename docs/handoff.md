@@ -1,6 +1,6 @@
 # Spring 1917 civic district
 
-The proposed [next milestone](../.claude/handoffs/2026-12-22-151414-civic-walk.md) follows one continuous walk from the Great Mosque to the market. It includes the results of the temporary palace setback tests. Use the [fresh-thread prompt](next-thread.md) to resume work.
+Start with the [walk report](walk.md) and [decision log](civic.tsv). The [earlier brief](next-thread.md) and [setback trials](../.claude/handoffs/2026-12-22-151414-civic-walk.md) predate this walk. The low house retains its position. We revised the openings and steps. Its roof and ground level still need independent evidence.
 
 This revision is local on `codex/spring-1917`. The [published viewer](https://negevurbanresearch.github.io/beer-sheva-1917/) still has the earlier district. Keep the four local research photographs out of the public build. Publication needs separate approval.
 
@@ -13,6 +13,9 @@ The [local viewer](../README.md) now covers the Old City, civic district, railwa
 | [Mosque comparison](views/pair-mosque.jpg) | Check the dome, blind central bay and minaret against November. The gable no longer appears behind the low range. The side wall and more distant roofs still differ. |
 | [Residence comparison](views/pair-residence.jpg) | Compare the gables and the tree guards. The building identification is tentative. |
 | [Gate on foot](views/gate.jpg) | Inspect the wicket, paired columns, stone bases and beds at eye height. |
+| [Garden entrance](views/entrance.jpg) | Follow the braced posts to the basin. Try both sides of the rim. |
+| [Turn at the palace](views/market-turn.jpg) | Follow the road toward the [first shopfronts](views/shops.jpg). |
+| [Cloth seller](views/cloth.jpg) | Approach from the street. The seller lifts one edge, examines it and lowers it. Reduced motion keeps the pose still. |
 | [Court from above](views/court.jpg) | Check the four arches opposite the lower range. Its depth and paving are estimates. |
 | [Residence](views/residence.jpg) | Check the porch, terrace and gables from the enclosure. |
 | [Government palace](views/palace.jpg) | Compare the three arches and two recessed bays with the local Serai view. |
@@ -49,4 +52,4 @@ The [automated checks](../tools/browser.mjs) launch a production preview. They e
 
 The [geography tests](../tools/test_world.py) check the exported scene against the generator, holdout distances, scale, route and plot constraints, coverage, and elevation. They cannot validate a historical interpretation by themselves. The [decision log](milestone.tsv) records the changes prompted by the checks.
 
-The fence, fountain basin, wire poles, gardener and trunks block walking. The four axial entrances and the circular path are clear. Other exterior collision volumes are simplified. Walkers can pass through some small objects and bridge supports. Free flight can pass through structures. We have not tested a physical phone, lower-end hardware, or browsers outside Chromium.
+The counter, fence, fountain basin, wire poles, gardener and trunks block walking. The four axial entrances and the circular path are clear. Other exterior collision volumes are simplified. Walkers can pass through some small objects and bridge supports. Free flight can pass through structures. We have not tested a physical phone, lower-end hardware, or browsers outside Chromium.

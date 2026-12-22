@@ -21,7 +21,9 @@ The [gardener](views/garden.jpg) is a reconstruction of a possible activity. A p
 
 The [garden fountain](views/fountain.jpg) follows [the column and basin in the American Colony album](https://cdn.loc.gov/service/pnp/ppmsca/13700/13709/00136v.jpg). People nearby suggest a cornice around 2.2 m above the path. The model reaches 6.58 m including the finial. Four matching faces, taps, stone profiles, basin radius of 2.6 m, water level, roundel, metalwork and colors are reconstructions. Its center follows the intersection of the March paths. The [later Allenby memorials](mandate-evidence.md) belong to other dates.
 
-## Rebuild the three Blender assets
+The [cloth seller](views/cloth.jpg) holds a striped textile over a timber counter. The [generator](../tools/cloth.py) builds the stock, figure, table and textile in one mesh. Three shape keys move the fringe, turn the head and lift a forearm with the held edge. The [historical notes](walk.md) distinguish evidence about trades from the choice of shop and costume.
+
+## Rebuild the four Blender assets
 
 Use Blender 5.3 from the repository root. The viewer loads the committed exports directly. Each contains a single mesh with vertex colors. The annex also carries a masonry attribute for the stone shader.
 
@@ -29,6 +31,7 @@ Use Blender 5.3 from the repository root. The viewer loads the committed exports
 blender --background --factory-startup --python-exit-code 1 --python tools/annex.py
 blender --background --factory-startup --python-exit-code 1 --python tools/gardener.py
 blender --background --factory-startup --python-exit-code 1 --python tools/fountain.py
+blender --background --factory-startup --python-exit-code 1 --python tools/cloth.py
 ```
 
 ## Garden and materials
