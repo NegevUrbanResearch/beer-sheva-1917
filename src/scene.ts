@@ -2,12 +2,13 @@ import * as T from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { load, type World } from './world'
 import { byId } from './scenery'
-import { gardenSound } from './sound'
+import { soundscape } from './sound'
 import { landscape } from './landscape'
 import { structures } from './structures'
 import { planting } from './planting'
 import { railPaths, railway, type PassengerRoute } from './railway'
 import { carriage } from './carriage'
+import { pedestrians } from './pedestrians'
 import { street } from './street'
 import { train } from './train'
 
@@ -82,16 +83,18 @@ export async function createEraLayer(renderer: T.WebGLRenderer, era: string) {
   const { height, world } = terrain
   const { models } = world.config
   const model = (path: string) => loader.loadAsync('./' + path)
-  const [annex, gardener, fountain, cloth, coach] = await Promise.all([
+  const [annex, gardener, fountain, cloth, coach, donkey, person] = await Promise.all([
     model(models.annex), model(models.gardener), model(models.fountain), model(models.cloth),
     world.config.scenery.carriage ? model(models.carriage) : undefined,
+    world.config.scenery.donkey ? model(models.donkey) : undefined,
+    world.config.scenery.groups.length ? model(models.person) : undefined,
   ])
   const materials = new Set<T.Material>()
   function collect(material: T.Material | T.Material[]) {
     if (Array.isArray(material)) material.forEach(m => materials.add(m))
     else materials.add(material)
   }
-  for (const glb of [annex, gardener, fountain, cloth, coach]) {
+  for (const glb of [annex, gardener, fountain, cloth, coach, donkey, person]) {
     glb?.scene.traverse(node => {
       if (node instanceof T.Mesh) collect(node.material)
     })
@@ -109,8 +112,10 @@ export async function createEraLayer(renderer: T.WebGLRenderer, era: string) {
   }
   const daily = new T.Group()
   daily.add(gardener.scene, cloth.scene)
-  const parked = carriage(daily, terrain, coach?.scene)
-  const residents = street(daily, terrain)
+  const parked = carriage(daily, terrain, coach?.scene, donkey?.scene)
+  const stalls = street(daily, terrain)
+  const ground = (x: number, z: number) => floor(x, z, height(x, z))
+  const residents = person && pedestrians(daily, ground, world.config.scenery, person)
   const trains = service(daily, route, world)
   scene.add(daily)
   if (!renderer.shadowMap.enabled) {
@@ -127,7 +132,7 @@ export async function createEraLayer(renderer: T.WebGLRenderer, era: string) {
       }
     })
   }
-  const solid = (x: number, z: number) => wall(x, z) || obstacle(x, z) || parked(x, z) || residents.blocked(x, z)
+  const solid = (x: number, z: number) => wall(x, z) || obstacle(x, z) || parked.blocked(x, z) || stalls(x, z)
   const tend = gardenWork(gardener.scene)
   const inspect = clothShop(cloth.scene)
   const view = new T.Frustum()
@@ -142,22 +147,16 @@ export async function createEraLayer(renderer: T.WebGLRenderer, era: string) {
     seconds += dt
     camera.updateMatrixWorld()
     view.setFromProjectionMatrix(projection.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse))
-    const nearby = residents.pedestrians.some(mesh => {
-      if (!mesh.boundingSphere) return true
-      const { center, radius } = mesh.boundingSphere
-      return inView(center, radius, radius + 140)
-    })
-    if (nearby) residents.update(seconds)
-    const walking = nearby && residents.pedestrians.some(mesh =>
-      mesh.children.some(person => inView(person.position, 2, 140)))
+    const walking = residents?.(seconds, inView)
+    const animals = parked.update(seconds, inView)
     const gardening = inView(gardener.scene.position, 2, 75)
     if (gardening) tend(seconds)
     inspect(dt, camera.position.distanceTo(cloth.scene.position))
-    return walking || gardening || inView(cloth.scene.position, 2, 15) ||
+    return walking || animals || gardening || inView(cloth.scene.position, 2, 15) ||
       (trains !== undefined && inView(trains.locomotive.position, 30, 600))
   }
 
-  const sound = gardenSound(camera, terrain)
+  const sound = soundscape(camera, terrain, trains?.locomotive)
   const lifetime = new AbortController()
   function dispose() {
     if (lifetime.signal.aborted) return

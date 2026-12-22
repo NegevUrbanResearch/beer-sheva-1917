@@ -12,6 +12,7 @@ local.era = 'fixture'
 delete local.config.train
 delete local.config.wind
 delete local.config.scenery.carriage
+delete local.config.scenery.donkey
 local.config.scenery.groups = []
 local.config.scenery.stalls = []
 local.config.ground.civicPaths = false
@@ -85,7 +86,22 @@ function observe() {
     return { counts, retained, uploaded }
   }
   const sources = new Set()
-  window.audio = { contexts: 0, sources: 0 }
+  const panners = new Set()
+  window.sampleBytes = () => {
+    const buffers = new Set([...sources].map(source => source.buffer))
+    return [...buffers].reduce((sum, buffer) => sum + buffer.length * buffer.numberOfChannels * Float32Array.BYTES_PER_ELEMENT, 0)
+  }
+  window.audio = { contexts: 0, sources: 0, panners: 0 }
+  for (const op of ['connect', 'disconnect']) {
+    const run = PannerNode.prototype[op]
+    PannerNode.prototype[op] = function (...args) {
+      const result = run.apply(this, args)
+      if (op === 'connect') panners.add(this)
+      else panners.delete(this)
+      window.audio.panners = panners.size
+      return result
+    }
+  }
   window.AudioContext = class extends AudioContext {
     constructor() {
       super()
@@ -143,6 +159,7 @@ async function check(browser, url, mobile) {
   const press = selector => mobile ? page.locator(selector).tap() : page.locator(selector).click()
   const samples = new Map()
   const geometry = new Map()
+  const voices = new Map()
   let shared
   for (let i = 0; i <= 10; i++) {
     const world = i % 2 ? local : original
@@ -167,7 +184,7 @@ async function check(browser, url, mobile) {
     const label = i % 2 ? 'Test' : spring.label
     assert.equal(await page.locator('[aria-current=date]').textContent(), label)
     assert.equal(await page.title(), 'Beer Sheva · ' + label)
-    assert.deepEqual(await page.evaluate(() => window.audio), { contexts: 0, sources: 0 })
+    assert.deepEqual(await page.evaluate(() => window.audio), { contexts: 0, sources: 0, panners: 0 })
     assert.ok(await page.locator('#unfollow').isHidden())
     assert.ok(await page.locator('#walk').isEnabled())
     const bytes = await page.evaluate(() => window.geometryBytes())
@@ -180,11 +197,15 @@ async function check(browser, url, mobile) {
     assert.equal(await page.locator('#subject').textContent(), cameras[0].title)
     await press('#restore')
     await press('#help')
-    assert.equal(await page.locator('#sound').isEnabled(), Boolean(config.wind))
-    if (config.wind) {
-      await press('#sound')
-      await page.waitForFunction(() => audio.contexts === 1 && audio.sources === 4)
-    }
+    assert.equal(await page.locator('#sound').isChecked(), false)
+    await press('#sound')
+    const audio = await page.evaluate(() => ({ ...window.audio, sampleBytes: window.sampleBytes() }))
+    if (voices.has(era)) assert.deepEqual(audio, voices.get(era))
+    voices.set(era, audio)
+    assert.equal(audio.contexts, 1)
+    assert.equal(audio.panners, audio.sources)
+    if (config.train) assert.ok(audio.sources > 4)
+    else assert.equal(audio.sources, 1, 'Only Ride remains without the train, garden wind or market stalls')
     await press('#menu form button')
     await press('#open-map')
     assert.deepEqual(await page.locator('#plan .landmark').allTextContents(), places.flatMap(p => p.pin ? [p.pin.name] : []))
@@ -214,7 +235,7 @@ async function check(browser, url, mobile) {
     samples.set(era, counts)
     assert.deepEqual(errors, [])
   }
-  console.log(viewport, '10 timeline switches, live objects', Object.fromEntries(samples), 'shared', shared, 'home', geometry)
+  console.log(viewport, '10 timeline switches, live objects', Object.fromEntries(samples), 'shared', shared, 'home', geometry, 'audio', voices)
   assert.ok(geometry.get(local.era) < geometry.get(spring.id), 'Removing houses and people reduces geometry at the same viewpoint')
   fixture = { ...local, cameras: [] }
   await press('#timeline button')

@@ -31,6 +31,11 @@ function explore(renderer: T.WebGLRenderer, layer: EraLayer, descend: boolean) {
   const { height, world } = terrain
   const toggle = document.querySelector<HTMLInputElement>('#sound')!
   sound.connect(toggle)
+  const speaker = $('speaker')
+  speaker.hidden = toggle.disabled
+  speaker.setAttribute('aria-pressed', 'false')
+  speaker.addEventListener('click', () => toggle.click(), { signal })
+  toggle.addEventListener('change', () => speaker.setAttribute('aria-pressed', String(toggle.checked)), { signal })
   $('train-help').hidden = !trains
   let photo: View | undefined
   let viewDirty = true
@@ -131,6 +136,7 @@ function explore(renderer: T.WebGLRenderer, layer: EraLayer, descend: boolean) {
   function pauseTravel() {
     stop()
     finish()
+    sound.listen(0, 0)
     if (document.pointerLockElement) document.exitPointerLock()
   }
   const sections = { atlas: 'Town Map & Places', about: 'Controls and sources' }
@@ -416,6 +422,7 @@ function explore(renderer: T.WebGLRenderer, layer: EraLayer, descend: boolean) {
       else if (photo?.stageTrain) trains?.advance(0)
       daily.visible = !view?.hideActivity
     }
+    sound.setActivity(daily.visible)
     photo = view
   }
   function lockPhoto(view: View) {
@@ -429,7 +436,9 @@ function explore(renderer: T.WebGLRenderer, layer: EraLayer, descend: boolean) {
     const { position, pitch, yaw, roll } = view
     camera.position.fromArray(position)
     camera.rotation.set(pitch, yaw, roll, 'YXZ')
+    sound.listen(0, 0)
     sky(camera)
+    if (daily.visible) animate(0)
     renderer.render(scene, camera)
     reportView(camera.position, yaw, pitch)
     viewDirty = false
@@ -483,17 +492,22 @@ function explore(renderer: T.WebGLRenderer, layer: EraLayer, descend: boolean) {
     const live = !reduced.matches && !structural && !capture
     if (live && !photo?.stageTrain) trains?.advance(dt)
     if (photo) {
+      sound.listen(dt, 0)
       if (viewDirty) sky(camera)
-      if (viewDirty || (live && daily.visible && animate(dt))) renderer.render(scene, camera)
+      const active = daily.visible && (live || viewDirty) && animate(live ? dt : 0)
+      if (viewDirty || active) renderer.render(scene, camera)
       viewDirty = false
       scheduled = requestAnimationFrame(frame)
       return
     }
     if (menu.open) {
+      sound.listen(dt, 0)
       trackTrain?.()
       scheduled = requestAnimationFrame(frame)
       return
     }
+    const fromX = p.x, fromZ = p.z
+    const mountedStep = mode === 'ride' && !transition
     if (transition) transition(dt)
     else if (!unfollow.hidden) trainView(dt)
     else move(dt)
@@ -502,17 +516,17 @@ function explore(renderer: T.WebGLRenderer, layer: EraLayer, descend: boolean) {
     if (moving) {
       camera.position.copy(p)
       camera.rotation.set(pitch, yaw, 0, 'YXZ')
-      sound.listen()
       sky(camera)
       viewDirty = false
       mapDirty = true
     }
     const riding = mode === 'ride' && !transition
+    sound.listen(dt, mountedStep && dt ? Math.hypot(p.x - fromX, p.z - fromZ) / dt : 0)
     if (horse) {
       horse.root.visible = riding
       if (riding) horse.update(dt, stride, velocity.length(), yaw, reduced.matches)
     }
-    const animated = live && (animate(dt) || riding)
+    const animated = daily.visible && (live || moving) && (animate(live ? dt : 0) || riding)
     if (moving || animated) renderer.render(scene, camera)
     if ((live || mapDirty) && (now - lastMap > 80 || refreshMap)) {
       const agl = p.y - height(p.x, p.z)

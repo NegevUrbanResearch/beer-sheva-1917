@@ -164,6 +164,7 @@ function voussoirs(
   rise: number,
   border: number,
   style: 'pointed' | 'round' = 'pointed',
+  depth = 0.1,
 ) {
   const segments = radius > 1 ? 9 : 5
   const inner = arch(radius, rise, style).getPoints(segments)
@@ -179,9 +180,9 @@ function voussoirs(
       c.clone().lerp(d, 0.025),
       d.clone().lerp(c, 0.025),
     ])
-    m.put(solid(wedge, 0.15), trim, x, spring, z, 0.91 + 0.09 * Math.sin(i * 4.4))
+    m.put(solid(wedge, depth), trim, x, spring, z, 0.91 + 0.09 * Math.sin(i * 4.4))
   }
-  m.box(trim, x, spring + rise - 0.05, z + 0.1, border * 1.1, border + 0.11, 0.2)
+  m.box(trim, x, spring + rise - 0.05, z + depth - 0.05, border * 1.1, border + 0.11, 0.2)
 }
 
 function opening(
@@ -211,14 +212,15 @@ function surround(
   rise: number,
   z: number,
   border: number,
+  inset = 0,
 ) {
   const band = arch(radius + border, rise + border)
   for (const p of arch(radius, rise).getPoints(6).reverse()) band.lineTo(p.x, p.y)
-  m.put(solid(band, 0.07), base, x, spring, z)
-  voussoirs(m, x, spring, z + 0.02, radius, rise, border)
+  m.put(solid(band, 0.07 - inset), base, x, spring, z + inset)
+  voussoirs(m, x, spring, z + 0.07, radius, rise, border)
   for (const side of [-1, 1]) {
     const post = x + side * (radius + border / 2)
-    m.box(ashlar, post, floor, z + 0.075, border, spring - floor, 0.15)
+    m.box(ashlar, post, floor, z + (0.15 + inset) / 2, border, spring - floor, 0.15 - inset)
     m.box(trim, post - side * border * 0.35, floor, z + 0.16, 0.038, spring - floor - 0.09, 0.05)
     m.box(trim, post, spring - 0.09, z + 0.09, border + 0.1, 0.1, 0.18)
   }
@@ -269,7 +271,7 @@ function arcade(
     wall.lineTo(r, top - spring)
     wall.lineTo(-r, top - spring)
     m.put(solid(wall, 0.55), ashlar, x + span / 2, spring, -0.275)
-    voussoirs(m, x + span / 2, spring, 0.245, r, rise, 0.2, style)
+    voussoirs(m, x + span / 2, spring, 0.275, r, rise, 0.2, style, 0.12)
   }
 }
 
@@ -291,7 +293,7 @@ function mosqueBay(m: Masonry, x: number, span = 4.85, lower: 'grille' | 'blind'
   front.lineTo(-span / 2, 6.53)
   front.holes.push(new THREE.Path(niche.getPoints(6).map((p) => new THREE.Vector2(p.x, p.y + 4.12))))
   m.put(solid(front, 0.45), ashlar, x, 0, -0.01)
-  surround(m, x, 1.18, 4.12, 1.74, 2.02, 0.42, 0.2)
+  surround(m, x, 1.18, 4.12, 1.74, 2.02, 0.42, 0.2, 0.02)
 
   const panel = new THREE.Shape()
   panel.moveTo(-1.83, 1.1)
@@ -316,9 +318,9 @@ function mosqueBay(m: Masonry, x: number, span = 4.85, lower: 'grille' | 'blind'
     m.put(new THREE.ShapeGeometry(light, 6), glass, center, 4.03, 0.073)
     const band = arch(0.56, 0.71)
     for (const p of arch(0.44, 0.59).getPoints(6).reverse()) band.lineTo(p.x, p.y)
-    m.put(solid(band, 0.075), trim, center, 4.03, 0.22)
+    m.put(solid(band, 0.064), trim, center, 4.03, 0.231)
     for (const post of [center - 0.5, center + 0.5]) {
-      m.box(stone, post, 1.52, 0.26, 0.12, 2.51, 0.08)
+      m.box(stone, post, 1.52, 0.2655, 0.12, 2.51, 0.069)
       m.box(trim, post, 3.93, 0.27, 0.19, 0.1, 0.14)
     }
     for (const offset of [-0.22, 0, 0.22]) {
@@ -376,7 +378,7 @@ function mosqueEntrance(m: Masonry) {
   portal.lineTo(1.64, 2.46)
   portal.lineTo(-1.64, 2.46)
   m.put(solid(portal, 1.32), ashlar, 0, 4.05, -1.03)
-  surround(m, 0, 0.39, 4.05, 1.64, 1.95, 0.28, 0.29)
+  surround(m, 0, 0.39, 4.05, 1.64, 1.95, 0.28, 0.29, 0.01)
   for (const side of [-1, 1]) {
     m.box(ashlar, side * 1.97, 0.39, -0.37, 0.66, 6.1, 1.32)
     m.box(stone, side * 1.85, -0.41, 0.25, 0.78, 0.8, 0.93)

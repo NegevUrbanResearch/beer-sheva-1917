@@ -4,24 +4,38 @@ Entry points: [AGENTS.md](../AGENTS.md) (guardrails & thread-stop rules) · [roa
 
 ## Current State Summary
 
-Phase 3 is complete locally on `codex/spring-1917`. **Phase 3B is next**. The spring 1917 viewer now overlays 16 complete scans on the live scene. The train uses the inner station track and stops beside the facade. The scene retains the dry wadi, railway fills, two-horse carriage, and 14 animated townspeople. The 4 km square terrain, 34 roads and surveyed building locations remain fixed. The mosque faces south. The Serai retains the 15 m garden cut based on the May 1918 aerial. The Governor's Residence and the gabled house across the garden are separate buildings.
+Phase 3B is complete locally on `codex/spring-1917`. Spring 1917 remains the only available era. **Next is Phase 4, circa 1930 only.** The spring 1917 viewer now overlays 16 complete scans on the live scene. The train uses the inner station track and stops beside the facade. The scene retains the dry wadi, railway fills and two-horse carriage. It now includes 54 people, nine market displays and a pack donkey. The 4 km square terrain, 34 roads and surveyed building locations remain fixed. The mosque faces south. The Serai retains the 15 m garden cut based on the May 1918 aerial. The Governor's Residence and the gabled house across the garden are separate buildings.
 
 The [published viewer](https://negevurbanresearch.github.io/beer-sheva-1917/) remains at the earlier nine-photo build. Keep all work local unless the user approves publishing.
 
 ## Immediate Next Steps
 
-Use the [Phase 3B kickoff](next-thread.md). Keep spring 1917 as the only public era until Phase 4. The [roadmap](roadmap.md) lists the asset, crowd, and audio requirements.
-
-### Phase 3B checklist
-
-- [ ] Adopt strictly CC0/MIT rigged humanoid, horse, and donkey base models with shared `idle`, `walk`, `talk`, `sit`, and `work` clips, logged in `public/THIRD_PARTY.txt`. Normalize all external assets via a Blender script in `tools/` for matching low-poly density, matte desaturated Negev vertex colors or shared palette (`roughness ~0.85–0.92`), real-world meter scale, and bone sockets (`head`, `face`, `torso`, `hand_r`/`hand_l`).
-- [ ] Layer photo-grounded, era-configured modular attachments on top of `EraLayer` (for 1917 from `LOC-13709-00132/00135/00138/00142/00151`, `H12489`, `P01668.004`: fez/tarboosh, wrapped turbans, Bedouin keffiyeh and agal, mustaches, beards, robes/kaftans/abayas, vests, sashes, and hand/market props), upgrading carriage and `Ride` horses where helpful.
-- [ ] Expand 1917 to about 45 to 60 people clustered by district (Market Street/shuk ~20–25, Civic Garden/Mosque/Serai ~12–15, Railway Station/Goods Yard ~8–12, Wells/Orange Garden/side streets ~5–8; frustum and 140 m culling keep only ~15–25 animating at once), plus 8 to 10 merged prop groups and a donkey or cart. Add optional `.dispose()`-safe positional sound for the train (omitted when absent), riding, market, and garden.
-- [ ] Verify visual cohesion, draw calls, memory, audio and mesh disposal across switches, and browser, walk, life, and sound checks.
+Use the [Phase 4 kickoff](next-thread.md) and the [roadmap](roadmap.md). Start with the 1928 and 1930 plans. Date later evidence separately. Keep the local spring baseline in `output/phase3b-final` intact and use a new directory for comparisons.
 
 ## Important Context
 
 The survey controls the main line. The 200 m east-west registration gap remains.
+
+### Phase 3B evidence
+
+**People and props.** [1917.json](../data/eras/1917.json) assigns 22 rigged figures to Market Street, 12 to the civic district, 10 to the railway and 7 to the wells, orchard and side streets. The cloth seller, gardener and seated coach driver bring those counts to 23, 14, 10 and 7. The first two retain their task animations. The driver sits still. Nine displays share one mesh. The donkey and horses flick their ears and tails. Ride keeps its existing ears, reins and mane.
+
+**Photographs.** LOC 13709-00132 shows contrasting robes, fezzes and headcloths. Frames 00135 and 00138 guide spacing in the garden and near the Serai. Frame 00142 shows groups at the station. Frame 00151 shows a ceremonial arrival, so that comparison still hides everyday activity. AWM H12489 (30 October 1917) shows the open market roadway and shop bays. AWM P01668.004 (November 1917) shows the mosque frontage after capture. These are references for scale and dress. They do not document a spring census, stall inventory, exact colors, identities, routes or sounds. All seven scans already have cameras. The carriage follows LOC 13709-00139.
+
+**Assets.** [Source links and hashes](../public/THIRD_PARTY.txt) identify the CC0 originals. Save the human ZIP as `archives/animated-human.zip` and the two animal GLBs under `archives/equids/`. Run Blender 5.3 twice with `-b --factory-startup --disable-autoexec --python-exit-code 1 -P` followed by `tools/normalize_human.py` or `tools/normalize_equids.py`. The latter uses `tools/carriage.py`. Dressed humans have 2,712–2,946 triangles, each harnessed horse 3,278 and the loaded donkey 3,212. Covered body faces are omitted. The sash and vest share the torso surface. Arm, ankle and torso weights move sleeves, hems and headcloths. The 12 outfits share the same five clips.
+
+**Checks.** Both npm suites passed. Chrome also passed the breeze, edges and town walks, life, wardrobe, sound and exploration checks. At 1440 × 900 and emulated 390 × 844, five round trips per viewport to a train-free fixture and a further empty album check retained no old scene textures, buffers or vertex arrays. A switch closed the old audio context. After opt-in, 1917 used 12 sources and panners with 7,938,000 sample bytes. The fixture kept only Ride with 88,200 bytes. Sound starts off. The speaker and Help checkbox control the same graph. Arrival mutes it.
+
+**Cost.** The 140 m and frustum tests animated 15 rigged figures in the market view, 9 in the civic view, 6 at the station, 2 at a well and none remotely. Counts depend on gaze. Five returns to the mosque after warm-up held at 82 draws and 62,872,588 buffer bytes on desktop and 64 draws and 55,263,600 bytes on touch. Both held 37 textures. Collected JS heaps were about 47–48 MiB. Ride added one draw versus Fly at the same height. These are WebGL buffer counts and browser heap samples, not total GPU memory.
+
+**Depth.** `tools/depth.mjs` compares the first and last fragment at equal depth in 27 fixed views and 18 slightly shifted views at 1280 × 800. Correcting overlapping arch bands, lintel undersides, courtyard posts, crate boards, coach upholstery and springs reduced pixels differing by more than one RGB level from 1,591 to 206 in aggregate. Above eight levels the count fell from 1,064 to 171. At the gate it fell from 264 to 1 above one level, at the courtyard from 205 to 2, at the potter from 249 to 1 and at the carriage from 82 to 13. See `output/3b-depth-before` and `output/3b-depth-final`.
+
+**All 16 native comparisons.** Against `output/phase3-verified`, the activity-only run in `output/3b-activity` preserved all structural PNGs, overlays and scores. The final run adds the depth repairs. In `output/3b-comparison.png`, yellow marks activity and pink marks the repairs. The masks expand small differences for visibility. See `output/3b-comparison.log` for per-view counts and score changes.
+
+- Mosque, mosque-front, portrait, residence, garden, garden-mosque, palace, fountain and gateway show changed figures or carriage details and corrected arches or distant lintels.
+- Market shows the stalls, customers, donkey and shop trim. Station shows passengers and building trim. The locomotive, inner loop, stop and photo 12 staging are unchanged.
+- Aerial and wadi show small changes around town from street props, distant figure culling and building joints. Arrival changes only at building openings. Bridge and trestle match the previous renders and scores.
+- The largest absolute whole-frame change in mean edge distance was an increase of 0.141 px at the palace. The largest fixed-crop change was an increase of 0.047 px at the station gable. No camera, track or building footprint moved. A second run against `output/phase3b-final` matched all 16 structural images, overlays and score files byte for byte. Six normal pixels differed by one color level across three views.
 
 ### Phase 3 evidence
 
@@ -93,7 +107,7 @@ The heap differences fall within run variation. The return frame uses two fewer 
 
 **Photographs.** The 1 March 1917 aerial shows divided fields near the wadi. AWM B02020, dated about 1917, shows the fork and traces of drainage. Shadow obscures much of the bed. AWM H12284, also dated about 1917, shows rough banks and sparse cover. The northern crossing remains a provisional match. AWM A01993C shows fill against the last stone arch in March 1919. It provides later evidence for the transition only.
 
-**Reconstruction.** `npm run generate` bakes `public/landforms.png` at 2 m per texel from the filtered modern elevation grid and modeled channels. Red marks slope exposure, green marks drainage, and blue varies tone around 128. The six field patches, erosion, braids, dry scrub, rubble and soil colors are inferred. The material adds relief without moving the walking surface. The fill mesh samples the existing rail and ground profiles and blends its outer normals into the bank. Some small stones sit partly under the fill.
+**Reconstruction.** `npm run generate` bakes `public/eras/1917/landforms.png` at 2 m per texel from the filtered modern elevation grid and modeled channels. Red marks slope exposure, green marks drainage, and blue varies tone around 128. The six field patches, erosion, braids, dry scrub, rubble and soil colors are inferred. The material adds relief without moving the walking surface. The fill mesh samples the existing rail and ground profiles and blends its outer normals into the bank. Some small stones sit partly under the fill.
 
 **Geometry and motion.** Regeneration reproduced the texture and left `ground.bin`, `surface.png` and `world.json` byte-identical to `b2da920`. All 11,562 rail sections passed. The five exported road profiles matched the baseline exactly. At 84 points across both sides of the six bridge approaches, the visible fill or ground was within 0.14 m of the walking height. Both npm suites, both walks and `node tools/life.mjs` passed. See `output/life/` for the pier, fill, trestle, bluff, wash, plain and street views.
 
@@ -113,7 +127,7 @@ The heap differences fall within run variation. The return frame uses two fewer 
 
 **Verification.** Both npm suites, the breeze and town walks, and `node tools/life.mjs` passed. Close-ups cover the figures, carriage, train in both directions, stalls, trees and masonry. Rays checked all 15 gate openings, spandrels and caps. The railway checks cover stopping, wheel rotation, fixed couplings and all three crossings.
 
-**Structural comparison.** Compare `output/2b-before` (local baseline `d950a67`) with `output/2b-after`. The structural frames for `garden-mosque`, `palace`, `gateway`, `station`, `market`, `bridge` and `arrival` were pixel-identical. All changed pixels in `garden` (1,408) and `aerial` (488) fell inside projected courtyard gate bounds with 2 px padding. These checks isolate the masonry changes. They do not establish historical accuracy. Only `inferredTrees` changed in `public/world.json`.
+**Structural comparison.** Compare `output/2b-before` (local baseline `d950a67`) with `output/2b-after`. The structural frames for `garden-mosque`, `palace`, `gateway`, `station`, `market`, `bridge` and `arrival` were pixel-identical. All changed pixels in `garden` (1,408) and `aerial` (488) fell inside projected courtyard gate bounds with 2 px padding. These checks isolate the masonry changes. They do not establish historical accuracy. Only `inferredTrees` changed in the world data, now at `public/eras/1917/world.json`.
 
 ### Milestone 2A evidence
 
@@ -215,6 +229,10 @@ The photo overlays and station views show the local 2F baseline preserved in Pha
 
 ## Known Open Items
 
+- **People.** The faces and hands remain stylized. The clothes use joint weights without cloth simulation. The sampled poses cannot rule out every close-up intersection.
+- **Depth.** Small ties remain, at most 26 pixels in a sampled frame. The test locates possible flicker and cannot guarantee every angle or device.
+- **Audio.** Playback and mute checks used Web Audio meters in Chrome. Speaker balance on physical devices remains untested.
+
 - **Civic frontage.** The wall base still projects high in the garden view. The Residence roof and arcade differ in perspective. The gate and kiosk dimensions remain inferred.
 - **Station.** The modeled cab is narrower and the train shorter than in the print. The foreground rail alignment, loop layout, and second gable remain approximate. The plaque has no inscription.
 - **Trestle.** The bank profile, pile spacing, and exact H12284 site remain open. The new supports improve the form more than the edge score.
@@ -240,12 +258,14 @@ The photo overlays and station views show the local 2F baseline preserved in Pha
 - `npm run test:browser` — Playwright Chrome suite (riding, 15 places, seven pins, train tracking, 16 photo comparisons, touch layout, screenshots to `output/views/`).
 - After building, run `node tools/exploration.mjs` for draw calls and memory. Run `node tools/thumbnails.mjs 1917` to refresh `public/places/1917/` after visual changes, then rebuild.
 - `node tools/eras.mjs` reruns the production timeline and disposal checks included in `npm run test:browser`.
-- `python tools/photo_diff.py --era 1917 --out output/phase3-repeat --baseline output/2f-final` checks unchanged views. It requires identical structural PNGs, overlays, and scores and allows one color level of normal render variation. For deliberate Phase 3B changes, use a new folder without `--baseline` and compare with `output/phase3-verified`.
+- `python tools/photo_diff.py --era 1917 --out output/phase3b-repeat --baseline output/phase3b-final` checks unchanged views. It requires identical structural PNGs, overlays, and scores and allows one color level of normal render variation. Add `--activity` only for intentional activity changes. It writes difference masks while still requiring identical structural renders, overlays and scores.
 - `node tools/walk.mjs --breeze` checks the civic walk, cloth motion, pause and resume, and reduced motion. `node tools/walk.mjs --edges` checks collision sliding.
 - `node tools/life.mjs` captures normal close-ups of the terrain, railway and street life in `output/life/` and checks motion and the 15 courtyard gates.
 - `python tools/photo_diff.py wadi aerial bridge trestle --out output/2c-after` refreshes the four 2C pairs. Use `python tools/photo_report.py output/2c-before output/2c-after --views bridge trestle wadi aerial` for fixed crops.
 - `node tools/walk.mjs --town` checks the market, courtyard, and eastern streets. Screenshots and poses go to `output/town/`.
-- `node tools/sound.mjs` — opt-in wind audio checks.
+- `node tools/sound.mjs` checks opt-in, spatial sources, Ride, train motion, station whistle, market and garden levels, photo behavior and mute.
+- `node tools/wardrobe.mjs` renders faces and full outfits from three angles under `output/wardrobe/`. Inspect `output/life/cafe.png`, `pair.png`, `walker.png`, `coach.png` and `donkey.png` in scene.
+- `node tools/depth.mjs output/depth` highlights equal-depth color differences in magenta. Use separate directories before and after a change.
 - Install the Python packages with `python -m pip install -r requirements.txt`. The capture uses the project's Playwright, Vite, and local Chrome.
 - `python tools/photo_diff.py --grid 3` captures all 16 pairs in `output/photo-diff/<id>/`. The default grid is 2×2. Pass camera IDs to restrict a run.
 - Use `--out` for separate snapshots. Use `--reuse` only to process existing `canvas.png` and `structural.png` files. Recapture after scene edits.

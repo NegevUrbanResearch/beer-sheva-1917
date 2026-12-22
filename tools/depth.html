@@ -1,0 +1,64 @@
+<!doctype html>
+<base href="/">
+<link rel="icon" href="data:,">
+<canvas></canvas>
+<script type="module">
+  import * as T from 'three'
+  import { createRenderer, createEraLayer } from '/src/scene.ts'
+
+  const canvas = document.querySelector('canvas')
+  const renderer = createRenderer(canvas)
+  const { scene, terrain, camera, sky, animate } = await createEraLayer(renderer, '1917')
+  const w = 1280, h = 800
+  renderer.setSize(w, h)
+  camera.aspect = w / h
+  const target = new T.WebGLRenderTarget(w, h, { colorSpace: T.SRGBColorSpace })
+  renderer.setRenderTarget(target)
+  // LessDepth keeps the first fragment at a given depth, LessEqualDepth the last.
+  // Changing colors at a fixed pose highlight equal-depth surfaces in magenta.
+  const materials = new Set()
+  scene.traverse(object => {
+    const list = Array.isArray(object.material) ? object.material : [object.material]
+    for (const mat of list) {
+      if (mat?.depthWrite && mat.depthFunc === T.LessEqualDepth) materials.add(mat)
+    }
+  })
+  const point = ([x, z, y]) => [x, terrain.height(x, z) + y, z]
+  function capture(func) {
+    for (const mat of materials) mat.depthFunc = func
+    renderer.render(scene, camera)
+    const pixels = new Uint8Array(w * h * 4)
+    renderer.readRenderTargetPixels(target, 0, 0, w, h, pixels)
+    return pixels
+  }
+  window.check = ([eye, focus]) => {
+    camera.position.set(...point(eye))
+    camera.lookAt(...point(focus))
+    camera.fov = 50
+    camera.updateProjectionMatrix()
+    sky(camera)
+    animate(0)
+    const a = capture(T.LessDepth), b = capture(T.LessEqualDepth)
+    let ties = 0, major = 0
+    const result = document.createElement('canvas')
+    result.width = w
+    result.height = h
+    const ctx = result.getContext('2d')
+    const frame = ctx.createImageData(w, h)
+    for (let i = 0; i < a.length; i += 4) {
+      const x = i / 4 % w, y = h - 1 - Math.floor(i / (4 * w))
+      const j = (x + y * w) * 4
+      const d = Math.max(
+        Math.abs(a[i] - b[i]), Math.abs(a[i + 1] - b[i + 1]), Math.abs(a[i + 2] - b[i + 2]),
+      )
+      if (d > 1) ties++
+      if (d > 8) major++
+      frame.data[j] = d > 1 ? 255 : b[i] * 0.64
+      frame.data[j + 1] = d > 1 ? 0 : b[i + 1] * 0.64
+      frame.data[j + 2] = d > 1 ? 154 : b[i + 2] * 0.64
+      frame.data[j + 3] = 255
+    }
+    ctx.putImageData(frame, 0, 0)
+    return { ties, major, png: result.toDataURL() }
+  }
+</script>

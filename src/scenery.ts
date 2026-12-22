@@ -3,11 +3,18 @@ import { z } from 'zod'
 const point = z.tuple([z.number(), z.number()])
 const segment = z.tuple([point, point])
 const color = z.string().regex(/^#[a-f0-9]{6}$/i)
-const activity = z.object({
-  kind: z.enum(['walk', 'talk']),
-  from: point,
-  to: point,
-}).refine(({ from, to }) => from[0] !== to[0] || from[1] !== to[1], 'Coincident pedestrian positions')
+const outfit = z.object({
+  coat: z.enum(['robe', 'cloak', 'vest', 'shirt']),
+  hat: z.enum(['fez', 'turban', 'keffiyeh']),
+  hair: z.enum(['beard', 'mustache', 'shaven']),
+  hairColor: color, cloth: color, trousers: color, sash: color, skin: color, linen: color,
+  carry: z.enum(['parcel', 'jug']).optional(),
+})
+const actor = z.object({ outfit: z.string(), at: point }).and(z.discriminatedUnion('clip', [
+  z.object({ clip: z.literal('walk'), to: point }),
+  z.object({ clip: z.literal('talk'), facing: point }),
+  z.object({ clip: z.enum(['sit', 'idle', 'work']), yaw: z.number() }),
+]))
 
 export const scenerySchema = z.object({
   seed: z.int(),
@@ -49,12 +56,18 @@ export const scenerySchema = z.object({
   courtBeds: z.array(point),
   courtShrubs: z.array(z.number()),
   carriage: z.object({ at: point, angle: z.number() }).optional(),
+  donkey: z.object({ at: point, angle: z.number() }).optional(),
   stalls: z.array(z.object({
-    kind: z.enum(['grain', 'cafe', 'fruit']), building: z.string(), offset: z.number(),
+    kind: z.enum(['grain', 'cafe', 'fruit', 'rugs', 'crates', 'potter', 'bundles', 'rolls', 'produce']),
+    building: z.string(), offset: z.number(),
   })),
-  outfits: z.array(z.tuple([color, color, color])).min(1),
-  groups: z.array(z.array(activity).min(1)),
-})
+  outfits: z.record(z.string(), outfit),
+  groups: z.array(z.object({ district: z.string(), people: z.array(actor).min(1) })),
+}).refine(({ outfits, groups }) => groups.every(group => group.people.every(person => {
+  const target = person.clip === 'walk' ? person.to : person.clip === 'talk' ? person.facing : undefined
+  return Object.hasOwn(outfits, person.outfit) &&
+    (!target || target[0] !== person.at[0] || target[1] !== person.at[1])
+})), 'Unknown wardrobe or zero-length direction')
 
 export type Scenery = z.infer<typeof scenerySchema>
 

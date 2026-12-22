@@ -1,13 +1,11 @@
-"""Blender 5.3. Waiting carriage after LOC 13709, frame 139. Dimensions and colors inferred."""
+"""Coach and tack primitives for normalize_equids.py. LOC 13709, frame 139. Scale and colors inferred."""
 
 from math import cos, sin, tau
-from pathlib import Path
 
 import bpy
 from mathutils import Vector
 from mathutils.bvhtree import BVHTree
 
-ROOT = Path(__file__).resolve().parents[1]
 UP = Vector((0, 0, 1))
 LEFT = Vector((0, 1, 0))
 FORWARD = Vector((1, 0, 0))
@@ -57,110 +55,6 @@ def ellipsoid(center, radii, color, sides=8):
             color, sides=sides)
 
 
-def horse(y, stagger, grey):
-    start = len(vertices)
-    base = len(faces)
-    section([(x, y, z, r, w) for x, z, r, w in [
-        (66, 119, 9, 10), (72, 119, 20, 18), (84, 118, 28, 25), (98, 120, 30, 28),
-        (120, 117, 27, 25), (143, 112, 30, 29), (167, 112, 32, 31), (185, 116, 34, 30),
-        (199, 120, 32, 27), (217, 119, 23, 22), (226, 118, 15, 17), (231, 118, 7, 10)
-    ]], grey, FORWARD, 16)
-    section([(x, y, z, r, w) for x, z, r, w in [
-        (205, 109, 19, 18), (209, 125, 26, 22), (214, 142, 28, 17), (224, 153, 23, 14),
-        (234, 164, 21, 12), (242, 173, 16, 10), (251, 179, 11, 8), (254, 182, 5, 5)
-    ]], grey, sides=14)
-    section([(x, y, z, r, w) for x, z, r, w in [
-        (287, 121, 6, 6), (287, 127, 11, 9), (285, 134, 11, 9),
-        (277, 143, 11, 8), (267, 151, 15, 9), (259, 158, 18, 12),
-        (258, 168, 16, 12), (257, 177, 12, 10), (254, 182, 5, 7)
-    ]], grey, sides=14)
-    for side in SIDES:
-        for hind in (True, False):
-            foot = (88 if hind else 209) + stagger*side*(1 if hind else -1)
-            rows = [
-                (foot, 5, 5, 4), (foot-5, 15, 4, 3.4), (foot-6, 20, 5, 4),
-                (foot-5, 24, 3.8, 3.2),
-            ]
-            if hind:
-                rows += [(81+side*stagger*0.48, 43, 4, 3.5), (80, 50, 7, 5),
-                         (83, 56, 7, 5.3), (93, 70, 10, 7), (102, 80, 15, 9),
-                         (99, 91, 21, 11), (95, 108, 23, 12), (95, 121, 20, 12),
-                         (96, 138, 12, 8), (96, 143, 5, 5)]
-            else:
-                rows += [(210+side*stagger*-0.5, 42, 4, 3.6), (210, 48, 5.5, 4.5),
-                         (209, 54, 5, 4), (204, 67, 6, 5), (200, 76, 9, 6.5),
-                         (197, 88, 13, 9), (202, 105, 16, 11), (199, 119, 18, 12),
-                         (194, 134, 15, 9), (191, 143, 6, 4)]
-            section([(x, y+side*(16 if z < 103 else 15), z, r, w) for x, z, r, w in rows], grey)
-    mesh = bpy.data.meshes.new("Horse")
-    mesh.from_pydata(vertices[start:], [], [tuple(i-start for i in face) for face in faces[base:]])
-    obj = bpy.data.objects.new("Horse", mesh)
-    bpy.context.collection.objects.link(obj)
-    bpy.context.view_layer.objects.active = obj
-    mesh.remesh_voxel_size = 1.3
-    bpy.ops.object.voxel_remesh()
-    obj.modifiers.new("Smooth", "SMOOTH").iterations = 7
-    obj.modifiers.new("Reduce", "DECIMATE").ratio = 3000 / len(mesh.polygons)
-    bpy.context.view_layer.update()
-    result = obj.evaluated_get(bpy.context.evaluated_depsgraph_get()).data
-    vertices[start:] = [v.co.copy() for v in result.vertices]
-    faces[base:] = [tuple(i+start for i in f.vertices) for f in result.polygons]
-    del colors[start:]
-    for x, _, z in vertices[start:]:
-        muzzle = min(1, max(0, (x-271)/16))
-        legs = min(1, max(0, (48-z)/40))
-        colors.append(tuple(c*(1-0.77*muzzle-0.46*legs) for c in grey))
-    bpy.data.objects.remove(obj, do_unlink=True)
-    for side in SIDES:
-        for foot in (88+side*stagger, 209-side*stagger):
-            section([(foot+2, y+side*16, 0, 7, 5.8), (foot+2, y+side*16, 2, 7, 5.8),
-                     (foot-1, y+side*16, 8, 5, 4.5)], hair)
-        section([(252, y+side*6, 177, 4, 3), (251, y+side*7, 185, 3.5, 2.7),
-                 (253, y+side*8, 193, 0.4, 0.6)], hair)
-        ellipsoid((266, y+side*10.7, 166), (2.6, 1.7, 2.0), iron)
-        ellipsoid((293, y+side*6, 131), (3.3, 2.1, 2.2), hair)
-        tube([(283, y+side*7.8, 124), (291, y+side*8.5, 126), (297, y+side*3, 127)], 0.6, iron)
-    for k in (-1, 0, 1):
-        section([(46+stagger, y+5*k, 27-3*k, 2, 2), (53, y+5*k, 48, 4, 4),
-                 (59, y+3*k, 81, 5, 4), (60, y+3*k, 110, 4, 4),
-                 (67, y+2*k, 132, 4, 4), (80, y, 137, 4, 4)], hair, sides=7)
-    crest = [(189, 150), (199, 152), (206, 157), (216, 164), (226, 171),
-             (236, 178), (244, 182), (252, 183)]
-    section([(x, y, z-3, 4.5, 4) for x, z in crest], hair, FORWARD, 8)
-    for i, (x, z) in enumerate(crest):
-        drop = 19-i+sin(i*4)*2
-        offset = 20-i
-        section([(x-8, y-offset, z-drop, 1, 0.7), (x-6, y-offset+4, z-drop*0.63, 6, 2),
-                 (x-2, y-8, z-6, 7, 3), (x, y-3, z-1, 6, 3), (x, y, z+1, 4, 2)],
-                tuple(c*(1+0.14*sin(i)) for c in hair), sides=7)
-    section([(270, y-4, 172, 2, 2), (266, y, 178, 5, 6), (260, y, 182, 5, 5),
-             (256, y, 184, 3, 4)], hair, sides=7)
-    harness(y)
-
-
-def harness(y):
-    for side in SIDES:
-        def strap(points, r=1.3, color=leather):
-            tube([(x, y+side*w, z) for x, w, z in points], r, color)
-
-        strap([(184, 0, 150), (180, 21, 143), (178, 31, 126), (176, 32, 109), (176, 26, 94),
-               (176, 16, 87), (176, 0, 83)], 2.2)
-        strap([(220, 0, 163), (216, 16, 149), (215, 24, 133), (220, 25, 113),
-               (226, 17, 103), (229, 0, 102)], 2.8)
-        strap([(73, 0, 139), (93, 22, 139), (139, 20, 133), (180, 21, 143)])
-        strap([(95, 23, 140), (92, 28, 123), (87, 27, 106), (68, 18, 105), (61, 0, 106)], 1.8)
-        strap([(115, 33, 81), (174, 33, 95), (220, 26, 110)], 1.9)
-        strap([(254, 0, 183), (252, 10, 173), (256, 13, 157), (277, 9, 132)], 1.2)
-        strap([(254, 12, 171), (267, 10, 172), (274, 0, 170)])
-        strap([(279, 0, 129), (279, 9, 134), (286, 9, 139), (291, 0, 140)], 1.7)
-        ellipsoid((257, y+side*13, 162), (5.7, 1.6, 6.8), leather)
-        for x, w, z in [(256, 15, 157), (279, 10, 133), (220, 27, 111), (177, 34, 99)]:
-            ellipsoid((x, y+side*w, z), (2.1, 1.5, 2.1), brass, 6)
-        tube([(-11, y*0.25, 152), (74, y+side*19, 152), (180, y+side*22, 147),
-              (216, y+side*22, 148), (279, y+side*10, 133)], 0.83, leather, 5)
-        tube([(-15, y+side*28, 64), (115, y+side*33, 81)], 1.9, leather)
-
-
 def panel(profile, y, width, color):
     """Extrude an anticlockwise x,z outline across the coach."""
     n = len(vertices)
@@ -204,8 +98,9 @@ def coachwork():
         for side in SIDES:
             wheel(x, 75*side, r, side)
             for bow in (-6, 6):
-                tube([(x-40, 43*side, r+10), (x, 43*side, r+10+bow),
-                      (x+40, 43*side, r+10)], 2.3, iron)
+                seat = r + 10 + bow / 3
+                tube([(x-40, 43*side, seat), (x, 43*side, r+10+bow),
+                      (x+40, 43*side, seat)], 2, iron)
     tube([(-240, 0, 61), (-37, 0, 52), (205, 0, 88), (229, 0, 99)], 4, ash)
     tube([(-15, -78, 64), (-15, 78, 64)], 3, ash)
     tube([(229, -43, 99), (229, 43, 99)], 2.8, ash)
@@ -221,7 +116,7 @@ def coachwork():
     panel([(-267, 134), (-249, 118), (-221, 130), (-238, 151), (-270, 153)], 0, 104, velvet)
     panel([(-96, 77), (-39, 80), (-37, 115), (-96, 115)], 0, 101, paint)
     panel([(-97, 113), (-36, 113), (-36, 121), (-40, 125), (-96, 125)], 0, 106, velvet)
-    panel([(-105, 138), (-98, 107), (-90, 113), (-96, 139)], 0, 106, leather)
+    panel([(-105, 138), (-98, 107), (-90, 113), (-96, 139)], 0, 104, leather)
     panel([(-49, 76), (5, 76), (15, 109), (11, 112), (1, 81), (-49, 81)], 0, 109, paint)
     for x in range(-35, 2, 7):
         tube([(x, -53, 82), (x, 53, 82)], 1.4, ash)
@@ -282,37 +177,34 @@ def driver():
     tube([(-59, 0, 220), (-68, 0, 219), (-70, 0, 209)], 1.25, iron)
 
 
-bpy.ops.wm.read_factory_settings(use_empty=True)
-horse(-47, 6, (0.74, 0.687, 0.57))
-horse(47, -5, (0.63, 0.613, 0.565))
-coachwork()
-driver()
+def painted_mesh(name):
+    mesh = bpy.data.meshes.new(name)
+    mesh.from_pydata([v/100 for v in vertices], [], faces)
+    mesh.update()
+    for face in mesh.polygons:
+        face.use_smooth = True
 
-mesh = bpy.data.meshes.new("Carriage")
-mesh.from_pydata([v/100 for v in vertices], [], faces)
-mesh.update()
-for face in mesh.polygons:
-    face.use_smooth = True
+    surface = BVHTree.FromPolygons(vertices, faces)
+    attr = mesh.color_attributes.new(name="Color", type="FLOAT_COLOR", domain="POINT")
+    for vertex, point, color, entry in zip(mesh.vertices, vertices, colors, attr.data):
+        normal = vertex.normal
+        tangent = normal.orthogonal().normalized()
+        bitangent = normal.cross(tangent)
+        shade = 1
+        for j in range(12):
+            angle = 2.4*j
+            ray = (normal + (cos(angle)*tangent + sin(angle)*bitangent)*(0.3+j/6)).normalized()
+            distance = surface.ray_cast(point + normal*0.03, ray, 32)[3]
+            if distance is not None:
+                shade -= 0.069*(1-distance/32)
+        entry.color = (*[c*shade for c in color], 1)
 
-surface = BVHTree.FromPolygons(vertices, faces)
-attr = mesh.color_attributes.new(name="Color", type="FLOAT_COLOR", domain="POINT")
-for vertex, point, color, entry in zip(mesh.vertices, vertices, colors, attr.data):
-    normal = vertex.normal
-    tangent = normal.orthogonal().normalized()
-    bitangent = normal.cross(tangent)
-    shade = 1
-    for j in range(12):
-        angle = 2.4*j
-        ray = (normal + (cos(angle)*tangent + sin(angle)*bitangent)*(0.3+j/6)).normalized()
-        distance = surface.ray_cast(point + normal*0.03, ray, 32)[3]
-        if distance is not None:
-            shade -= 0.069*(1-distance/32)
-    entry.color = (*[c*shade for c in color], 1)
-
-obj = bpy.data.objects.new("Open carriage and pair", mesh)
-bpy.context.collection.objects.link(obj)
-material = bpy.data.materials.new("Painted wood and leather")
-material.node_tree.nodes["Principled BSDF"].inputs["Roughness"].default_value = 0.81
-mesh.materials.append(material)
-bpy.ops.export_scene.gltf(filepath=str(ROOT / "public/carriage.glb"), export_vertex_color="ACTIVE",
-                          export_yup=True, export_cameras=False)
+    obj = bpy.data.objects.new(name, mesh)
+    bpy.context.collection.objects.link(obj)
+    material = bpy.data.materials.new("Painted wood and leather")
+    material.node_tree.nodes["Principled BSDF"].inputs["Roughness"].default_value = 0.89
+    mesh.materials.append(material)
+    vertices.clear()
+    faces.clear()
+    colors.clear()
+    return obj

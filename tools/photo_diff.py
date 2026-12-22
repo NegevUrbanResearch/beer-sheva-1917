@@ -167,7 +167,7 @@ def compare(camera, folder, grid):
     print(name, camera['date'], folder / 'overlay.png', flush=True)
 
 
-def check_baseline(before, after):
+def check_baseline(before, after, activity=False):
     for file in ('structural.png', 'overlay.png', 'scores.json'):
         if (before / file).read_bytes() != (after / file).read_bytes():
             raise ValueError(f'{after / file} differs from baseline')
@@ -177,7 +177,12 @@ def check_baseline(before, after):
         delta = np.abs(np.asarray(a, dtype=np.int16) - np.asarray(b))
     changed = np.count_nonzero(delta.any(axis=2))
     print(f'{after.name}: normal pixels changed {changed}, maximum channel delta {delta.max()}')
-    if delta.max() > 1:
+    if activity and delta.max() > 1:
+        mask = (delta > 1).any(axis=2)
+        y, x = np.where(mask)
+        print(f'{after.name} pixels above noise {len(x)}, bounds {x.min()},{y.min()} to {x.max()},{y.max()}')
+        Image.fromarray(mask).save(after / 'activity.png')
+    elif delta.max() > 1:
         raise ValueError(f'{after} exceeds one color level of render variation')
 
 
@@ -191,7 +196,10 @@ def main():
     parser.add_argument('--reuse', action='store_true', help='reprocess canvas.png and structural.png without Chrome')
     parser.add_argument('--era', default='1917')
     parser.add_argument('--baseline', type=Path, help='check structural and normal captures against a prior run')
+    parser.add_argument('--activity', action='store_true', help='map normal changes but still require identical structure')
     args = parser.parse_args()
+    if args.activity and not args.baseline:
+        parser.error('--activity requires --baseline')
     views = {c['id']: c for c in cameras if c['public'] and c['era'] == args.era}
     if not views:
         parser.error('no public cameras for ' + args.era)
@@ -206,7 +214,7 @@ def main():
     for name in ids:
         compare(views[name], out / name, args.grid)
         if args.baseline:
-            check_baseline(args.baseline / name, out / name)
+            check_baseline(args.baseline / name, out / name, args.activity)
 
 
 if __name__ == '__main__':

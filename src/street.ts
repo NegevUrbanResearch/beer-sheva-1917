@@ -1,6 +1,5 @@
 import * as T from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
-import { pedestrians } from './pedestrians'
 import { byId } from './scenery'
 import type { Point, Terrain } from './world'
 
@@ -105,7 +104,98 @@ export function street(parent: T.Group, { world, height }: Terrain) {
     }
   }
 
-  const vendors = { grain, cafe, fruit }
+  function rugs({ board, place }: Frontage) {
+    for (const side of [-1, 1]) board(0x60452c, side * 1.21, 2.09, 0.12, 0.065, 0.075, 0.32)
+    board(0x785137, 0, 2.12, 0.24, 2.62, 0.065, 0.065)
+    for (const [u, field, trim] of [[-0.51, 0x883e31, 0xc59e65], [0.51, 0x39494a, 0xab6948]]) {
+      board(field, u, 1.24, 0.286, 0.94, 1.82, 0.033)
+      for (const side of [-1, 1]) {
+        board(trim, u + side * 0.396, 1.24, 0.306, 0.046, 1.76, 0.014)
+        for (const dy of [0.7, 0.79])
+          board(trim, u, 1.24 + side * dy, 0.306, 0.74, 0.034, 0.014)
+      }
+      for (const y of [0.8, 1.24, 1.68])
+        for (const [width, color, v] of [[0.28, trim, 0.306], [0.16, field, 0.317], [0.074, 0xd7c199, 0.328]])
+          place(new T.BoxGeometry(width, width, 0.012).rotateZ(Math.PI / 4), color, u, y, v)
+      for (let i = -9; i <= 9; i++) board(0xcbb08a, u + i * 0.048, 0.29, 0.286, 0.017, 0.082, 0.014)
+    }
+  }
+
+  function rolls(stall: Frontage) {
+    stall.canopy(0x735a47)
+    stall.stand(-0.32, 0.49, 0.56, 1.56, 0.73)
+    for (const [y, v, dye] of [[0.67, 0.393, 0x66392e], [0.67, 0.719, 0x9d754e], [0.932, 0.56, 0x455452]]) {
+      stall.place(new T.CylinderGeometry(0.155, 0.155, 1.34, 12).rotateZ(Math.PI / 2), dye, -0.32, y, v)
+      for (const side of [-1, 1]) {
+        stall.place(new T.CylinderGeometry(0.16, 0.16, 0.044, 12).rotateZ(Math.PI / 2), 0xcdb082, -0.32 + side * 0.47, y, v)
+        stall.place(new T.TorusGeometry(0.085, 0.014, 4, 12).rotateY(Math.PI / 2), 0x50392b, -0.32 + side * 0.67, y, v)
+      }
+    }
+  }
+
+  function crate({ board, footprint }: Frontage, u: number, v: number, y: number) {
+    if (y === 0) footprint(u, v, 0.76, 0.52)
+    board(0x715136, u, y, v, 0.76, 0.048, 0.52)
+    for (const side of [-1, 1]) {
+      for (const edge of [-1, 1])
+        board(0x694832, u + side * 0.32, y + 0.19, v + edge * 0.2, 0.061, 0.39, 0.061)
+      for (const h of [0.075, 0.202, 0.329]) {
+        board(0x956b44, u, y + h, v + side * 0.245, 0.76, 0.102, 0.03)
+        board(0xa47950, u + side * 0.365, y + h, v, 0.03, 0.102, 0.46)
+      }
+    }
+  }
+
+  function crates(stall: Frontage) {
+    crate(stall, -0.66, 0.34, 0)
+    crate(stall, -0.66, 0.34, 0.41)
+    crate(stall, -0.48, 0.91, 0)
+    stall.basket(0.72, 0, 0.44, 0x685032)
+  }
+
+  function produce(stall: Frontage) {
+    for (const u of [-0.41, 0.41]) {
+      crate(stall, u, 0.45, 0)
+      stall.board(0xb79761, u, 0.125, 0.45, 0.69, 0.206, 0.45)
+      for (let i = 0; i < 6; i++) {
+        const x = u + Math.floor(i / 2) * 0.21 - 0.21
+        const v = 0.35 + (i % 2) * 0.2
+        stall.place(new T.SphereGeometry(0.102, 8, 5), i % 3 ? 0x72703e : 0x968549, x, 0.326, v)
+      }
+    }
+  }
+
+  function potter(stall: Frontage) {
+    stall.stand(0.57, 0.61, 0.53, 0.98, 0.47)
+    for (const [u, y, v, size] of [[-0.99, 0, 0.45, 1], [-0.43, 0, 0.37, 0.84], [-0.65, 0, 0.96, 0.66],
+      [0.33, 0.635, 0.53, 0.48], [0.77, 0.635, 0.53, 0.57]]) {
+      if (y === 0) stall.footprint(u, v, 0.59 * size, 0.59 * size)
+      const profile: Point[] = [[0.15, 0], [0.27, 0.32], [0.28, 0.48], [0.237, 0.56], [0.091, 0.66],
+        [0.084, 0.752], [0.108, 0.768], [0.109, 0.8], [0.072, 0.8], [0.066, 0.685], [0, 0.635]]
+      stall.pottery(size < 0.7 ? 0xbc825e : 0xa56040, u, y, v, profile.map(([r, h]) => [r * size, h * size]))
+      for (const side of [-1, 1])
+        stall.place(new T.TorusGeometry(0.081 * size, 0.021 * size, 5, 12).scale(1, 1.4, 1), 0x9b5838,
+          u + side * 0.195 * size, y + 0.594 * size, v)
+    }
+  }
+
+  function bundles(stall: Frontage) {
+    for (const [u, v, h] of [[0.81, 0.38, 0.83], [0.26, 0.36, 0.97], [0.62, 0.91, 0.66]]) {
+      stall.footprint(u, v, 0.51, 0.51)
+      const profile = [[0.17, 0], [0.251, 0.11], [0.26, 0.51], [0.19, 0.76], [0.055, 0.87], [0.099, 1], [0, 0.97]]
+      const sack = new T.LatheGeometry(profile.map(([r, y]) => new T.Vector2(r, y * h)), 16)
+      const p = sack.attributes.position
+      for (let i = 0; i < p.count; i++) {
+        const fold = 1 + 0.1 * Math.sin(5 * Math.atan2(p.getX(i), p.getZ(i)) + 3 * p.getY(i))
+        p.setXYZ(i, p.getX(i) * fold, p.getY(i), p.getZ(i) * fold)
+      }
+      sack.computeVertexNormals()
+      stall.place(sack, h > 0.9 ? 0x9c8159 : 0xbfa477, u, -0.03, v)
+      stall.pottery(0x70503c, u, 0.85 * h - 0.03, v, [[0.094, 0], [0.076, 0.042]])
+    }
+  }
+
+  const vendors = { grain, cafe, fruit, rugs, crates, potter, bundles, rolls, produce }
   for (const { kind, building, offset } of world.config.scenery.stalls)
     vendors[kind](frontage(building, offset))
   if (parts.length) {
@@ -114,5 +204,5 @@ export function street(parent: T.Group, { world, height }: Terrain) {
     parent.add(stalls)
   }
   const blocked = (x: number, z: number) => footprints.some(hit => hit(x, z))
-  return { ...pedestrians(parent, height, world.config.scenery), blocked }
+  return blocked
 }

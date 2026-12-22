@@ -1,8 +1,43 @@
 import assert from 'node:assert/strict'
-import { mkdir, writeFile } from 'node:fs/promises'
+import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { chromium } from 'playwright-core'
+import { AnimationMixer } from 'three'
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { createServer } from 'vite'
 
+async function checkRigs() {
+  const { config } = JSON.parse(await readFile('public/eras/1917/world.json', 'utf8'))
+  for (const kind of ['person', 'carriage', 'donkey']) {
+    const bytes = await readFile('public/' + config.models[kind])
+    const { scene, animations } = await new GLTFLoader().parseAsync(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.length), '')
+    const meshes = scene.getObjectsByProperty('isSkinnedMesh', true)
+    assert.equal(meshes.length, kind === 'carriage' ? 2 : 1)
+    for (const mesh of meshes) {
+      mesh.computeBoundingBox()
+      assert.ok(Math.abs(mesh.boundingBox.min.y) < 0.001, kind + ' must stand at ground level')
+      assert.ok(mesh.material.roughness >= 0.85 && mesh.material.roughness <= 0.92)
+      assert.ok(mesh.geometry.attributes.color && !mesh.material.map)
+      const triangles = mesh.geometry.index.count / 3
+      if (kind !== 'person') assert.ok(triangles >= 2500 && triangles <= 4000)
+    }
+    if (kind !== 'person') continue
+    const [body] = meshes
+    for (const name of ['head', 'face', 'torso', 'hand_r', 'hand_l'])
+      assert.ok(body.skeleton.getBoneByName(name), 'Missing socket ' + name)
+    assert.deepEqual(animations.map(c => c.name).sort(), ['idle', 'sit', 'talk', 'walk', 'work'])
+    const mixer = new AnimationMixer(scene)
+    const walk = animations.find(c => c.name === 'walk')
+    mixer.clipAction(walk).play()
+    for (let i = 0; i <= 24; i++) {
+      mixer.setTime(walk.duration * i / 24)
+      scene.updateMatrixWorld()
+      body.computeBoundingBox()
+      assert.ok(Math.abs(body.boundingBox.min.y) < 0.01, 'Walking foot more than 1 cm off ground')
+    }
+  }
+}
+
+await checkRigs()
 const out = process.argv[2] ?? 'output/life'
 const views = [
   ['walker', [-364, 166.5, 1.65], [-361.24, 164.74, 1]],
@@ -20,6 +55,10 @@ const views = [
   ['cafe', [-249.6, 348, 1.6], [-245.5, 345.8, 1.1]],
   ['fruit', [-233.2, 361.8, 1.6], [-229.6, 358.3, 1.1]],
   ['grain', [-315.8, 305, 1.6], [-318.35, 308.3, 1.1]],
+  ['donkey', [-307.1, 308, 1.5], [-311.25, 309.65, 0.85]],
+  ['rugs', [-298, 318, 1.6], [-302, 323, 1.1]],
+  ['market-lane', [-326, 284, 1.67], [-275, 331, 1.5]],
+  ['platform', [-658, -329, 1.68], [-669, -331.72, 1]],
   ['station', [-644, -330, 2.05], [-666, -325, 3.25], 0, 'station'],
   ['cab', [-655, -330, 2.4], [-661, -325, 2]],
   ['departure', [-650, -332, 2.3], [-656, -324, 2.6], 10.4],
@@ -57,6 +96,16 @@ try {
     ['seller', 'seller-lift'], ['walker', 'stride'], ['pair', 'gesture']])
     assert.ok(!captures.get(a).equals(captures.get(b)), a + ' did not move')
   assert.equal(await page.evaluate(() => window.gates()), 15)
+  const crowd = await page.evaluate(() => window.crowd())
+  console.log(crowd)
+  assert.ok(crowd.people >= 45 && crowd.people <= 60)
+  assert.ok(crowd.tris[0] >= 1500 && crowd.tris[1] <= 3000)
+  assert.ok(crowd.samples[0].moving >= 15)
+  assert.equal(crowd.samples.at(-1).moving, 0)
+  for (const { visible, moving } of crowd.samples) {
+    assert.ok(moving <= 25)
+    assert.equal(visible, moving)
+  }
   assert.deepEqual(errors, [])
 } finally {
   await browser.close()

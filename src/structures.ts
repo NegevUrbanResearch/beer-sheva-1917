@@ -485,7 +485,7 @@ function build(b: Building, y: number, parts: Parts, scenery: Scenery) {
       }
       if (!roundHead) {
         if (frontage && arched) arch(face, u, top, edge, opening, trim)
-        face(trim, u, top + 0.105, edge + 0.04, opening + 0.49, 0.21, 0.18)
+        face(trim, u, top + 0.1, edge + 0.04, opening + 0.49, 0.22, 0.18)
       }
       face(0xb29977, u, floor - 0.058, center + 0.08, opening + 0.46, 0.16, depth + 0.21)
       if (gardenHouse) {
@@ -534,10 +534,12 @@ function courtyard(b: Extract<Building, { inferredForm: 'courtyard' }>, terrain:
   const trim = local(parts.detail, x, y, z, bearing)
   for (const { kind, u, v, width, depth } of rectangles) {
     if (kind === 'wall') {
-      wall(0xc2a57f, u, 0.48, v, width, 3.54, depth)
-      trim(0xe2cbac, u, 2.25, v, width, 0.17, depth + 0.12)
-      const post = Math.sign(u) * (gate / 2 + 0.16)
-      wall(0xdac19c, post, 0.64, v, 0.32, 3.78, 0.61)
+      const postWidth = 0.32
+      const shift = Math.sign(u) * postWidth / 2
+      wall(0xc2a57f, u + shift, 0.48, v, width - postWidth, 3.54, depth)
+      trim(0xe2cbac, u + shift, 2.25, v, width - postWidth, 0.17, depth + 0.12)
+      const post = Math.sign(u) * gate / 2 + shift
+      wall(0xdac19c, post, 0.64, v, postWidth, 3.78, 0.61)
       trim(0xe2cbac, post, 2.45, v, 0.47, 0.17, 0.73)
       continue
     }

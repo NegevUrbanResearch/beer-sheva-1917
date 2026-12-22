@@ -43,3 +43,38 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+Quaternius, Animated Human Low Poly (3 November 2017)
+https://opengameart.org/content/animated-human-low-poly
+https://opengameart.org/sites/default/files/Animated%20Human%20by%20%40Quaternius_0.zip
+SHA-256 dcd72162b5e59495efc629fb624d9e1deb12124b68291ad4fa3ce66b4fc24db3
+CC0 1.0 Universal, confirmed in the source listing and bundled License.txt
+https://creativecommons.org/publicdomain/zero/1.0/
+person.glb uses the mesh and reduced skin from Blend/Animated Human.blend.
+tools/normalize_human.py replaces textures, realigns joints, adds sockets
+and authors five new loops. Wardrobe and accessories are project geometry.
+
+Animated Animal Pack, Quaternius
+Public domain under CC0 1.0, https://creativecommons.org/publicdomain/zero/1.0/
+Pack and license https://poly.pizza/bundle/Animated-Animal-Pack-ILAPXeUYiS
+Horse https://poly.pizza/m/qvTrSG9pZF
+  archives/equids/horse.glb
+  SHA-256 fae7a7ec91e0d6a33554efb896fac9c4e8c632644183bcb8cc962f673d3ce609
+  https://static.poly.pizza/d37dbc87-ca61-4b2c-a2da-d2f0c4240bef.glb
+Donkey https://poly.pizza/m/qmX6nhnvp7
+  archives/equids/donkey.glb
+  SHA-256 b3a529f300a3d2e62db7ac02f45df42327af9740146f0b27c5cae7b5d234f1d2
+  https://static.poly.pizza/ca29f94e-0874-41b6-8334-66642af56a61.glb
+
+tools/normalize_equids.py verifies the source hashes and rebuilds carriage.glb
+and donkey.glb in Blender 5.3. Adaptations include meter scale, matte vertex
+colors, harnesses, panniers and local ear and tail motion. The open carriage
+and team follow LOC 13709-00139. The donkey load and colors are conjectural.
+
+Photographic references for dress, activity and street displays
+Library of Congress, album 13709, files 00132, 00135, 00138, 00142 and 00151
+https://www.loc.gov/resource/ppmsca.13709/
+Australian War Memorial, H12489 (30 October 1917)
+https://www.awm.gov.au/collection/C330709
+D. Macaulay, Australian War Memorial, P01668.004 (November 1917)
+https://www.awm.gov.au/collection/C254306

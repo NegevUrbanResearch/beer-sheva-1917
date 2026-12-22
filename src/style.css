@@ -153,6 +153,11 @@ button[aria-pressed='true']:hover {
   background: var(--gold);
   color: #222a24;
 }
+#speaker[aria-pressed='true'] .muted,
+#speaker[aria-pressed='false'] .playing {
+  display: none;
+}
+#speaker,
 #help,
 form button {
   padding: 0;
