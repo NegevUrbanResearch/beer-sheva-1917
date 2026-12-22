@@ -1,6 +1,6 @@
 # Spring 1917 civic district
 
-Start with the [walk report](walk.md) and [decision log](civic.tsv). The [earlier brief](next-thread.md) and [setback trials](../.claude/handoffs/2026-12-22-151414-civic-walk.md) predate this walk. The low house retains its position. We revised the openings and steps. Its roof and ground level still need independent evidence.
+Start with the [Serai and garden study](serai.md), [decisions](serai.tsv) and [walk](walk.md). The local build has eleven comparisons. The palace now faces the lane from the mosque. The low house stands behind a smaller planted plot. Its roof still projects too high in both views. The [earlier brief](next-thread.md) and [setback trials](../.claude/handoffs/2026-12-22-151414-civic-walk.md) predate this reconstruction.
 
 The [published viewer](https://negevurbanresearch.github.io/beer-sheva-1917/) includes the walk and nine photo comparisons. Further publication needs separate approval.
 
@@ -11,13 +11,13 @@ The [local viewer](../README.md) now covers the Old City, civic district, railwa
 | View | What to compare |
 | --- | --- |
 | [Mosque comparison](views/pair-mosque.jpg) | Check the dome, blind central bay and minaret against November. The gable no longer appears behind the low range. The side wall and more distant roofs still differ. |
-| [Residence comparison](views/pair-residence.jpg) | Compare the gables and the tree guards. The building identification is tentative. |
+| [Gabled house comparison](views/pair-residence.jpg) | Compare the gables and the tree guards. The building identification is tentative. |
 | [Gate on foot](views/gate.jpg) | Inspect the wicket, paired columns, stone bases and beds at eye height. |
 | [Garden entrance](views/entrance.jpg) | Follow the braced posts to the basin. Try both sides of the rim. |
 | [Turn at the palace](views/market-turn.jpg) | Follow the road toward the [first shopfronts](views/shops.jpg). |
 | [Cloth seller](views/cloth.jpg) | Approach from the street. The seller lifts one edge, examines it and lowers it. Reduced motion keeps the pose still. |
 | [Court from above](views/court.jpg) | Check the four arches opposite the lower range. Its depth and paving are estimates. |
-| [Residence](views/residence.jpg) | Check the porch, terrace and gables from the enclosure. |
+| [Residence](views/residence.jpg) | Check the balcony, four front arches and hipped roof. |
 | [Government palace](views/palace.jpg) | Compare the three arches and two recessed bays with the local Serai view. |
 | [Palace street view](views/palace-street.jpg) | Face the arcade from the road between the garden and an inferred planted plot. |
 | [Garden fountain](views/fountain.jpg) | The palace and mosque frame the column. Compare the missing building in the distance. |
@@ -36,11 +36,11 @@ The [March overlay](aerial.md) also suggests a longer building near the reservoi
 
 ## Civic district
 
-Start with the [nine comparisons](photographs.md), [landmark evidence](landmarks.md) and [decision log](civic.tsv). On 22 December 2026, all 36 files in the local manifest matched their hashes. The [shared archive](https://drive.google.com/drive/folders/1sTTWJc2myqp8TBR98Oi5e9Tdzke-7rMh) had no files in New contributions. A later museum account of the mosque clarified which wall faces south.
+Start with the [eleven comparisons](photographs.md), [landmark evidence](landmarks.md) and [decision log](civic.tsv). On 22 December 2026, all 42 files in the local manifest matched their hashes. The [shared archive](https://drive.google.com/drive/folders/1sTTWJc2myqp8TBR98Oi5e9Tdzke-7rMh) had no files in New contributions. A later museum account of the mosque clarified which wall faces south.
 
 The older west-facing reconstruction put the gabled building behind the mosque. The revised [town plot](../data/town.json) moves the modeled hall center 9.90 m west and 3.30 m south. Its generated envelope changes from 23.17 × 19.71 m to 20.57 × 15.19 m. The visible hall and portico still span 20 × 15 m. The position within the tilted compound remains an estimate. That earlier mosque revision left the other 359 buildings, roads and garden coordinates fixed.
 
-The [palace alignment study](alignment.md) follows. Relative to `6a22ebc`, only the palace and its smaller neighbor changed footprints. The other 358 buildings, roads, garden geometry and walking heights are unchanged. The camera now looks down the main street. Its foreground still misses the observed edges. Keep the cross-street width and second planted patch provisional. Distant terrain extends to 19.2 km, though the garden horizon remains lower than in the photograph.
+The [earlier palace alignment study](alignment.md) preserves the old market-axis experiment. The current [photograph study](serai.md) uses separate sites for the low house and the small bright roof behind the palace. The second planted plot, field extent and palace depth remain estimates. Distant terrain extends to 19.2 km, though the garden horizon remains lower than in the photograph.
 
 Read the [Mandate brief](mandate-evidence.md) and [map comparison](mandate-map.md) before extending the date. The street grid persists while specific buildings, the garden and railway change. Keep later material dated separately. The [Drive packet](https://drive.google.com/drive/folders/1swlf3tXBCS4vNDD37U99PBeo_HwiJAiW) contains source pages, readings, comparisons and provenance.
 

@@ -2,7 +2,7 @@
 
 [Published prototype](https://negevurbanresearch.github.io/beer-sheva-1917/) · [Published photographs](https://negevurbanresearch.github.io/beer-sheva-1917/?photo=mosque)
 
-[Walk from the mosque to the market](docs/walk.md) or [compare the government palace](https://negevurbanresearch.github.io/beer-sheva-1917/?photo=palace). Open **Photos** for nine paired views. Zoom with **+** and drag either image to move both views.
+The [published viewer](https://negevurbanresearch.github.io/beer-sheva-1917/?photo=palace) has nine comparisons. The local build has eleven. [Walk from the mosque to the market](docs/walk.md) or open **Photos** and compare [the revised palace and garden](docs/serai.md). Zoom with **+** and drag either image to move both views.
 
 Explore Ottoman Beer Sheva on foot or in free flight. The browser opens above the railway, descends toward the Great Mosque, and leaves you free to follow the streets or cross the wadi.
 
@@ -35,7 +35,7 @@ Start moving to skip the approach. The viewer also respects reduced motion. Use 
 
 ## Walk to the market
 
-Walk up to the mosque gate, then turn around. Cross toward the [garden entrance](docs/views/entrance.jpg) with two pale posts. The dots on the small map mark openings in the fence. Follow the path to the basin and take the southwest path toward the palace. Cross the street and approach the arches. Turn back down the [broad street](docs/views/market-turn.jpg) and look left at the first [row of shops](docs/views/shops.jpg). Walk up to the striped cloth and watch the seller check its edge.
+Walk up to the mosque gate, then turn around. Cross toward the [garden entrance](docs/views/entrance.jpg) with two pale posts. The dots on the small map mark openings in the fence. Follow the path to the basin and take the southwest path toward the palace. Follow the cut corner to the right and approach the arches. Retrace your steps to the junction. Look down the [broad street](docs/views/market-turn.jpg) and look left at the first [row of shops](docs/views/shops.jpg). Walk up to the striped cloth and watch the seller check its edge.
 
 The label beside the map shows the historical location and [a nearby modern street](docs/streets.md) in English and Hebrew. The [photo notes](docs/photographs.md) explain how to reproduce the camera checks and identify each photograph.
 
@@ -55,4 +55,4 @@ The [registration report](docs/registration.md) explains the 9.6 m root mean squ
 - After building, run `node tools/sound.mjs` to check the audio controls and `node tools/turn.mjs` to [measure a turn in the garden](docs/browser.md).
 - [Install the Python dependencies and rebuild the map](docs/geography.md). Run `npm test` for the geographic checks and TypeScript.
 - Read the [handoff and screenshots](docs/handoff.md), [decision log](docs/milestone.tsv), and [browser notes](docs/browser.md).
-- Review the [archive and reuse terms](docs/archive.md), [manifest](data/manifest.tsv), [original evidence](docs/evidence.md), and [additional spring evidence](docs/spring.md). The full archive stays outside Git. The public build includes nine photographs for comparison.
+- Review the [archive and reuse terms](docs/archive.md), [manifest](data/manifest.tsv), [original evidence](docs/evidence.md), and [additional spring evidence](docs/spring.md). The full archive stays outside Git. Run `node tools/civic.mjs` and `python tools/serai.py` to check the [eleven comparisons](docs/photographs.md) and measure the palace scene.

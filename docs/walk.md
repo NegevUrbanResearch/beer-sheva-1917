@@ -1,5 +1,9 @@
 # From the Great Mosque to the market
 
+**Current route.** From the [fountain](views/basin.jpg), leave through the southwest gate. Turn right around the cut corner to see the [palace arcade](views/arcade.jpg). Return to the junction and look down [Market Street](views/market-turn.jpg). The [Serai study](serai.md) covers the new 20-stop route and supersedes the earlier low house identification below.
+
+## Earlier walk trials
+
 On 22 December 2026 we compared the local viewer at `9579314` and `c4388f6`. [Walk the route](../README.md#walk-to-the-market) or open the [ten matched views](https://drive.google.com/file/d/1SS5nd3jDUfNTrUzcBPQ5EopzpCixFU1n/view). The [research folder](https://drive.google.com/drive/folders/15e8DxjZYBaMLAg_r8RXnHa3X8qVGOjL_) holds the walking logs, measurements and source notes.
 
 ## What changed on foot
@@ -8,7 +12,7 @@ Two independent GPT-6.3 players mistook the gap at a fence corner for an entranc
 
 The fence now closes at the corners. Pale posts, braces and lighter soil mark the [entrances](views/entrance.jpg). The paths and the worn ground around the basin are clear. A blocked diagonal step can slide along the wire or the rim. Walking straight into the fence still stops the player. The small map shows 80 m from its center to its edge on foot. Dots identify the four entries. Wider displays also name the mosque, palace and shops. The map zooms out in flight. The route remains optional.
 
-From the [palace steps](views/palace.jpg), turn toward [Market Street](views/market-turn.jpg). On the left, a shuttered bay stands beside an open shop. A [seller](views/cloth.jpg) checks a length of striped fabric. The action lasts six seconds when you approach within 7 m. Moving beyond 11 m allows another approach. Reduced motion keeps the figure and cloth still. The street beyond this row remains quiet and repetitive.
+From the [palace steps](views/arcade.jpg), return to the junction facing [Market Street](views/market-turn.jpg). On the left, a shuttered bay stands beside an open shop. A [seller](views/cloth.jpg) checks a length of striped fabric. The action lasts six seconds when you approach within 7 m. Moving beyond 11 m allows another approach. Reduced motion keeps the figure and cloth still. The street beyond this row remains quiet and repetitive.
 
 ## Evidence for spring 1917
 

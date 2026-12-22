@@ -1,6 +1,8 @@
 # Where did the palace face?
 
-The government palace probably faced along the main road beside the garden. The previous camera looked across the garden. The revised [street view](views/palace-street.jpg) keeps the March paths, road axes and registered ground fixed. It moves the palace center 3.23 m west and 3.51 m south in the local grid, about 4.8 m in total. The visible building spans 17 × 17 m, up from 13 × 17 m. The photograph supports a recessed bay on each side. Equal depths and a symmetrical plan are inferences.
+**Earlier hypothesis at `c4f27f8`.** The [later comparison](serai.md) revises this answer using the full scans and the May 1918 overhead. The crop measurements below describe the [nine-photo build](views/serai-before.jpg).
+
+The government palace probably faced along the main road beside the garden. The previous camera looked across the garden. The revised [street view](views/serai-before.jpg) keeps the March paths, road axes and registered ground fixed. It moves the palace center 3.23 m west and 3.51 m south in the local grid, about 4.8 m in total. The visible building spans 17 × 17 m, up from 13 × 17 m. The photograph supports a recessed bay on each side. Equal depths and a symmetrical plan are inferences.
 
 ## Which evidence constrains the site?
 

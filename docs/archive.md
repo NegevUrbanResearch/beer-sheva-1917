@@ -1,5 +1,7 @@
 # Inspect the research archive
 
+The [Serai study](serai.md) uses the five native Library of Congress TIFFs ending in 00132u and 00135u through 00138u, plus Australian War Memorial B02016. [Folder 01](https://drive.google.com/drive/folders/14_Ra4iioQKZDSLhm02mIqmBo4CaE0uUl) holds the originals. The [manifest](../data/manifest.tsv) gives the source URLs, byte sizes and SHA-256 hashes. [Folder 06](https://drive.google.com/drive/folders/1evYcHDsKa_Xr6nALc2HkdNXv0z-YC5qg) holds the [Serai comparisons and measurements](https://drive.google.com/file/d/1uupQQUbchp7G8c2HYJh10VJr-5tNvcB8/view) for local revision `c41cc97`.
+
 The [mosque to market folder](https://drive.google.com/drive/folders/15e8DxjZYBaMLAg_r8RXnHa3X8qVGOjL_) contains the fixed-camera palace study, paired walks, source notes and measurement files. Read the [walk report](walk.md) for the assumptions. Keep the archive comparisons private.
 
 The [December study folder](https://drive.google.com/drive/folders/1swlf3tXBCS4vNDD37U99PBeo_HwiJAiW) contains the new photographs in comparison views, the alignment measurements, and the Mandate research packet. The 14 added source files are in [Historical maps and photographs](https://drive.google.com/drive/folders/14_Ra4iioQKZDSLhm02mIqmBo4CaE0uUl). The [alignment study](alignment.md) identifies duplicate exposures. The Mandate packet carries its own provenance table for page extracts.
