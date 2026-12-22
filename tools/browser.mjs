@@ -6,7 +6,7 @@ import { preview } from 'vite'
 import { modernStreet, nearby, destinations } from '../src/map.ts'
 
 assert.ok(
-  !(await readdir('dist/assets')).some((file) => /^(garden|march)-.*\.png$/.test(file)),
+  !(await readdir('dist/assets')).some((file) => /^(garden|march|palace)-.*\.png$/.test(file)),
   'Research images stay local',
 )
 const world = JSON.parse(await readFile('dist/world.json', 'utf8'))
@@ -62,6 +62,7 @@ try {
   const page = await open({ viewport: { width: 1440, height: 900 } })
   assert.ok((await view(page))[5] > 100, 'Opening aerial')
   await capture(page, 'approach')
+  await waitFor(page, 0, destinations(world)[0].at[0], 0.002)
   await waitFor(page, 5, 1.68, 0.015)
   const home = await view(page)
   assert.ok(home[4] > 0.16)
@@ -101,6 +102,8 @@ try {
     'bridge',
     'well',
     'airfield',
+    'residence',
+    'palace',
     'overview',
   ].entries()) {
     await page.locator('#places').click()
@@ -109,7 +112,8 @@ try {
     assert.ok((await view(page)).every(Number.isFinite))
     if (i < 4) assert.equal(await page.locator('#english').textContent(), nearbyStreets[i])
     if (i === 0) assert.equal(await page.locator('#hebrew').textContent(), 'העצמאות')
-    if (i === 8) assert.ok(await page.locator('#today').isHidden())
+    if (name === 'overview') assert.ok(await page.locator('#today').isHidden())
+    if (name === 'residence' || name === 'palace') assert.ok(Math.abs((await view(page))[5] - 1.68) < 0.02)
     await capture(page, name)
   }
   const overview = await view(page)
@@ -119,6 +123,7 @@ try {
   assert.equal(await page.locator('#count').textContent(), '1 / 2')
   assert.deepEqual(await view(page), overview)
   assert.equal(await source.evaluate((img) => img.naturalWidth), 640)
+  await capture(page, 'pair-mosque')
   const render = page.locator('#reproduction')
   const variance = await render.evaluate((canvas) => {
     const data = canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height).data
@@ -130,6 +135,8 @@ try {
   await page.locator('#next').press('Enter')
   assert.ok(await page.locator('#album').isVisible())
   assert.match(page.url(), /photo=residence/)
+  await source.evaluate((img) => img.decode())
+  await capture(page, 'pair-residence')
   await page.keyboard.press('Escape')
   await page.waitForFunction(() => !location.search)
   assert.deepEqual(await view(page), overview)

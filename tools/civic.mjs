@@ -1,0 +1,48 @@
+import assert from 'node:assert/strict'
+import { mkdir, readFile } from 'node:fs/promises'
+import { chromium } from 'playwright-core'
+import { createServer } from 'vite'
+import { destinations } from '../src/map.ts'
+
+const views = JSON.parse(await readFile('data/cameras.json', 'utf8'))
+const places = destinations(JSON.parse(await readFile('public/world.json', 'utf8')))
+const out = 'output/civic'
+await mkdir(out, { recursive: true })
+const server = await createServer({ server: { host: '127.0.0.1', port: 0 } })
+await server.listen()
+const browser = await chromium.launch({ channel: 'chrome' })
+try {
+  const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce' })
+  const errors = []
+  page.on('pageerror', (error) => errors.push(error.message))
+  page.on('console', (message) => {
+    if (message.type() === 'error') errors.push(message.text())
+  })
+  await page.goto(server.resolvedUrls.local[0] + '?photo=mosque')
+  await page.waitForSelector('#album:visible')
+  for (const { id, width, height, caption } of views) {
+    assert.equal(new URL(page.url()).searchParams.get('photo'), id, 'Run python tools/local_photos.py first')
+    const size = await page.locator('#archive').evaluate(async (img) => {
+      await img.decode()
+      return [img.naturalWidth, img.naturalHeight]
+    })
+    assert.deepEqual(size, [width, height + caption])
+    await page.locator('#menu').screenshot({ path: out + '/pair-' + id + '.jpg', quality: 95 })
+    await page.locator('#next').click()
+  }
+  await page.keyboard.press('Escape')
+  for (const id of ['mosque', 'garden', 'residence', 'palace']) {
+    await page.locator('#places').click()
+    const place = places.find(({ name }) => name.toLowerCase().includes(id))
+    await page.getByRole('button', { name: new RegExp('^' + place.name) }).click()
+    await page.waitForFunction(([x, z]) => {
+      const [a, , b] = JSON.parse(document.querySelector('#scene').dataset.view)
+      return Math.hypot(a - x, b - z) < 0.01
+    }, place.at, { timeout: 4000 })
+    await page.screenshot({ path: out + '/' + id + '.jpg', quality: 95 })
+  }
+  assert.deepEqual(errors, [])
+} finally {
+  await browser.close()
+  await server.close()
+}

@@ -30,5 +30,13 @@
     "width":1371, "height":928, "caption":0,
     "position":[-1422.4968,646.91874,-1031.76156], "yaw":-2.4208844, "pitch":-0.2954235, "roll":-0.0164944, "fov":13.64903,
     "note":"Look for the garden near the bottom centre and the wadi beyond town. Thirteen road junctions set the camera. Four other junctions missed by a median of six pixels on the original."
+  },
+  {
+    "id":"palace", "title":"Government palace", "image":"palace.png",
+    "credit":"Ottoman archives · Palestine, p. 78", "date":"Undated",
+    "source":"https://www.devletarsivleri.gov.tr/varliklar/dosyalar/eskisiteden/yayinlar/osmanli-arsivi-yayinlar/OSMANLI%20BELGELER%C4%B0NDE%20FILISTIN.pdf#page=78",
+    "width":437, "height":303, "caption":0,
+    "position":[-337.256,20.5515,200.7956], "yaw":1.41516, "pitch":-0.01645, "roll":0, "fov":20.14924,
+    "note":"Compare the three arches, recessed left wing and roofline. The photograph identifies the palace. Its location on the plan, the camera position and the heights are estimates."
   }
 ]

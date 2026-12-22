@@ -1,4 +1,4 @@
-"""Prepare the two local research views for the Vite development server."""
+"""Prepare the local research views for the Vite development server."""
 
 import json
 
@@ -15,7 +15,9 @@ def main():
         # Photo rectangle on printed page 166. Retain its aspect and omit adjacent text.
         crop = pymupdf.Rect(111, 298.5, 480, 547.5)
         book[165].get_pixmap(matrix=pymupdf.Matrix(2, 2), clip=crop).save(output / "garden.png")
-    (output / "local.json").write_text(json.dumps(["march.png", "garden.png"]), encoding="utf-8")
+        palace, = book[77].get_images()
+        pymupdf.Pixmap(book, palace[0]).save(output / "palace.png")
+    (output / "local.json").write_text(json.dumps(["march.png", "garden.png", "palace.png"]), encoding="utf-8")
 
 
 if __name__ == "__main__":

@@ -3,6 +3,7 @@ import type { Point, World } from './world'
 export function destinations(world: World) {
   const home = world.buildings.find((b) => b.kind === 'mosque')!.at
   const governor = world.buildings.find((b) => b.kind === 'residence')!.at
+  const palace = world.buildings.find((b) => b.kind === 'palace')!.at
   const market = world.roads.find((r) => r.id === 'market-road')!.points
   const orchard = world.roads.find((r) => r.id === 'orchard-road')!.points
   const station = world.buildings.find((b) => b.kind === 'station')!.at
@@ -66,6 +67,20 @@ export function destinations(world: World) {
       at: offset(air, -31, 26),
       target: air,
       tilt: 0.035,
+    },
+    {
+      name: 'Governor’s residence',
+      description: 'The gabled house may be the governor’s residence.',
+      at: offset(governor, -12, 25),
+      target: governor,
+      tilt: 0.155,
+    },
+    {
+      name: 'Government palace',
+      description: 'Three arches face the road beside the garden.',
+      at: offset(palace, 23, 10),
+      target: palace,
+      tilt: 0.16,
     },
     {
       name: 'Above the Old City',
