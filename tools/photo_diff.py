@@ -2,7 +2,7 @@
 
 python tools/photo_diff.py
 python tools/photo_diff.py garden palace --grid 3 --out output/before
-python tools/photo_diff.py garden palace --out output/before --reuse
+python tools/photo_diff.py garden-mosque --out output/before --reuse
 
 On a grayscale crop, use line_angles(crop) for wall slopes. For post spacing
 use peak_spacing(edges(crop).mean(axis=0)), or axis=1 for horizontal courses.
@@ -20,9 +20,27 @@ from skimage.feature import peak_local_max
 
 ROOT = Path(__file__).resolve().parents[1]
 
+# Native scan pixels, [left, top, right, bottom), excluding the album mount.
+REGIONS = {
+    'garden-mosque': {
+        'plinth': (682, 815, 1320, 930),
+        'gateway': (1330, 754, 1545, 940),
+        'residence': (1670, 485, 2370, 884),
+        'railings': (1580, 879, 2400, 1010),
+    },
+    'gateway': {'stone-piers': (637, 263, 760, 354)},
+    'station': {
+        'gable': (557, 256, 825, 413),
+        'second-gable': (869, 375, 981, 486),
+        'trackside': (530, 475, 991, 692),
+    },
+    'trestle': {'bents': (37, 189, 595, 256)},
+}
+
 
 def normalized(gray):
-    contrast = cv2.createCLAHE(clipLimit=2.0, tileGridSize=(8, 8)).apply(gray)
+    smooth = cv2.bilateralFilter(gray, 7, 28, 4)
+    contrast = cv2.createCLAHE(clipLimit=1.5, tileGridSize=(8, 8)).apply(smooth)
     return cv2.GaussianBlur(contrast, (5, 5), 1.25)
 
 
@@ -34,11 +52,23 @@ def edges(gray):
     return cv2.Canny(dx, dy, 40, 100, L2gradient=True)
 
 
-def overlay(photo, render):
+def overlay(photo, scan, model):
     """Magenta scan, cyan model, white overlap on a dim scan."""
-    scan, model = edges(photo), edges(render)
     rgb = np.stack([scan, model, np.maximum(scan, model)], axis=-1)
     return np.maximum(rgb, photo[:, :, None] // 5)
+
+
+def chamfer(scan, model):
+    """Symmetric mean nearest-edge distance within a crop. Empty evidence is unscored."""
+    counts = [int(np.count_nonzero(mask)) for mask in (scan, model)]
+    result = dict(scan_edges=counts[0], model_edges=counts[1], mean_px=None)
+    if all(counts):
+        def distance(a, b):
+            field = cv2.distanceTransform(255 - b, cv2.DIST_L2, cv2.DIST_MASK_PRECISE)
+            return float(field[a != 0].mean())
+        a, b = distance(scan, model), distance(model, scan)
+        result.update(scan_to_model_px=a, model_to_scan_px=b, mean_px=(a + b) / 2)
+    return result
 
 
 def line_angles(gray, min_length=40):
@@ -60,6 +90,24 @@ def peak_spacing(profile, min_distance=8, threshold_rel=0.35):
                            threshold_rel=threshold_rel, exclude_border=False)
     positions = np.sort(peaks[:, 0])
     return positions, np.diff(positions)
+
+
+def annotate(gray, mask, label, color):
+    h, w = gray.shape
+    panel = Image.new('RGB', (w, h + 48), '#17202a')
+    panel.paste(Image.fromarray(gray), (0, 24))
+    draw = ImageDraw.Draw(panel)
+    draw.text((4, 4), label, fill=color)
+    for x, y, u, v, angle in line_angles(gray, max(16, w / 20))[:10]:
+        draw.line((x, y + 24, u, v + 24), fill=color, width=2)
+        draw.text(((x + u) / 2, (y + v) / 2 + 24), f'{angle:.0f}°',
+                  anchor='mm', stroke_width=1, stroke_fill='black')
+    peaks, gaps = peak_spacing(mask.mean(axis=0), min_distance=max(15, w // 24))
+    for x in peaks:
+        draw.line((x, h + 17, x, h + 32), fill=color)
+    for x, gap in zip(peaks, gaps):
+        draw.text((x + gap / 2, h + 37), str(gap), anchor='mm')
+    return np.asarray(panel)
 
 
 def tiles(photo, name, grid):
@@ -85,15 +133,30 @@ def compare(camera, folder, grid):
         if scan.size != size:
             raise ValueError(f'{name} expected scan {size}, found {scan.size}')
         photo = scan.crop(frame)
-    with Image.open(folder / 'canvas.png') as canvas:
-        if abs(canvas.height - canvas.width * size[1] / width) > 1:
-            raise ValueError(f'{name} canvas aspect differs from the scan')
-        render = canvas.convert('RGB').resize(size, Image.Resampling.LANCZOS).crop(frame)
-    diff = overlay(np.asarray(photo.convert('L')), np.asarray(render.convert('L')))
-    if diff[:, :, 1].max() != 255:
+    def load(filename):
+        with Image.open(folder / filename) as canvas:
+            if abs(canvas.height - canvas.width * size[1] / width) > 1:
+                raise ValueError(f'{name} canvas aspect differs from the scan')
+            return canvas.convert('RGB').resize(size, Image.Resampling.LANCZOS).crop(frame)
+
+    render, structural = load('canvas.png'), load('structural.png')
+    gray = np.asarray(photo.convert('L'))
+    flat = np.asarray(structural.convert('L'))
+    scan, model = edges(gray), edges(flat)
+    if not model.any():
         raise ValueError(f'{name} render has no edges')
     render.save(folder / 'render.png')
-    Image.fromarray(diff).save(folder / 'overlay.png')
+    Image.blend(photo.convert('RGB'), render, 0.5).save(folder / 'blend.png')
+    Image.fromarray(overlay(gray, scan, model)).save(folder / 'overlay.png')
+    scores = {}
+    for key, box in {'frame': frame, **REGIONS.get(name, {})}.items():
+        x, y, right, bottom = box
+        roi = np.s_[y:bottom, x:right]
+        scores[key] = dict(box=box, **chamfer(scan[roi], model[roi]))
+        panels = [annotate(gray[roi], scan[roi], 'Scan   |   gaps in px', '#ff79dc'),
+                  annotate(flat[roi], model[roi], 'Model   |   gaps in px', '#34f6ff')]
+        Image.fromarray(np.vstack(panels)).save(folder / f'{key}-lines.png')
+    (folder / 'scores.json').write_text(json.dumps(scores, indent=2) + '\n')
     for key, tile in tiles(photo, name, grid):
         tile.save(folder / f'{grid}x{grid}-{key}.png')
     print(name, camera['date'], folder / 'overlay.png', flush=True)
@@ -106,7 +169,7 @@ def main():
     parser.add_argument('ids', nargs='*', help='camera IDs (default all public views)')
     parser.add_argument('--out', type=Path, default=ROOT / 'output/photo-diff')
     parser.add_argument('--grid', type=int, choices=(2, 3), default=2)
-    parser.add_argument('--reuse', action='store_true', help='reuse existing canvas.png files without opening Chrome')
+    parser.add_argument('--reuse', action='store_true', help='reprocess canvas.png and structural.png without Chrome')
     args = parser.parse_args()
     ids = args.ids or list(views)
     if unknown := set(ids) - views.keys():

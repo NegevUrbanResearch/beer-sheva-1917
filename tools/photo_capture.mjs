@@ -19,25 +19,30 @@ try {
   page.on('console', message => {
     if (message.type() === 'error') errors.push(message.text())
   })
-  await page.goto(server.resolvedUrls.local[0] + '?photo=' + selected[0].id)
-  await page.waitForSelector('#album:visible')
-  for (const camera of cameras.slice(cameras.indexOf(selected[0]))) {
-    const { id, image, width, height, caption } = camera
-    assert.equal(new URL(page.url()).searchParams.get('photo'), id)
-    if (selected.includes(camera)) {
-      const source = await page.locator('#archive').evaluate(async img => {
-        await img.decode()
-        return [img.src.split('/').pop(), img.naturalWidth, img.naturalHeight]
-      })
-      assert.deepEqual(source, [image, width, height + caption])
-      const png = await page.locator('#reproduction').evaluate(canvas => canvas.toDataURL())
-      assert.deepEqual(errors, [])
-      await mkdir(join(out, id), { recursive: true })
-      await writeFile(join(out, id, 'canvas.png'), Buffer.from(png.split(',')[1], 'base64'))
-      console.log('Captured', id)
+  for (const structural of [false, true]) await capture(structural)
+
+  async function capture(structural) {
+    const file = structural ? 'structural.png' : 'canvas.png'
+    await page.goto(server.resolvedUrls.local[0] + '?photo=' + selected[0].id + (structural ? '&structural' : ''))
+    await page.waitForSelector('#album:visible')
+    for (const camera of cameras.slice(cameras.indexOf(selected[0]))) {
+      const { id, image, width, height, caption } = camera
+      assert.equal(new URL(page.url()).searchParams.get('photo'), id)
+      if (selected.includes(camera)) {
+        const source = await page.locator('#archive').evaluate(async img => {
+          await img.decode()
+          return [img.src.split('/').pop(), img.naturalWidth, img.naturalHeight]
+        })
+        assert.deepEqual(source, [image, width, height + caption])
+        const png = await page.locator('#reproduction').evaluate(canvas => canvas.toDataURL())
+        assert.deepEqual(errors, [])
+        await mkdir(join(out, id), { recursive: true })
+        await writeFile(join(out, id, file), Buffer.from(png.split(',')[1], 'base64'))
+        console.log('Captured', id, file)
+      }
+      if (camera === selected.at(-1)) break
+      await page.locator('#next').click()
     }
-    if (camera === selected.at(-1)) break
-    await page.locator('#next').click()
   }
 } finally {
   await browser.close()

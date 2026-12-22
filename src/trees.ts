@@ -274,10 +274,8 @@ export function trees(height: Height) {
   }
 
   function draw(scene: T.Scene) {
-    foliage.draw(scene)
-    blades.draw(scene)
-    bark.draw(scene)
-    shade.draw(scene, false)
+    for (const batch of [foliage, blades, bark, shade])
+      batch.draw(scene, batch !== shade).name = 'vegetation'
     guards.draw(scene)
     return (x: number, z: number) => trunks.some(([a, b]) => (x - a) ** 2 + (z - b) ** 2 < 0.29)
   }

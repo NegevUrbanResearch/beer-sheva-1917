@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { readFile } from 'node:fs/promises'
+import { readFile, writeFile } from 'node:fs/promises'
 import * as T from 'three'
 import { railway } from '../src/railway.ts'
 import { terrainHeight } from '../src/world.ts'
@@ -96,6 +96,7 @@ for (const [name, x, z] of [['platform', -670, -332], ['loading dock', -278, -60
   assert.ok(Math.abs(floor(x, z, ground) - y) < 0.03, name + ' walking height')
 }
 
+const profiles = []
 for (const [road, x, z] of [
   ['Jerusalem', -1038.156, -491.135],
   ['aerodrome', -34.94, -108.674],
@@ -106,4 +107,28 @@ for (const [road, x, z] of [
   const planks = top(x, z)
   assert.ok(Math.abs(planks - top(x, z, true) - 0.2) < 0.015, road + ' crossing')
   assert.ok(Math.abs(floor(x, z, height(x, z)) - planks) < 0.02, road + ' walking height')
+
+  const { points } = world.roads.find(r => r.id === road)
+  const center = new T.Vector2(x, z)
+  const segments = points.slice(1).map((p, i) => {
+    const a = new T.Vector2(...points[i])
+    const delta = new T.Vector2(...p).sub(a)
+    const t = T.MathUtils.clamp(center.clone().sub(a).dot(delta) / delta.lengthSq(), 0, 1)
+    return { distance: a.addScaledVector(delta, t).distanceTo(center), axis: delta.normalize() }
+  })
+  const { axis } = segments.sort((a, b) => a.distance - b.distance)[0]
+  const section = []
+  for (let i = -120; i <= 120; i++) {
+    const s = i / 10
+    const p = center.clone().addScaledVector(axis, s)
+    const terrain = height(p.x, p.y)
+    const mesh = Math.max(terrain, top(p.x, p.y))
+    const walking = floor(p.x, p.y, terrain)
+    section.push({ s, terrain, mesh, walking })
+  }
+  const approach = section.filter(({ s }) => Math.abs(s) >= 2)
+  const error = approach.reduce((sum, p) => sum + Math.abs(p.walking - p.mesh), 0) / approach.length
+  console.log(road, 'mean ramp height error (mm)', (1000 * error).toFixed(2))
+  profiles.push({ road, section, error })
 }
+if (process.argv[2]) await writeFile(process.argv[2], JSON.stringify(profiles))

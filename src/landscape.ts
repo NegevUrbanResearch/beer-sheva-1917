@@ -215,6 +215,7 @@ export function landscape(scene: T.Scene, { world, heights, surface }: Terrain) 
     }),
   )
   sky.renderOrder = -1
+  sky.name = 'sky'
   scene.add(sky)
   const sun = new T.DirectionalLight(0xffefd5, 3.64)
   sun.castShadow = true

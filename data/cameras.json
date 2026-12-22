@@ -86,5 +86,45 @@
     "width":640, "height":483, "caption":14,
     "position":[-401.60625,16.56849,168.44852], "yaw":-0.3381746, "pitch":0.0806386, "roll":0.02675746, "fov":28.10664,
     "note":"Compare the round openings above the paired windows, the low court wall and the tower balcony. The foreground shadow and shrubs differ."
+  },
+  {
+    "id":"station", "title":"Railroad station", "image":"LOC-13709-00142v.jpg", "public":true,
+    "credit":"Library of Congress · American Colony, 141", "date":"Wartime, exact date uncertain",
+    "source":"https://www.loc.gov/resource/ppmsca.13709/?sp=141",
+    "width":1024, "height":702, "caption":81,
+    "position":[-600.77,16.044,-318.901], "yaw":1.73337, "pitch":0.07024, "roll":0.00082, "fov":34.071,
+    "note":"Compare the gable, stone plaque and gravel beside the foreground rail. The second gable is assigned to a surveyed shed. Its identity and the track arrangement are uncertain."
+  },
+  {
+    "id":"gateway", "title":"Mosque, stone gateway and Governor’s Residence", "image":"ggbain.08968.jpg", "public":true,
+    "credit":"Library of Congress · Bain 08968", "date":"1900 to 1915, LOC catalogue",
+    "source":"https://www.loc.gov/item/2014688959/",
+    "width":1024, "height":749, "caption":0,
+    "position":[-360.213,20.902,182.489], "yaw":0.03604, "pitch":-0.20184, "roll":0.00253, "fov":50.809,
+    "note":"Look to the right of the decorated arch for the two stone gateposts and the shuttered upper floor. This earlier ceremony predates the 1917 view. The permanent gate dimensions are estimates."
+  },
+  {
+    "id":"trestle", "title":"Timber railway bridge", "image":"H12284.jpg", "public":true,
+    "credit":"Australian War Memorial · H12284 · IWM Q15187", "date":"About 1917",
+    "source":"https://www.awm.gov.au/collection/C325576",
+    "width":640, "height":434, "caption":14,
+    "position":[722,3.3,321], "yaw":-0.687, "pitch":0.036, "roll":0.024, "fov":65.9,
+    "note":"Compare the flat deck and cross-braced timber supports. The northern crossing is a provisional match. The photograph does not establish the exact site or its condition in spring."
+  },
+  {
+    "id":"wadi", "title":"Southern Old City and wadi", "image":"B02020.jpg", "public":true,
+    "credit":"Australian War Memorial · B02020", "date":"About 1917",
+    "source":"https://www.awm.gov.au/collection/C976370",
+    "width":640, "height":500, "caption":14,
+    "position":[-203.27,1205,660.35], "yaw":-0.12403, "pitch":-1.570796, "roll":0, "fov":43.65,
+    "note":"Follow the blocks to the fork near the eastern edge of town. The road grid guided this approximate overhead view. Dense shadows obscure much of the wadi."
+  },
+  {
+    "id":"arrival", "title":"Enver and Jamal entering Beersheba", "image":"LOC-13709-00151v.jpg", "public":true,
+    "credit":"Library of Congress · American Colony, 150", "date":"Wartime, exact date uncertain",
+    "source":"https://www.loc.gov/resource/ppmsca.13709/?sp=150",
+    "width":1024, "height":690, "caption":81,
+    "position":[-337.2,14.84,274.1], "yaw":-2.314, "pitch":-0.055, "roll":0, "fov":42,
+    "note":"Compare the curbs, low walls and poles on either side of the procession. Market Street is a suggested location. The photograph does not identify the block or date the visit."
   }
 ]

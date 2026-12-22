@@ -44,6 +44,7 @@ export class Batch {
     batch.castShadow = cast
     batch.receiveShadow = true
     scene.add(batch)
+    return batch
   }
 }
 

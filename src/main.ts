@@ -55,6 +55,18 @@ async function start() {
   const obstacle = planting(scene, terrain, gardener.scene, fountain.scene, cloth.scene.position)
   const listen = gardenSound(camera, terrain)
   const floor = railway(scene, world, height)
+  if (new URLSearchParams(location.search).has('structural')) {
+    renderer.shadowMap.enabled = false
+    scene.background = new T.Color(0xf4f7fa)
+    scene.fog = null
+    gardener.scene.visible = cloth.scene.visible = false
+    const plain = new T.MeshLambertMaterial({ side: T.DoubleSide, color: 0xcccccc })
+    const colored = new T.MeshLambertMaterial({ side: T.DoubleSide, vertexColors: true })
+    scene.traverse(object => {
+      if (object.name === 'sky' || object.name === 'vegetation') object.visible = false
+      if (object instanceof T.Mesh) object.material = object.geometry.hasAttribute('color') ? colored : plain
+    })
+  }
   const map = mapView(world, document.querySelector<HTMLCanvasElement>('#map')!, streets)
   const places = destinations(world)
   const garden = civicGarden(world)

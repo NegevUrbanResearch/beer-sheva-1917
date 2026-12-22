@@ -218,7 +218,8 @@ try {
   assert.equal(await mobile.locator('#fit').textContent(), '2×')
   await mobile.locator('#next').tap()
   assert.equal(await mobile.locator('#fit').textContent(), '1×')
-  for (let i = 0; i < 3; i++) await mobile.locator('#prev').tap()
+  const portrait = cameras.filter(c => c.public).findIndex(c => c.id === 'portrait')
+  for (let i = 0; i < publicPhotos.length + 1 - portrait; i++) await mobile.locator('#prev').tap()
   assert.equal(new URL(mobile.url()).searchParams.get('photo'), 'portrait')
   await mobile.locator('#archive').evaluate((img) => img.decode())
   const [original, reproduction] = await mobile.locator('.frame').evaluateAll(frames =>
