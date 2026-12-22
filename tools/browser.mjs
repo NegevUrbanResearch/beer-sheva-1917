@@ -1,7 +1,15 @@
 import assert from 'node:assert/strict'
-import { mkdir } from 'node:fs/promises'
+import { mkdir, readFile } from 'node:fs/promises'
 import { chromium } from 'playwright-core'
 import { preview } from 'vite'
+
+import { nearby } from '../src/map.ts'
+
+const world = JSON.parse(await readFile('dist/world.json', 'utf8'))
+const locate = nearby(world)
+for (const well of world.wells) assert.equal(locate(...well), 'Wells')
+for (const point of world.roads.find((r) => r.id === 'market-road').points)
+  assert.equal(locate(...point), 'Market street')
 
 const server = await preview({ preview: { host: '127.0.0.1', port: 0 } })
 const url = server.resolvedUrls.local[0]

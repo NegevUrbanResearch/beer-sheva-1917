@@ -78,26 +78,42 @@ export function destinations(world: World) {
   ]
 }
 
-export function mapView(world: World, canvas: HTMLCanvasElement) {
-  const ctx = canvas.getContext('2d')!
-  const sites = world.buildings.flatMap((b) => {
-    const name =
-      b.kind === 'mosque'
-        ? 'Great Mosque'
-        : b.kind === 'station'
-          ? 'Railway station'
-          : b.kind === 'hangar'
-            ? 'Aerodrome'
-            : b.kind === 'hospital'
-              ? 'Hospital area'
-              : b.kind === 'residence'
-                ? 'Civic quarter'
-                : ''
-    return name ? [{ name, at: b.at }] : []
-  })
+export function nearby(world: World) {
+  const names: Record<string, string> = {
+    mosque: 'Great Mosque',
+    station: 'Railway station',
+    hangar: 'Aerodrome',
+    hospital: 'Hospital area',
+    residence: 'Civic quarter',
+  }
+  const sites = world.buildings.flatMap(({ kind, at }) => (names[kind] ? [{ name: names[kind], at }] : []))
   for (const at of world.wells) sites.push({ name: 'Wells', at })
   for (const { at } of world.crossings) sites.push({ name: 'Railway bridge', at })
   const market = world.roads.find((r) => r.id === 'market-road')!.points
+  return (x: number, z: number) => {
+    let nearest = Math.hypot(x + 250, z - 320) < 405 ? 'Old City' : 'Negev'
+    let distance = 170
+    for (const site of sites) {
+      const d = Math.hypot(x - site.at[0], z - site.at[1])
+      if (d < distance) {
+        nearest = site.name
+        distance = d
+      }
+    }
+    for (let i = 1; i < market.length; i++) {
+      const [a, b] = market[i - 1],
+        dx = market[i][0] - a,
+        dz = market[i][1] - b
+      const t = Math.min(1, Math.max(0, ((x - a) * dx + (z - b) * dz) / (dx * dx + dz * dz)))
+      if (Math.hypot(x - a - dx * t, z - b - dz * t) < 14) nearest = 'Market street'
+    }
+    return nearest
+  }
+}
+
+export function mapView(world: World, canvas: HTMLCanvasElement) {
+  const ctx = canvas.getContext('2d')!
+  const locate = nearby(world)
   const plots = world.gardens.map((g) => {
     const path = new Path2D()
     for (const p of g.points) path.lineTo(...p)
@@ -171,22 +187,7 @@ export function mapView(world: World, canvas: HTMLCanvasElement) {
     ctx.stroke()
     ctx.fill()
     ctx.restore()
-    let nearest = Math.hypot(x + 250, z - 320) < 405 ? 'Old City' : 'Negev'
-    let distance = 170
-    for (const site of sites) {
-      const d = Math.hypot(x - site.at[0], z - site.at[1])
-      if (d < distance) {
-        nearest = site.name
-        distance = d
-      }
-    }
-    for (let i = 1; i < market.length; i++) {
-      const [a, b] = market[i - 1],
-        dx = market[i][0] - a,
-        dz = market[i][1] - b
-      const t = Math.min(1, Math.max(0, ((x - a) * dx + (z - b) * dz) / (dx * dx + dz * dz)))
-      if (Math.hypot(x - a - dx * t, z - b - dz * t) < 14) nearest = 'Market street'
-    }
+    let nearest = locate(x, z)
     for (const { name, path } of plots) {
       if (ctx.isPointInPath(path, x, z)) nearest = name
     }
