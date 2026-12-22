@@ -1,55 +1,65 @@
-# Spring 1917 civic district
+# Current State & Handoff
 
-Start with the [Serai and garden study](serai.md), [decisions](serai.tsv) and [walk](walk.md). The local build has eleven comparisons. The palace now faces the lane from the mosque. The low house stands behind a smaller planted plot. Its roof still projects too high in both views. The [earlier brief](next-thread.md) and [setback trials](../.claude/handoffs/2026-12-22-151414-civic-walk.md) predate this reconstruction.
+Entry points: [AGENTS.md](../AGENTS.md) (guardrails & thread-stop rules) · [roadmap.md](roadmap.md) (active milestones) · [next-thread.md](next-thread.md) (ready-to-paste kickoff prompt).
 
-The [published viewer](https://negevurbanresearch.github.io/beer-sheva-1917/) includes the walk and nine photo comparisons. Further publication needs separate approval.
+Milestone 1A is complete on `codex/spring-1917`. Commit `e505042` adds the comparison tools and `9565f65` updates the scene. Start Milestone 1B with `python tools/photo_diff.py bridge aerial --grid 3`. The bridge photograph dates to March 1919. The aerial dates to 1 March 1917.
 
-The [local viewer](../README.md) now covers the Old City, civic district, railway and goods yard, three crossings, dry channels, five well sites, the aerodrome, and approaches. It uses 34 road paths and 360 generated volumes. The latter count includes reconstructed subdivisions and sheds. It does not estimate the number of historical houses.
+- **Local viewer:** `4 km × 4 km` navigable terrain (Copernicus 30 m DEM, 36 frustum-cullable tiles, horizon to 19.2 km), 34 roads, 360 generated building volumes, 5 landmark models (`src/landmarks.ts`), 4 Blender `.glb` hero assets (`annex.glb`, `fountain.glb`, `gardener.glb`, `cloth.glb`), modern OSM street labels (EN/HE), optional WebAudio wind, and **11 synced-zoom archive photo comparisons**.
+- **Latest civic layout:** Great Mosque faces south. Government Palace (Serai) is rotated ~90° toward the mosque lane with a 15 m cut garden corner based on the May 1918 aerial (`docs/serai.md`). The Governor's Residence beside the mosque is separated from the gabled house across the garden. The continuous Mosque → Garden → Palace → Market walk works with collision sliding and an animated cloth seller.
+- **Published viewer:** `https://negevurbanresearch.github.io/beer-sheva-1917/` has the earlier 9-photo build. Do not push or redeploy without user approval.
 
-## What to inspect
+## Milestone 1A evidence
 
-| View | What to compare |
+The comparison uses the original camera poses. Photo 3 shows a braced corner and a separate curb. Photo 4 shows wire along the garden, a pale curb beside the tree guards, and an open railing above a low wall across the street. Photo 5 shows the field corner and a break between braced posts. Photo 6 shows stone returns at the fountain entrance. Only photo 3 has a confirmed 1917 date among these four views. The undated portrait supports the capped piers.
+
+The fence coordinates, wire counts, masonry dimensions, and wear patterns are estimates for spring 1917. The scene keeps the 15 m Serai cut and leaves the mapped courthouse lane open. The fence segments also control walking collisions. Street approaches keep their original place labels.
+
+Compare the local `output/photo-diff/civic-comparison.png` with the native overlays in `output/photo-before/` and `output/photo-diff/`. The contact sheet enlarges edges for readability. In photo 5, `line_angles` on the crop x=585..1349, y=1190..1639 with a 45 px minimum found a near-vertical field corner edge at x≈703. The corresponding render edge moved from x≈645 to x≈702. This checks one feature used in the fit. It does not validate the whole scene.
+
+All 11 cameras passed capture and dimension checks. The 3×3 tiles reassembled exactly without the captions. Both npm checks and both walks passed.
+
+## What to Inspect
+
+The linked gallery predates Milestone 1A. For current views, use the live album or the local comparison command below.
+
+| View | Notes |
 | --- | --- |
-| [Mosque comparison](views/pair-mosque.jpg) | Check the dome, blind central bay and minaret against November. The gable no longer appears behind the low range. The side wall and more distant roofs still differ. |
-| [Gabled house comparison](views/pair-residence.jpg) | Compare the gables and the tree guards. The building identification is tentative. |
-| [Gate on foot](views/gate.jpg) | Inspect the wicket, paired columns, stone bases and beds at eye height. |
-| [Garden entrance](views/entrance.jpg) | Follow the braced posts to the basin. Try both sides of the rim. |
-| [Turn at the palace](views/market-turn.jpg) | Follow the road toward the [first shopfronts](views/shops.jpg). |
-| [Cloth seller](views/cloth.jpg) | Approach from the street. The seller lifts one edge, examines it and lowers it. Reduced motion keeps the pose still. |
-| [Court from above](views/court.jpg) | Check the four arches opposite the lower range. Its depth and paving are estimates. |
-| [Residence](views/residence.jpg) | Check the balcony, four front arches and hipped roof. |
-| [Government palace](views/palace.jpg) | Compare the three arches and two recessed bays with the local Serai view. |
-| [Palace street view](views/palace-street.jpg) | Face the arcade from the road between the garden and an inferred planted plot. |
-| [Garden fountain](views/fountain.jpg) | The palace and mosque frame the column. Compare the missing building in the distance. |
-| [Garden](views/garden.jpg) | Check the planting, the axes and the view toward the residence. |
-| [Approach](views/approach.jpg) | The station lies west of the goods yard. The orchard follows the edge of the grid. Compare the [March photograph](aerial.md). |
-| [Mosque](views/mosque.jpg) | Compare the paired windows, door arch, and minaret with P01668.004. The guard trees follow J02503. The positions of the trees are estimates. |
-| [Market](views/market.jpg) | Compare the broad road with H12489. Compare the recessed shopfronts, curbs and wires with the [arrival scene](alignment.md). The awnings, sacks, and folded cloth illustrate possible trade. Their locations are conjectural. |
-| [Railway bridge](views/bridge.jpg) | Compare A01993C with the two groups of arches. See the [separate crossing assumptions](railway.md). |
-| [Touch view](views/touch.jpg) | Check the portrait framing and movement pad. This was Chrome emulation on a desktop. |
+| [Mosque comparison](views/pair-mosque.jpg) | South-facing dome, blind central bay, and minaret vs. Nov 1917. Side wall and distant roofs still differ. |
+| [Government palace](views/pair-palace.jpg) | Garden sits on the left, sparse field on the right. Low house roof still projects ~31 px high. |
+| [Garden fountain](views/pair-fountain.jpg) | Three narrow palace arches appear on the left. Distant 2-storey hipped building behind the fountain is missing/unidentified. |
+| [Civic garden](views/pair-garden.jpg) | Compare fence shape, posts, paths, planting, and gabled house against LOC 134. |
+| [Gabled house](views/pair-residence.jpg) | Compare gables and tree guards. Identification remains tentative. |
+| [Market street](views/market.jpg) | Broad road, recessed shopfronts, curbs, telegraph poles (currently cross-street wires on first 4 segments), cloth seller. |
+| [Railway bridge](views/bridge.jpg) | Compare two arch groups against `A01993C` ([railway notes](railway.md)). |
+| [Approach](views/approach.jpg) | Station, goods yard, orange orchard, wadi crossings, and overall town grid. |
 
-## What needs correction
+## Known Open Items
 
-The most serious geographic issue is the difference between the western alignment and the railway remains. The [eastern correction](registration.md) anchors the longer span and stretches the area in between. A nearby span from the same structure provides limited independent evidence. Preserve both fits until a wider set of ground points or a better source resolves the discrepancy.
+- **Residence enclosure.** The wall base still projects high in photo 4. The undated portrait does not resolve its full extent or exact height.
+- **Garden curb.** The bright curb profile in photo 4 still differs by about 8 px vertically across x=1270..2079. The guard positions remain approximate.
+- **Railway & bridge (Milestone 1B):** Tracks, viaduct geometry, embankments, and station yard need a unified engineering pass grounded in `A01993C` and aerials.
+- **Generic town buildings & unused heritage data (Milestone 2A):** 355 of 360 volumes are generic single-story procedural boxes; `data/preservation.geojson` (65 surveyed 1900–1918 buildings) is not wired into `tools/generate.py` or `src/`. Foliage lacks date palms, cypresses, and tamarisks.
+- **Street life (Milestone 2B):** Only 2 civic figures exist (gardener, cloth seller); no pedestrians, carriage by the Serai, or broader market activity yet.
+- **Unresolved historical/GIS items (do not tunnel-vision):**
+  - ~200 m east–west registration gap between the civic district and railway bridge (`docs/registration.md`); linear stretch kept until independent eastern ground control exists.
+  - Low house roof projects 15–31 px too high in photo 5; 2-storey hipped building behind the fountain and longer building near the reservoir remain unidentified.
+  - 16×20 px palace flag emblem unreadable; spring airfield layout and northern braced crossing (`H12284`) uncertain.
+  - Untested on physical phones, low-end GPUs, and non-Chromium browsers.
 
-The [March overlay](aerial.md) also suggests a longer building near the reservoir. Check its walls and the missing hipped roof behind the fountain against another dated view before attributing either building. Trace the partially enclosed civic plots and compare street widths with an independent scale. Some generated courts and gaps are too regular. The spring airfield layout and the position of the northern braced crossing remain uncertain.
+## Verification Commands
 
-## Civic district
+- `npm test` — geographic consistency checks (`tools/test_world.py`) + TypeScript (`tsc --noEmit`).
+- `npm run build` — production static build into `dist/`.
+- `npm run test:browser` — Playwright Chrome suite (navigation, 14 places, 11 photo pairs, touch layout, screenshots to `output/views/`).
+- `node tools/walk.mjs --breeze` / `node tools/walk.mjs --edges` — continuous civic walk, collision sliding, and cloth animation checks.
+- `node tools/sound.mjs` — opt-in wind audio checks.
+- Install the Python packages with `python -m pip install -r requirements.txt`. The capture uses the project's Playwright, Vite, and local Chrome.
+- `python tools/photo_diff.py --grid 3` captures all 11 live cameras and writes `output/photo-diff/<id>/`. The default grid is 2×2. Pass camera IDs to limit the run.
+- `render.png` and `overlay.png` exclude the bottom caption. Magenta marks the scan, cyan marks the render, and white marks shared edges. The labeled tiles preserve native pixels.
+- Use `--out output/before` to save a baseline. Use `--reuse` only to reprocess saved `canvas.png` files. Omit it after scene edits. See `python tools/photo_diff.py --help` for the measurement helpers.
 
-Start with the [eleven comparisons](photographs.md), [landmark evidence](landmarks.md) and [decision log](civic.tsv). On 22 December 2026, all 42 files in the local manifest matched their hashes. The [shared archive](https://drive.google.com/drive/folders/1sTTWJc2myqp8TBR98Oi5e9Tdzke-7rMh) had no files in New contributions. A later museum account of the mosque clarified which wall faces south.
+## Reference Docs (Keep Intact)
 
-The older west-facing reconstruction put the gabled building behind the mosque. The revised [town plot](../data/town.json) moves the modeled hall center 9.90 m west and 3.30 m south. Its generated envelope changes from 23.17 × 19.71 m to 20.57 × 15.19 m. The visible hall and portico still span 20 × 15 m. The position within the tilted compound remains an estimate. That earlier mosque revision left the other 359 buildings, roads and garden coordinates fixed.
-
-The [earlier palace alignment study](alignment.md) preserves the old market-axis experiment. The current [photograph study](serai.md) uses separate sites for the low house and the small bright roof behind the palace. The second planted plot, field extent and palace depth remain estimates. Distant terrain extends to 19.2 km, though the garden horizon remains lower than in the photograph.
-
-Read the [Mandate brief](mandate-evidence.md) and [map comparison](mandate-map.md) before extending the date. The street grid persists while specific buildings, the garden and railway change. Keep later material dated separately. The [Drive packet](https://drive.google.com/drive/folders/1swlf3tXBCS4vNDD37U99PBeo_HwiJAiW) contains source pages, readings, comparisons and provenance.
-
-The gardener is one static reconstruction. The [well photograph](evidence.md) informed the pose. The optional wind in **?** is simulated. Keep [documented occupations separate from staged scenes](findings.md). Preserve walking and free flight.
-
-## Verification
-
-The [automated checks](../tools/browser.mjs) launch a production preview. They exercise the approach, walking into the mosque frontage, keyboard and pointer look, ascent and descent, landing, fourteen destinations, display visibility, reduced motion, and touch movement. They check for JavaScript and shader errors. The [sound test](../tools/sound.mjs) checks opt-in, attenuation, suspension and touch controls. The [turn test](browser.md) measures desktop frame intervals. The camera samples do not judge visual fidelity. Review the images after changing geometry or light.
-
-The [geography tests](../tools/test_world.py) check the exported scene against the generator, holdout distances, scale, route and plot constraints, coverage, and elevation. They cannot validate a historical interpretation by themselves. The [decision log](milestone.tsv) records the changes prompted by the checks.
-
-The counter, fence, fountain basin, wire poles, gardener and trunks block walking. The four axial entrances and the circular path are clear. Other exterior collision volumes are simplified. Walkers can pass through some small objects and bridge supports. Free flight can pass through structures. We have not tested a physical phone, lower-end hardware, or browsers outside Chromium.
+- Civic/Serai: [serai.md](serai.md), [photographs.md](photographs.md), [landmarks.md](landmarks.md), [walk.md](walk.md)
+- Geography/Archive: [aerial.md](aerial.md), [registration.md](registration.md), [geography.md](geography.md), [town.md](town.md), [railway.md](railway.md), [streets.md](streets.md), [archive.md](archive.md), [evidence.md](evidence.md)
+- Future eras (Phase 4): [mandate-evidence.md](mandate-evidence.md), [mandate-map.md](mandate-map.md)
