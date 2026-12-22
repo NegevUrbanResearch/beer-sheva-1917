@@ -4,7 +4,7 @@ Entry points: [AGENTS.md](../AGENTS.md) (guardrails & thread-stop rules) · [roa
 
 ## Current State Summary
 
-Milestone 1C is complete locally on `codex/spring-1917`. Commits `2f07b88`, `be38afd`, and `85b052a` cover the diagnostic baseline, civic geometry, and railway changes. **Milestone 2A is next.**
+Milestone 2A is complete locally on `codex/spring-1917`. Commit `002302e` adds the town comparison crops. Commit `8399552` adds five building forms, three tree species, and the market walk. **Milestone 2B is next.**
 
 The local viewer has 16 synchronized photo pairs. It keeps the 4 km square terrain, the 34 roads, the surveyed building locations, and the two existing figures. The mosque faces south. The Serai retains the 15 m garden cut based on the May 1918 aerial. The Governor's Residence and the gabled house across the garden are separate buildings.
 
@@ -12,13 +12,39 @@ The [published viewer](https://negevurbanresearch.github.io/beer-sheva-1917/) re
 
 ## Immediate Next Steps
 
-Start **Milestone 2A** with the [kickoff prompt](next-thread.md). Run `python tools/photo_diff.py wadi arrival aerial market --out output/2a-before` before changing the town. Compare the March aerial and B02020 with the two street views. Use the normal renders for vegetation. Check preservation dates before adding buildings. Keep street life for 2B.
+Start **Milestone 2B** with the [kickoff prompt](next-thread.md). Capture the civic and market views before editing. Check the [Serai](serai.md) and [street photographs](photographs.md) for evidence of people, animals, and vehicles. Keep the procession in the arrival photograph separate from everyday street activity. The two existing figures are the gardener and cloth seller.
 
 ## Important Context
 
 The survey controls the railway. No independent eastern control emerged. The existing 200 m east-west registration gap remains.
 
+### Milestone 2A evidence
+
+**Sources.** The 1 March 1917 aerial and AWM B02020, dated about 1917, show separate roofs and open yards. AWM H12489, catalogued 30 October 1917, shows repeated shop openings. The arrival print is undated and its block remains uncertain. These views guide the reconstruction. They do not establish the exact appearance of a particular shop in spring.
+
+**Preservation records.** Of the 64 [modern points](../data/preservation.geojson), two say 1900 to 1908. Neither falls inside a traced plot. Another 61 extend to 1918. The generator excludes row 921 because its date reads `1900-19189`. It converts modern coordinates directly to local metres and tests overlap within selected house and block plots. It prefers a wing that contains a point, then the largest eligible footprint. This changed the choice in `shops-east`, `east-compound`, `central-south`, and `orchard-turn`. A repeated card number cannot add buildings. All 361 building centers, 34 road traces, gardens, and railway tracks match the baseline.
+
+**Reconstruction.** The model applies five inferred forms to 63 existing volumes. There are 15 open courtyards, 16 tiled roofs, seven two-story houses, nine hospital frontages, and 16 shopfronts. The right side of the market view has recessed arches and the left has flat lintels. The courtyard walls and wings share one plan with the map, shadows, and walking collisions. The [planting list](../data/planting.json) adds 11 date palms, six cypresses, and 11 tamarisks. Species, sites, and heights are conjectural. The orange garden retains its citrus rows.
+
+**Photo checks.** The table gives symmetric mean nearest-edge distances in native scan pixels. Lower values mean closer edges. Both runs used the same cameras and crop bounds. The baseline scene was `5c7ce92`. The structural pass hides foliage, people, and shadows. The normal views show the tamarisk in `arrival`, the cypress in `market`, and palms in the orange garden.
+
+| Camera and crop | Before | After |
+| --- | ---: | ---: |
+| Wadi, southern blocks | 2.51 | 2.46 |
+| Arrival, east row | 5.89 | 5.12 |
+| Arrival, west row | 9.56 | 8.84 |
+| March aerial, hospitals | 3.94 | 3.90 |
+| March aerial, market | 4.62 | 4.59 |
+| Market, left row | 5.32 | 5.29 |
+| Market, shop arches | 4.02 | 3.14 |
+
+The full arrival frame worsened from 33.21 to 33.32 px. The scan includes riders and a print border. Both affect the score. The small aerial changes do not verify individual roofs. All 32 tiles from the two runs reproduced the scan pixels. The comparison sheets are in `output/2a-after/`. Run `python tools/photo_diff.py wadi arrival aerial market --out output/2a-after` and `python tools/photo_report.py output/2a-before output/2a-after --views wadi arrival aerial market` to refresh them locally.
+
+**Walking checks.** Both npm suites and the default, `--town`, `--edges`, and `--breeze` walks passed. Rays through the rendered scene found open sky and a clear gate at each of the 15 courtyards. The town walk enters and leaves the court at `bazaar-south-east`. The new tree trunks are more than 2 m outside the road corridors and building footprints.
+
 ### Milestone 1C evidence
+
+Commits `2f07b88`, `be38afd`, and `85b052a` cover the diagnostic baseline, civic geometry, and railway changes.
 
 The [Bain catalogue](https://www.loc.gov/item/2014688959/) dates the gateway photograph to 1900 to 1915. The stone piers stand to the right of the temporary ceremonial arch. The model uses the permanent masonry, a low plinth, capped piers, iron rails, and a kiosk. The railings stop at the mapped courthouse lane and resume across it. The gate dimensions and narrower three-bay Residence front are estimates from the garden and Bain views. The survey center stays fixed.
 
@@ -95,8 +121,8 @@ The linked gallery predates Milestone 1A. For current views, use the live album 
 - **Garden curb.** The bright curb profile in photo 4 still differs by about 8 px vertically across x=1270..2079. The guard positions remain approximate.
 - **Bridge.** The bank still differs from A01993C. At x = 65, 123, 175 and 221 the first deck edge remains 2 to 4 pixels low.
 - **Goods siding.** In the March aerial crop x = 125..234, y = 790..915, `line_angles` with a 35 px minimum found long edges near −79° in the scan and −67° in the render. Keep the survey trace. The number of parallel tracks remains uncertain.
-- **Milestone 2A.** The town still repeats simple buildings and trees. The unused `data/preservation.geojson` contains 64 modern points, including one malformed date. Record 123 for the tower comes from the separate full inventory.
-- **Street life (Milestone 2B):** Only 2 civic figures exist (gardener, cloth seller); no pedestrians, carriage by the Serai, or broader market activity yet.
+- **Town details.** Individual yards, upper floors, and plant species remain uncertain. No local evidence established a prickly-pear hedge. Tower record 123 comes from the separate full inventory.
+- **Street life (Milestone 2B).** Pedestrians, a carriage by the Serai, and light market activity remain to be added.
 - **Unresolved historical/GIS items (do not tunnel-vision):**
   - ~200 m east–west registration gap between the civic district and railway bridge (`docs/registration.md`); linear stretch kept until independent eastern ground control exists.
   - Low house roof projects 15–31 px too high in photo 5; 2-storey hipped building behind the fountain and longer building near the reservoir remain unidentified.
@@ -109,6 +135,7 @@ The linked gallery predates Milestone 1A. For current views, use the live album 
 - `npm run build` — production static build into `dist/`.
 - `npm run test:browser` — Playwright Chrome suite (navigation, 14 places, 16 photo pairs, touch layout, screenshots to `output/views/`).
 - `node tools/walk.mjs --breeze` / `node tools/walk.mjs --edges` — continuous civic walk, collision sliding, and cloth animation checks.
+- `node tools/walk.mjs --town` checks the market, courtyard, and eastern streets. Screenshots and poses go to `output/town/`.
 - `node tools/sound.mjs` — opt-in wind audio checks.
 - Install the Python packages with `python -m pip install -r requirements.txt`. The capture uses the project's Playwright, Vite, and local Chrome.
 - `python tools/photo_diff.py --grid 3` captures all 16 pairs in `output/photo-diff/<id>/`. The default grid is 2×2. Pass camera IDs to restrict a run.

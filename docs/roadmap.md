@@ -25,17 +25,17 @@ Chronological plan for Beer Sheva Old City reconstruction. Work one milestone pe
 
 ## Phase 2 — 1917 Town Kit & Light Living City (~80% 1917 Milestone)
 
-### Milestone 2A (active next) · Ottoman buildings and vegetation
-- [ ] Capture `wadi` (B02020), `arrival` (LOC 00151), `aerial` (1 March 1917), and `market` before edits. Check vegetation in the normal renders. The structural pass hides it.
-- [ ] Use the 64 modern reference points in `data/preservation.geojson` in `tools/generate.py`. Check dates and existing landmarks before inferring spring 1917 buildings.
-- [ ] Replace uniform single-story box repetition with 4–5 reusable Ottoman building archetypes (courtyard compounds, pitched/tiled roofs, two-story stone houses, institutional facades for hospital/school blocks).
-- [ ] Add varied arid/Levantine vegetation (date palms, cypresses, tamarisks, prickly-pear hedges where supported) in `src/planting.ts` / `src/trees.ts`.
-- **Done when:** Town streets beyond the civic corner read as varied Ottoman architecture rather than uniform procedural boxes, and `npm test` + `npm run test:browser` pass.
+### Milestone 2A (complete locally) · Ottoman buildings and vegetation
+- [x] Compare `wadi`, `arrival`, `aerial`, and `market` before and after the changes. All seven fixed crops improved. The full arrival frame scored slightly worse. See the [measurements and limits](handoff.md#milestone-2a-evidence).
+- [x] Check all 64 modern preservation records against the survey and landmarks. Exclude the malformed date. Use overlaps only to choose between existing wings.
+- [x] Model open courtyard compounds, tiled roofs, two-story stone houses, hospital facades, and market shopfronts. Keep the original plot boundaries, landmarks, and roads.
+- [x] Add date palms, cypresses, and tamarisks. Check the normal renders and keep the citrus rows. No local evidence supported a prickly-pear hedge.
+- [x] Pass both npm suites and the civic and town walks. Check that the courtyard gates open onto walkable yards.
 
-### Milestone 2B: Light, Grounded Street Life
-- [ ] Populate the completed 1917 stage with restrained, period-grounded activity: a handful of walking/standing pedestrians, a horse carriage near the Serai (visible in the palace photograph), and light market activity along KKL Street.
+### Milestone 2B (active next) · Light street life
+- [ ] Check the period views and add a few walking or standing pedestrians, a horse-drawn carriage near the Serai, and light activity along Market Street. KKL is the modern street name.
 - [ ] Keep reduced-motion support intact and maintain smooth walking performance.
-- **Done when:** Walking Mosque → Garden → Palace → Market feels inhabited without clutter or speculative crowd density, and `npm test` + `npm run test:browser` + `node tools/walk.mjs` pass.
+- [ ] Walk from the mosque through the garden to the palace and market. Keep the lanes, shop approaches, and courtyard gates clear. Run both npm suites, `node tools/walk.mjs --breeze`, and `node tools/walk.mjs --town`.
 
 ## Phase 3 — Multi-Era Architecture Seam
 
