@@ -4,3 +4,5 @@ ts	phase	decision	why	evidence	result
 2026-12-22T11:46:13.4860278+02:00	tracing	Separate inked plots from generated buildings	Aerials show open yards and a divided civic garden	docs/town.md	Gershon site clear
 2026-12-22T11:46:13.4912533+02:00	terrain	Use filtered modern relief and survey-based channels	No reliable spring contours yet	docs/geography.md	Rebuild produced identical file hashes twice
 2026-12-22T11:46:13.4947567+02:00	roads	Route approaches around the goods sheds and west annex	Initial trace ran through buildings	tools/test_world.py	Five tests passed
+2026-12-22T11:53:42.8189038+02:00	aerial	Add cultivated beds and crossed circular garden paths	The newly located March aerial shows both	docs/aerial.md	Four excluded crossings differ by 1.7 to 12.3 image pixels
+2026-12-22T11:53:42.8257128+02:00	airfield	Omit tentative camp and model two possible arched shelters	Two accounts put the squadron in Ramleh by early March	docs/spring.md	360 volumes remain

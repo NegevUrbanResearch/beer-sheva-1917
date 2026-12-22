@@ -124,13 +124,15 @@ def compile_world():
         else:
             buildings.extend(outline(plot, roads))
     for kind, entries in [("station", [area["station"]]), ("shed", area["sheds"]),
-                          ("hangar", area["hangars"]), ("tent", [p + [7, 5, 4] for p in area["camp"]])]:
+                          ("airfield", area["hangars"])]:
         for i, (u, v, w, d, degrees) in enumerate(entries):
             a = math.radians(degrees)
             at = local(u, v)
             b = angle(at, local(u+30*math.cos(a), v+30*math.sin(a)))
-            buildings.append(structure(f"{kind}-{i}", kind, at, w, d, b + (math.pi if kind == "station" else 0)))
-    world.update(buildings=buildings, gardens=gardens)
+            buildings.append(structure(f"{kind}-{i}", "hangar" if kind == "airfield" and w >= 30 else
+                                       "shed" if kind == "airfield" else kind, at, w, d, b + (math.pi if kind == "station" else 0)))
+    world.update(buildings=buildings, gardens=gardens,
+                 cultivation=[[local(*p) for p in field] for field in area["cultivation"]])
     return world
 
 

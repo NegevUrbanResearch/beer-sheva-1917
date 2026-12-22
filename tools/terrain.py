@@ -64,10 +64,26 @@ def generate_terrain(tile, world, output):
     grove = Image.new("L", surface.size)
     for plot in world["gardens"]:
         ImageDraw.Draw(grove).polygon([pixel(p) for p in plot["points"]], fill=255)
+        if plot["kind"] == "garden":
+            corners = np.array(plot["points"])
+            x0, z0 = pixel(corners.mean(axis=0))
+            beds = ImageDraw.Draw(grove)
+            beds.ellipse((x0-15, z0-15, x0+15, z0+15), outline=0, width=2)
+            for i in range(2):
+                beds.line([pixel((corners[j]+corners[(j+1)%4])/2) for j in (i, i+2)], fill=0, width=3)
+    beds = ImageDraw.Draw(grove)
+    for field in world["cultivation"]:
+        a, b, c, d = np.array(field)
+        beds.polygon([pixel(p) for p in field], fill=203)
+        for t in np.arange(.025, 1, .05):
+            beds.line([pixel(a+t*(b-a)), pixel(d+t*(c-d))], fill=140, width=1)
+        for t in (1/3, 2/3):
+            beds.line([pixel(a+t*(d-a)), pixel(b+t*(c-b))], fill=0, width=3)
+        beds.line([pixel((a+b)/2), pixel((c+d)/2)], fill=0, width=3)
     center = len(axis) // 2
     radius = EXTENT // 8
     area = slice(center - radius, center + radius + 1)
     wash = Image.fromarray(np.uint8(mask[area, area] * 255))
     wash = wash.resize((2 * EXTENT + 8,) * 2, Image.Resampling.BILINEAR).crop((4, 4, 4100, 4100))
     Image.merge("RGB", (surface.filter(ImageFilter.GaussianBlur(.95)), wash,
-                        grove.filter(ImageFilter.GaussianBlur(2)))).save(output / "surface.png")
+                        grove.filter(ImageFilter.GaussianBlur(.55)))).save(output / "surface.png")
