@@ -2,13 +2,39 @@
 
 Entry points: [AGENTS.md](../AGENTS.md) (guardrails & thread-stop rules) · [roadmap.md](roadmap.md) (active milestones) · [next-thread.md](next-thread.md) (ready-to-paste kickoff prompt).
 
-Milestone 1A is complete on `codex/spring-1917`. Commit `e505042` adds the comparison tools and `9565f65` updates the scene. Start Milestone 1B with `python tools/photo_diff.py bridge aerial --grid 3`. The bridge photograph dates to March 1919. The aerial dates to 1 March 1917.
+## Current State Summary
 
-- **Local viewer:** `4 km × 4 km` navigable terrain (Copernicus 30 m DEM, 36 frustum-cullable tiles, horizon to 19.2 km), 34 roads, 360 generated building volumes, 5 landmark models (`src/landmarks.ts`), 4 Blender `.glb` hero assets (`annex.glb`, `fountain.glb`, `gardener.glb`, `cloth.glb`), modern OSM street labels (EN/HE), optional WebAudio wind, and **11 synced-zoom archive photo comparisons**.
+Milestone 1B is complete locally on `codex/spring-1917` in `95ad4d8`. The railway connects the passenger station and goods yard to the wadi crossings. Milestone 2A is next.
+
+- **Local viewer.** The 4 km × 4 km terrain uses the Copernicus 30 m DEM, 36 terrain tiles and a horizon at 19.2 km. The scene has 34 roads, 361 building volumes, 6 landmark models and 4 Blender assets (`annex.glb`, `fountain.glb`, `gardener.glb`, `cloth.glb`). The viewer includes modern street labels in English and Hebrew, optional wind audio and 11 archive comparisons with synchronized zoom.
 - **Latest civic layout:** Great Mosque faces south. Government Palace (Serai) is rotated ~90° toward the mosque lane with a 15 m cut garden corner based on the May 1918 aerial (`docs/serai.md`). The Governor's Residence beside the mosque is separated from the gabled house across the garden. The continuous Mosque → Garden → Palace → Market walk works with collision sliding and an animated cloth seller.
 - **Published viewer:** `https://negevurbanresearch.github.io/beer-sheva-1917/` has the earlier 9-photo build. Do not push or redeploy without user approval.
 
-## Milestone 1A evidence
+## Immediate Next Steps
+
+Start 2A with `python tools/photo_diff.py aerial market --grid 3 --out output/town-before`. The aerial dates to 1 March 1917. The market photo dates to 30 October 1917 in the AWM catalogue. Use the [kickoff prompt](next-thread.md) for the building and vegetation work. Keep street life for 2B.
+
+## Important Context
+
+The survey controls the rail alignments. Keep the existing registration until an independent eastern control point resolves the 200 m gap.
+
+### Milestone 1B evidence
+
+**Spring 1917.** The survey sheet reproduced on 13 June distinguishes the passenger station, goods station, branches and viaducts. The 1 March aerial shows the goods sheds near the lower left and part of the southern crossing at the upper left. The passenger station and tower project below the frame.
+
+**Later evidence.** March 1919 photo [A01993C](https://www.awm.gov.au/collection/C1004000) shows the low deck edge and an earth bank covering part of the last arch. Five piers helped set the camera. No later aerial supplied spring railway geometry. The May 1918 aerial used for the Serai belongs to the civic work.
+
+**Tower.** Modern municipal record 123 in `archives/preservation.json` names the water tower. Its centre projects near survey pixel (1405, 1303). The [historical description](https://www.en.kotar.co.il/KotarApp/Index/Chapter.aspx?nBookID=98747932&nTocEntryID=98749234) describes two iron tanks above an oval stone building. The model estimates the footprint from the recorded 62.1 m² area. The height, pipework and bend in the railside path are inferred. This western reference does not resolve the eastern registration gap.
+
+**Reconstruction.** The rails, sleepers, ballast and walking surface share one elevation profile. The 2.5% grade limit, level junctions, crossing planks, platform, dock and use of `shed-17` for loading are estimates. The [railway notes](railway.md) explain the gauge, span counts and provisional northern trestle.
+
+**Checks.** Both npm suites passed. `node tools/railway.mjs` samples both rails every 0.5 m along each survey segment. All 11,460 sections passed the clearance and walking checks. The test also checks the five road crossings, both platforms and the routes above and below each bridge.
+
+Compare `output/rail-before/` with `output/rail-after/`. Both fresh overlays match the native scans in size. All 18 tiles reassemble exactly after removing their labels. See `output/rail-after/overview.jpg` for the yard, crossings and bridge approaches. These files stay local.
+
+### Milestone 1A evidence
+
+Commit `e505042` adds the comparison tools and `9565f65` updates the civic scene.
 
 The comparison uses the original camera poses. Photo 3 shows a braced corner and a separate curb. Photo 4 shows wire along the garden, a pale curb beside the tree guards, and an open railing above a low wall across the street. Photo 5 shows the field corner and a break between braced posts. Photo 6 shows stone returns at the fountain entrance. Only photo 3 has a confirmed 1917 date among these four views. The undated portrait supports the capped piers.
 
@@ -37,8 +63,9 @@ The linked gallery predates Milestone 1A. For current views, use the live album 
 
 - **Residence enclosure.** The wall base still projects high in photo 4. The undated portrait does not resolve its full extent or exact height.
 - **Garden curb.** The bright curb profile in photo 4 still differs by about 8 px vertically across x=1270..2079. The guard positions remain approximate.
-- **Railway & bridge (Milestone 1B):** Tracks, viaduct geometry, embankments, and station yard need a unified engineering pass grounded in `A01993C` and aerials.
-- **Generic town buildings & unused heritage data (Milestone 2A):** 355 of 360 volumes are generic single-story procedural boxes; `data/preservation.geojson` (65 surveyed 1900–1918 buildings) is not wired into `tools/generate.py` or `src/`. Foliage lacks date palms, cypresses, and tamarisks.
+- **Bridge.** The bank still differs from A01993C. At x = 65, 123, 175 and 221 the first deck edge remains 2 to 4 pixels low.
+- **Goods siding.** In the March aerial crop x = 125..234, y = 790..915, `line_angles` with a 35 px minimum found long edges near −79° in the scan and −67° in the render. Keep the survey trace. The number of parallel tracks remains uncertain.
+- **Milestone 2A.** The town still repeats simple buildings and trees. The unused `data/preservation.geojson` contains 64 modern points, including one malformed date. Record 123 for the tower comes from the separate full inventory.
 - **Street life (Milestone 2B):** Only 2 civic figures exist (gardener, cloth seller); no pedestrians, carriage by the Serai, or broader market activity yet.
 - **Unresolved historical/GIS items (do not tunnel-vision):**
   - ~200 m east–west registration gap between the civic district and railway bridge (`docs/registration.md`); linear stretch kept until independent eastern ground control exists.
@@ -48,7 +75,7 @@ The linked gallery predates Milestone 1A. For current views, use the live album 
 
 ## Verification Commands
 
-- `npm test` — geographic consistency checks (`tools/test_world.py`) + TypeScript (`tsc --noEmit`).
+- `npm test` runs the Python tests, TypeScript checks and railway geometry checks.
 - `npm run build` — production static build into `dist/`.
 - `npm run test:browser` — Playwright Chrome suite (navigation, 14 places, 11 photo pairs, touch layout, screenshots to `output/views/`).
 - `node tools/walk.mjs --breeze` / `node tools/walk.mjs --edges` — continuous civic walk, collision sliding, and cloth animation checks.

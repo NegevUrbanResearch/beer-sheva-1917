@@ -9,16 +9,16 @@ Chronological plan for Beer Sheva Old City reconstruction. Work one milestone pe
 - [x] Fit braced fences, the field opening, the residence wall and railings, street curbs, and worn plot edges to photos 3 through 6. See the [handoff](handoff.md) for evidence and limits.
 - [x] Verify the overlays, tile reconstruction, unit tests, browser suite, and both civic walks.
 
-### Milestone 1B (active next) · Railway, bridges and station yard
-- [ ] Run `python tools/photo_diff.py bridge aerial --grid 3`. Compare the March 1919 bridge photo (`A01993C`) with the March 1917 aerial and survey. Keep later evidence distinct.
-- [ ] Reconstruct railway tracks, sleepers/ballast, embankment transitions, viaduct/bridge arch geometry, and station yard details (water tower, platform, goods area) as one continuous system grounded in the survey and photos.
-- [ ] Preserve the documented ~200 m east–west registration gap note until independent eastern ground control is found (do not endlessly tweak the linear stretch).
-- **Done when:** Bridge, crossings, embankments, and station yard match visible evidence in `A01993C` and aerials without floating/sinking tracks, and `npm test` + `npm run test:browser` pass.
+### Milestone 1B (complete) · Railway, bridges and station yard
+- [x] Connect the five survey lines, sleepers, ballast, fills, five road crossings and three bridge decks. Keep the two groups of five and fifteen stone arches.
+- [x] Add the passenger platform, twin-tank water tower, loading dock and goods shed doors.
+- [x] Check the 1 March 1917 aerial and March 1919 bridge photo separately. Keep the 200 m east-west registration gap. See the [handoff](handoff.md) for the remaining differences.
+- [x] Verify track clearance and walking heights with `npm test`. Run `npm run test:browser` and check both fresh overlays.
 
 ## Phase 2 — 1917 Town Kit & Light Living City (~80% 1917 Milestone)
 
-### Milestone 2A: Ottoman Architectural Kit & Varied Vegetation
-- [ ] Wire `data/preservation.geojson` (65 surveyed 1900–1918 heritage buildings already on disk, currently unused) into `tools/generate.py`.
+### Milestone 2A (active next) · Ottoman buildings and vegetation
+- [ ] Use the 64 modern reference points in `data/preservation.geojson` in `tools/generate.py`. Check dates and existing landmarks before inferring spring 1917 buildings.
 - [ ] Replace uniform single-story box repetition with 4–5 reusable Ottoman building archetypes (courtyard compounds, pitched/tiled roofs, two-story stone houses, institutional facades for hospital/school blocks).
 - [ ] Add varied arid/Levantine vegetation (date palms, cypresses, tamarisks, prickly-pear hedges where supported) in `src/planting.ts` / `src/trees.ts`.
 - **Done when:** Town streets beyond the civic corner read as varied Ottoman architecture rather than uniform procedural boxes, and `npm test` + `npm run test:browser` pass.
