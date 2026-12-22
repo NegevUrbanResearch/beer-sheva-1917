@@ -230,8 +230,9 @@ async function start() {
   function approach(dt: number) {
     intro = Math.min(1, intro + dt / 5.4)
     const t = (1 + Math.cos(Math.PI * intro)) * 0.5
-    p.set(landing.x - 590 * t * t, landing.y + 445 * t ** 2.4, landing.z - 180 * t * t)
-    yaw = startYaw - 0.61 * t
+    yaw = T.MathUtils.lerp(startYaw, Math.atan2(-590, -180), t)
+    const range = Math.hypot(590, 180) * t * t
+    p.set(landing.x + range * Math.sin(yaw), landing.y + 445 * t ** 2.4, landing.z + range * Math.cos(yaw))
     pitch = places[0].tilt - 0.77 * t
   }
   album(

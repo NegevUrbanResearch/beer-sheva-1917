@@ -37,12 +37,12 @@ const iron = 0x453e32
 const tile = 0xaa5639
 const pi = Math.PI
 
-function stoneMaterial() {
+export function stoneMaterial() {
   const material = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.93 })
   material.onBeforeCompile = (shader) => {
     shader.vertexShader =
       `
-      attribute float coursed;
+      attribute float _coursed;
       varying vec4 face;
     ` +
       shader.vertexShader.replace(
@@ -50,7 +50,7 @@ function stoneMaterial() {
         `
       #include <begin_vertex>
       vec2 wall = vec2(dot(position.xz, vec2(normal.z, -normal.x)), position.y);
-      face = vec4(abs(normal.y) > 0.7 ? position.xz : wall, position.y, coursed);
+      face = vec4(abs(normal.y) > 0.7 ? position.xz : wall, position.y, _coursed);
     `,
       )
     shader.fragmentShader =
@@ -126,7 +126,7 @@ class Masonry {
     for (let i = 0; i < count; i++) paint.toArray(colors, i * 3)
     geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3))
     geometry.setAttribute(
-      'coursed',
+      '_coursed',
       new THREE.BufferAttribute(new Float32Array(count).fill(color === ashlar ? 1 : 0), 1),
     )
     this.parts.push(geometry)

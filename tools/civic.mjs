@@ -31,7 +31,7 @@ try {
     await page.locator('#next').click()
   }
   await page.keyboard.press('Escape')
-  for (const id of ['mosque', 'garden', 'residence', 'palace']) {
+  for (const id of ['mosque', 'garden', 'residence', 'palace', 'court']) {
     await page.locator('#places').click()
     const place = places.find(({ name }) => name.toLowerCase().includes(id))
     await page.getByRole('button', { name: new RegExp('^' + place.name) }).click()

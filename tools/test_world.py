@@ -1,4 +1,5 @@
 import json
+import math
 import unittest
 from pathlib import Path
 
@@ -43,6 +44,30 @@ class WorldTest(unittest.TestCase):
         self.assertTrue(any(b["kind"] == "hangar" for b in self.world["buildings"]))
         for road in self.world["roads"]:
             self.assertTrue(LineString(road["points"]).is_simple, road["id"])
+
+    def test_mosque_compound(self):
+        hall = next(b for b in self.world["buildings"] if b["kind"] == "mosque")
+        angle = hall["bearing"]
+        self.assertGreater(math.cos(angle), 0.9, "The gate faces south")
+        annex = json.loads((ROOT / "data/annex.json").read_text())
+        x, z = hall["at"]
+        u, v = annex["x"], annex["z"]
+        w, d = annex["width"] / 2, annex["depth"] / 2
+        footprint = box(x + u - w, z + v - d, x + u + w, z + v + d)
+        court = affinity.rotate(footprint, angle, origin=(x, z), use_radians=True)
+        for road in self.world["roads"]:
+            self.assertGreater(court.distance(LineString(road["points"])), road["width"] / 2, road["id"])
+        cameras = json.loads((ROOT / "data/cameras.json").read_text())
+        photo = next(view for view in cameras if view["id"] == "mosque")
+        cx, _, cz = photo["position"]
+        self.assertGreater(cz, z)
+        half_angle = math.atan(math.tan(math.radians(photo["fov"] / 2)) * photo["width"] / photo["height"])
+        house = next(b for b in self.world["buildings"] if b["kind"] == "residence")
+        dx, dz = house["at"][0] - cx, house["at"][1] - cz
+        radius = math.hypot(house["width"], house["depth"]) / 2
+        bearing = math.atan2(dx, -dz) + photo["yaw"]
+        self.assertGreater(bearing - math.asin(radius / math.hypot(dx, dz)), half_angle,
+                           "The residence falls outside the right edge of P01668.004")
 
     def test_access(self):
         roads = union_all([LineString(r["points"]).buffer(r["width"] / 2) for r in self.world["roads"]])

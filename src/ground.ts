@@ -121,7 +121,7 @@ function streetDetail(world: World) {
           'wall',
         )
       }
-      const edge = kind === 'mosque' ? 0.285 : 0.08
+      const edge = kind === 'mosque' ? 0.52 : 0.08
       stamp(x, z, bearing, w / 2 + edge, d / 2 + edge, 'wall')
     }
   }

@@ -202,8 +202,8 @@ export function planting(scene: T.Scene, { world, height }: Terrain) {
     return [mosque.at[0] + u * cos - v * sin, mosque.at[1] + u * sin + v * cos]
   }
   for (const [left, right] of [
-    [-11, 1],
-    [10, 20],
+    [-9, 3],
+    [10, 22],
   ]) {
     for (let i = left; i < right; i++) {
       const [a, b] = court(i + 0.5, 14.4)
@@ -217,10 +217,20 @@ export function planting(scene: T.Scene, { world, height }: Terrain) {
     }
   }
   // P01668.004 shows low beds along the court.
-  for (const u of [-9, -6.8, -4.6, -2.4, -0.2, 11.7, 14.1, 16.5]) {
+  for (const u of [-7.8, -5.5, -3.2, -0.9, 1.4, 11.7, 14.1, 16.5, 18.8, 20.9]) {
     shrub(...court(u, 10.4 + rng()), 0.79 + rng() * 0.88)
     shrub(...court(u - 0.45, 12.5 + rng()), 0.51 + rng() * 0.5)
     shrub(...court(u - 0.98, 11.6 + beds()), 0.44 + beds() * 0.43)
+  }
+  const [corner, , , far] = world.cultivation[0]
+  const row = Math.atan2(far[1] - corner[1], far[0] - corner[0])
+  for (let i = 0; i < 8; i++) {
+    for (let j = 0; j < 4; j++) {
+      const u = 3 + i * 4.1 + beds() * 0.7, v = 2 + j * 3.7 + beds() * 0.6
+      const x = corner[0] + u * Math.cos(row) + v * Math.sin(row)
+      const z = corner[1] + u * Math.sin(row) - v * Math.cos(row)
+      tree(x, z, 1.32 + beds() * 1.22)
+    }
   }
   for (const [a, b, c, d] of world.cultivation) {
     for (let i = 0; i < 24; i++)

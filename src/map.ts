@@ -14,9 +14,9 @@ export function destinations(world: World) {
   return [
     {
       name: 'Great Mosque',
-      description: 'The prayer hall and minaret face the open court.',
-      at: offset(home, -35, 13),
-      target: home,
+      description: 'Look across the street toward the south gate and prayer hall.',
+      at: offset(home, 9.5, 35),
+      target: offset(home, 5, -0.9),
       tilt: 0.17,
     },
     {
@@ -81,6 +81,14 @@ export function destinations(world: World) {
       at: offset(palace, 23, 10),
       target: palace,
       tilt: 0.16,
+    },
+    {
+      name: 'Above the mosque court',
+      description: 'Fly over the portico and the three rooms opposite it.',
+      at: offset(home, 21, 9),
+      target: offset(home, 10, -2),
+      tilt: -0.77,
+      altitude: 17,
     },
     {
       name: 'Above the Old City',

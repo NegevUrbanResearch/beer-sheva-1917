@@ -62,7 +62,7 @@ try {
   const page = await open({ viewport: { width: 1440, height: 900 } })
   assert.ok((await view(page))[5] > 100, 'Opening aerial')
   await capture(page, 'approach')
-  await waitFor(page, 0, destinations(world)[0].at[0], 0.002)
+  await waitFor(page, 4, destinations(world)[0].tilt, 0.0001)
   await waitFor(page, 5, 1.68, 0.015)
   const home = await view(page)
   assert.ok(home[4] > 0.16)
@@ -104,6 +104,7 @@ try {
     'airfield',
     'residence',
     'palace',
+    'court',
     'overview',
   ].entries()) {
     await page.locator('#places').click()
@@ -113,6 +114,7 @@ try {
     if (i < 4) assert.equal(await page.locator('#english').textContent(), nearbyStreets[i])
     if (i === 0) assert.equal(await page.locator('#hebrew').textContent(), 'העצמאות')
     if (name === 'overview') assert.ok(await page.locator('#today').isHidden())
+    if (name === 'court') assert.equal((await view(page))[5], 17)
     if (name === 'residence' || name === 'palace') assert.ok(Math.abs((await view(page))[5] - 1.68) < 0.02)
     await capture(page, name)
   }

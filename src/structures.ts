@@ -1,6 +1,6 @@
 import * as T from 'three'
 import plan from '../data/annex.json'
-import { landmark, size } from './landmarks'
+import { landmark, size, stoneMaterial } from './landmarks'
 import { random, type Building, type Terrain } from './world'
 
 export class Batch {
@@ -274,7 +274,10 @@ export function structures(scene: T.Scene, { world, height }: Terrain, annex: T.
       if (b.kind === 'mosque') {
         annex.position.set(plan.x, 0, plan.z)
         annex.traverse((node) => {
-          if (node instanceof T.Mesh) node.castShadow = node.receiveShadow = true
+          if (node instanceof T.Mesh) {
+            node.material = stoneMaterial()
+            node.castShadow = node.receiveShadow = true
+          }
         })
         model.add(annex)
       }
@@ -291,9 +294,12 @@ export function structures(scene: T.Scene, { world, height }: Terrain, annex: T.
       if (
         b.kind === 'mosque' &&
         Math.abs(across - plan.x) < plan.width / 2 + 0.37 &&
-        Math.abs(along - plan.z) < plan.depth / 2 + 0.37
+        Math.abs(along - plan.z) < plan.depth / 2 + 0.37 &&
+        (across > plan.x + plan.width / 2 - plan.roomWidth - 0.37 ||
+          Math.abs(along - plan.z) > plan.depth / 2 - plan.wallDepth - 0.37)
       )
         return true
+      if (b.kind === 'mosque') return Math.abs(across) < width / 2 + 0.82 && Math.abs(along) < depth / 2 + 0.82
       return (
         Math.abs(across) < width / 2 + 0.37 &&
         along > -depth / 2 - 0.37 &&
