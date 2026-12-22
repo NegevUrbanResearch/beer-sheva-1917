@@ -10,7 +10,7 @@ const original = JSON.parse(await readFile(base + 'world.json', 'utf8'))
 const local = structuredClone(original)
 local.era = 'fixture'
 delete local.config.train
-delete local.config.wind
+delete local.config.gardenBirds
 delete local.config.scenery.carriage
 delete local.config.scenery.donkey
 local.config.scenery.groups = []
@@ -103,8 +103,8 @@ function observe() {
     }
   }
   window.AudioContext = class extends AudioContext {
-    constructor() {
-      super()
+    constructor(options) {
+      super(options)
       window.audio.contexts++
     }
     async close() {
@@ -127,6 +127,11 @@ async function check(browser, url, mobile) {
   const viewport = mobile ? { width: 390, height: 844 } : { width: 1440, height: 900 }
   const page = await browser.newPage({ viewport, isMobile: mobile, hasTouch: mobile, reducedMotion: 'reduce' })
   const errors = []
+  const recordings = []
+  page.on('request', r => {
+    const path = new URL(r.url()).pathname
+    if (path.startsWith('/sounds/')) recordings.push(path.slice('/sounds/'.length))
+  })
   page.on('pageerror', e => errors.push(e.message))
   page.on('console', m => {
     if (m.type() === 'error' || /INVALID_OPERATION|Shader Error|CONTEXT_LOST/.test(m.text())) errors.push(m.text())
@@ -198,14 +203,20 @@ async function check(browser, url, mobile) {
     await press('#restore')
     await press('#help')
     assert.equal(await page.locator('#sound').isChecked(), false)
+    assert.deepEqual(recordings, [], 'No recordings before opt-in')
     await press('#sound')
+    await page.waitForFunction(() => audio.sources > 0 && audio.sources === audio.panners)
+    assert.deepEqual(recordings.splice(0).sort(), config.train
+      ? ['garden.mp3', 'hooves.mp3', 'market.mp3', 'steam.mp3', 'whistle.mp3']
+      : ['hooves.mp3'])
     const audio = await page.evaluate(() => ({ ...window.audio, sampleBytes: window.sampleBytes() }))
     if (voices.has(era)) assert.deepEqual(audio, voices.get(era))
     voices.set(era, audio)
     assert.equal(audio.contexts, 1)
     assert.equal(audio.panners, audio.sources)
+    assert.ok(audio.sampleBytes > 0)
     if (config.train) assert.ok(audio.sources > 4)
-    else assert.equal(audio.sources, 1, 'Only Ride remains without the train, garden wind or market stalls')
+    else assert.equal(audio.sources, 1, 'Only Ride remains without the train, garden birds or market stalls')
     await press('#menu form button')
     await press('#open-map')
     assert.deepEqual(await page.locator('#plan .landmark').allTextContents(), places.flatMap(p => p.pin ? [p.pin.name] : []))
@@ -243,6 +254,26 @@ async function check(browser, url, mobile) {
   assert.ok(await page.locator('#photos').isHidden())
   assert.ok(await page.locator('#album').isHidden())
   assert.ok(await page.locator('#scene').evaluate(canvas => !canvas.inert))
+  await page.evaluate(() => {
+    const gate = Promise.withResolvers()
+    const decode = AudioContext.prototype.decodeAudioData
+    AudioContext.prototype.decodeAudioData = async function (data) {
+      const buffer = await decode.call(this, data)
+      window.finishDecode = gate.resolve
+      await gate.promise
+      return buffer
+    }
+  })
+  await press('#speaker')
+  await page.waitForFunction(() => window.finishDecode !== undefined)
+  assert.deepEqual(await page.evaluate(() => window.audio), { contexts: 1, sources: 0, panners: 1 })
+  await press('#timeline button')
+  await page.waitForFunction(name => document.querySelector('#near').textContent === name, original.config.atlas.places[0].name)
+  await page.evaluate(() => {
+    window.finishDecode()
+    return new Promise(requestAnimationFrame)
+  })
+  assert.deepEqual(await page.evaluate(() => window.audio), { contexts: 0, sources: 0, panners: 0 })
   assert.deepEqual(errors, [])
   await page.close()
 }

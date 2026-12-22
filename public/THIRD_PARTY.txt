@@ -78,3 +78,52 @@ Australian War Memorial, H12489 (30 October 1917)
 https://www.awm.gov.au/collection/C330709
 D. Macaulay, Australian War Memorial, P01668.004 (November 1917)
 https://www.awm.gov.au/collection/C254306
+
+Spring 1917 sound recordings
+
+These modern recordings suggest activities in the reconstruction. None is
+archival audio of Beer Sheva. The voices do not identify historical residents,
+and the locomotive recordings do not establish the type of engine in service.
+The source pages on Freesound list the following licenses.
+
+CC BY 4.0 (Creative Commons Attribution 4.0 International)
+https://creativecommons.org/licenses/by/4.0/
+
+sounds/steam.mp3
+Steam Train 3205 1.wav by Keith Selmes
+https://freesound.org/people/Keith%20Selmes/sounds/248098/
+https://cdn.freesound.org/previews/248/248098_1182495-hq.mp3
+Mixed two excerpts of engine 3205 leaving Buckfastleigh on the South Devon
+Railway, UK, to bring the exhaust and the wheels together.
+
+sounds/whistle.mp3
+steam train horn 01 by eliasheuninck
+https://freesound.org/people/eliasheuninck/sounds/170464/
+https://cdn.freesound.org/previews/170/170464_1407-hq.mp3
+Trimmed the wind around the whistle and spaced out repetitions.
+
+CC0 1.0 Universal
+https://creativecommons.org/publicdomain/zero/1.0/
+
+sounds/hooves.mp3
+Horse Clip Clopping Downhill (stereo) by swiftoid
+https://freesound.org/people/swiftoid/sounds/182504/
+https://cdn.freesound.org/previews/182/182504_854782-hq.mp3
+Isolated the passing horse and reduced peak levels of the nearest steps.
+
+sounds/market.mp3
+market ext clothing covered alley Palestine busy crowd arabic walla and
+sandy steps1 Gaza 2016.wav by kyles
+https://freesound.org/people/kyles/sounds/406313/
+https://cdn.freesound.org/previews/406/406313_612689-hq.mp3
+Crossfaded four sections of conversation and footsteps in a covered alley.
+
+sounds/garden.mp3
+House sparrow.wav by straget
+https://freesound.org/people/straget/sounds/404663/
+https://cdn.freesound.org/previews/404/404663_7707368-hq.mp3
+Spaced four excerpts of sparrow calls with silence between them.
+
+All edits use filtered, level-adjusted excerpts with fades, converted to
+24 kHz mono MP3 for positional playback. Ride and the moving engine vary
+playback speed. Source checksums, cuts and levels are in tools/recordings.py.

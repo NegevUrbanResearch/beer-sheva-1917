@@ -12,12 +12,11 @@
     "person": "person.glb",
     "donkey": "donkey.glb"
   },
-  "wind": {
+  "gardenBirds": {
     "garden": "civic-garden",
-    "seed": 1917,
     "height": 2.5,
     "near": 10,
-    "far": 105
+    "far": 65
   },
   "railway": {
     "station": "station-0",

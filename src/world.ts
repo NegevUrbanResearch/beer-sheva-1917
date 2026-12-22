@@ -65,7 +65,7 @@ const schema = z.object({
     atlas: atlasSchema,
     ground: z.object({ town: z.tuple([z.number(), z.number(), positive]), civicPaths: z.boolean() }),
     models: z.object({ annex: model, gardener: model, fountain: model, cloth: model, carriage: model, person: model, donkey: model }),
-    wind: z.object({ garden: z.string(), seed: z.number(), height: positive, near: positive, far: positive }).optional(),
+    gardenBirds: z.object({ garden: z.string(), height: positive, near: positive, far: positive }).optional(),
     railway: z.object({ station: z.string(), photo: z.object({ along: positive, bed: z.number() }) }),
     train: z.object({ bridge: z.string() }).optional(),
   }),
