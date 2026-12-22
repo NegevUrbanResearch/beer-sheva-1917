@@ -4,19 +4,45 @@ Entry points: [AGENTS.md](../AGENTS.md) (guardrails & thread-stop rules) · [roa
 
 ## Current State Summary
 
-Milestone 1B is complete locally on `codex/spring-1917` in `95ad4d8` / `6aa3816`. The railway connects the passenger station and goods yard to the wadi crossings. **Milestone 1C is next** (upgraded CV diagnostic tooling, 5 new in-app photo anchors, and fixing civic/railway misses before Milestone 2A).
+Milestone 1C is complete locally on `codex/spring-1917`. Commits `2f07b88`, `be38afd`, and `85b052a` cover the diagnostic baseline, civic geometry, and railway changes. **Milestone 2A is next.**
 
-- **Local viewer.** The 4 km × 4 km terrain uses the Copernicus 30 m DEM, 36 terrain tiles and a horizon at 19.2 km. The scene has 34 roads, 361 building volumes, 6 landmark models and 4 Blender assets (`annex.glb`, `fountain.glb`, `gardener.glb`, `cloth.glb`). The viewer includes modern street labels in English and Hebrew, optional wind audio and 11 archive comparisons with synchronized zoom.
-- **Latest civic layout:** Great Mosque faces south. Government Palace (Serai) is rotated ~90° toward the mosque lane with a 15 m cut garden corner based on the May 1918 aerial (`docs/serai.md`). The Governor's Residence beside the mosque is separated from the gabled house across the garden. The continuous Mosque → Garden → Palace → Market walk works with collision sliding and an animated cloth seller.
-- **Published viewer:** `https://negevurbanresearch.github.io/beer-sheva-1917/` has the earlier 9-photo build. Do not push or redeploy without user approval.
+The local viewer has 16 synchronized photo pairs. It keeps the 4 km square terrain, the 34 roads, the surveyed building locations, and the two existing figures. The mosque faces south. The Serai retains the 15 m garden cut based on the May 1918 aerial. The Governor's Residence and the gabled house across the garden are separate buildings.
+
+The [published viewer](https://negevurbanresearch.github.io/beer-sheva-1917/) remains at the earlier nine-photo build. Keep all work local unless the user approves publishing.
 
 ## Immediate Next Steps
 
-Start **Milestone 1C** using the [kickoff prompt](next-thread.md): upgrade `tools/photo_diff.py` + `tools/photo_capture.mjs` (cloudless structural pass, bilateral noise filtering, annotated LSD/spacing overlays, blend/checkerboard diffs, Chamfer edge scoring), wire 5 already-archived photos (`LOC-13709-00142`, `ggbain.08968`, `H12284`, `B02020`, `LOC-13709-00151`) into `data/cameras.json` (11 → 16 pairs), and fix the concrete 1A/1B misses listed below. Keep street life deferred to Milestone 2B.
+Start **Milestone 2A** with the [kickoff prompt](next-thread.md). Run `python tools/photo_diff.py wadi arrival aerial market --out output/2a-before` before changing the town. Compare the March aerial and B02020 with the two street views. Use the normal renders for vegetation. Check preservation dates before adding buildings. Keep street life for 2B.
 
 ## Important Context
 
-The survey controls the rail alignments. Keep the existing registration until an independent eastern control point resolves the 200 m gap.
+The survey controls the railway. No independent eastern control emerged. The existing 200 m east-west registration gap remains.
+
+### Milestone 1C evidence
+
+The [Bain catalogue](https://www.loc.gov/item/2014688959/) dates the gateway photograph to 1900 to 1915. The stone piers stand to the right of the temporary ceremonial arch. The model uses the permanent masonry, a low plinth, capped piers, iron rails, and a kiosk. The railings stop at the mapped courthouse lane and resume across it. The gate dimensions and narrower three-bay Residence front are estimates from the garden and Bain views. The survey center stays fixed.
+
+The [station](https://www.loc.gov/resource/ppmsca.13709/?sp=141) and [arrival](https://www.loc.gov/resource/ppmsca.13709/?sp=150) prints lack confirmed exposure dates. The station master TIFF URL returned 404, so the album uses the archived JPEG. The second gable uses the existing `shed-4` footprint. Its identity, the blank plaque detail, and the choice of Market Street for the arrival remain inferred.
+
+The Australian War Memorial dates [H12284](https://www.awm.gov.au/collection/C325576) and [B02020](https://www.awm.gov.au/collection/C976370) to about 1917. The survey fixes the northern crossing, but H12284 does not establish its identity. The model uses two rows of three piles, X braces, cap beams, and stepped abutments. B02020 guides the fork and streets at the southern edge of town. Shadows obscure much of the wadi. The separate stone bridge comparison remains dated March 1919.
+
+The table gives symmetric mean nearest-edge distance in native scan pixels. Lower values indicate closer edges. Both captures used the same cameras and crop coordinates. A second final capture reproduced all nine values. Masonry joints, foliage, people, and camera uncertainty affect the scores. The station gable score includes new stone edges. The small trestle change does not confirm the location or bent spacing.
+
+| Camera and crop | Before | After |
+| --- | ---: | ---: |
+| Garden view, plinth | 7.52 | 6.05 |
+| Garden view, gateway | 6.67 | 5.45 |
+| Garden view, Residence | 13.57 | 13.12 |
+| Garden view, railings | 8.33 | 7.21 |
+| Bain, gate piers | 5.03 | 3.48 |
+| Station, main gable | 14.02 | 8.11 |
+| Station, second gable | 9.07 | 8.37 |
+| Station, trackside | 12.38 | 11.68 |
+| Timber bridge, bents | 5.37 | 5.22 |
+
+None of the five road crossings projects inside the March aerial. The ramp check samples both approaches along each road centerline every 0.1 m, 2 to 12 m from the rails. Mean absolute error between the rendered surface and walking height fell from 17.73 to 1.02 mm across the five roads. The ramps use the terrain material. Curved branches retain their survey vertices and share a level bed for 22 m around junctions to keep the rails clear.
+
+Both npm suites and both civic walks passed. All 16 pairs decoded. All 128 labeled tiles across both captures reproduced the source pixels after removing labels. Local comparisons are in `output/1c-after/`. See `comparison-render.png`, `comparison-overlay.png`, `comparison-ramps.png`, and `comparison-details.jpg`. The last file contains extra oblique views. Keep these outputs outside Git.
 
 ### Milestone 1B evidence
 
@@ -61,11 +87,11 @@ The linked gallery predates Milestone 1A. For current views, use the live album 
 
 ## Known Open Items
 
-- **CV diagnostic tooling (Milestone 1C):** `tools/photo_diff.py` currently runs raw global Canny (turning 3D sky clouds, gravel, and film grain into edge soup), leaves `line_angles()` / `peak_spacing()` unannotated, and lacks a structural cloudless render pass, 50/50 blend / checkerboard diffs, and quantitative Chamfer alignment scoring.
-- **Unused archive photo anchors (Milestone 1C):** `LOC-13709-00142` (Railway Station), `ggbain.08968` (Mosque, monumental gateway & Governor's Residence), `H12284` (northern timber trestle), `B02020` (aerial of southern/eastern Old City & wadi), and `LOC-13709-00151` (Enver & Jamal entering Main/Market Street) are in `archives/` but not yet in `data/cameras.json` / in-app **Photos**.
-- **Civic perimeter & Residence (Milestone 1C):** In `LOC-13709-00137` and `ggbain.08968`, the stone post fence runs continuously as a low stone plinth + slim pale capped piers + open wrought-iron railings from the Mosque wing past the Governor's Residence, broken by a tall twin-pier monumental ceremonial gateway (recessed panels, stepped cornices, pyramidal caps, small domed kiosk behind). Current garden timber posts are too bulky and lack low bed edging. The Governor's Residence upper floor shows rectangular shuttered windows under a steeper dark overhanging tiled hipped roof.
-- **Railway & station yard (Milestone 1C):** `LOC-13709-00142` shows flush packed-gravel trackside (not a raised wooden platform), rough limestone with bright quoins/plaque, and a second gabled stone railway building down the line. `H12284` shows heavy 6-pile X-braced timber bents, cap beams, and stepped end abutments (currently spindly sticks). Road-crossing ramps look like sharp untextured trapezoids and track junctions kink at hard miters.
-- **Residence enclosure.** The wall base still projects high in photo 4. The undated portrait does not resolve its full extent or exact height.
+- **Civic frontage.** The wall base still projects high in the garden view. The Residence roof and arcade differ in perspective. The gate and kiosk dimensions remain inferred.
+- **Station.** The second gable position and track count remain estimates. The main plaque has no reconstructed inscription.
+- **Trestle.** The bank profile, pile spacing, and exact H12284 site remain open. The new supports improve the form more than the edge score.
+- **Arrival and wadi.** The arrival block is provisional. Do not treat the shadows in B02020 as building outlines.
+
 - **Garden curb.** The bright curb profile in photo 4 still differs by about 8 px vertically across x=1270..2079. The guard positions remain approximate.
 - **Bridge.** The bank still differs from A01993C. At x = 65, 123, 175 and 221 the first deck edge remains 2 to 4 pixels low.
 - **Goods siding.** In the March aerial crop x = 125..234, y = 790..915, `line_angles` with a 35 px minimum found long edges near −79° in the scan and −67° in the render. Keep the survey trace. The number of parallel tracks remains uncertain.
@@ -81,13 +107,14 @@ The linked gallery predates Milestone 1A. For current views, use the live album 
 
 - `npm test` runs the Python tests, TypeScript checks and railway geometry checks.
 - `npm run build` — production static build into `dist/`.
-- `npm run test:browser` — Playwright Chrome suite (navigation, 14 places, 11 photo pairs, touch layout, screenshots to `output/views/`).
+- `npm run test:browser` — Playwright Chrome suite (navigation, 14 places, 16 photo pairs, touch layout, screenshots to `output/views/`).
 - `node tools/walk.mjs --breeze` / `node tools/walk.mjs --edges` — continuous civic walk, collision sliding, and cloth animation checks.
 - `node tools/sound.mjs` — opt-in wind audio checks.
 - Install the Python packages with `python -m pip install -r requirements.txt`. The capture uses the project's Playwright, Vite, and local Chrome.
-- `python tools/photo_diff.py --grid 3` captures all 11 live cameras and writes `output/photo-diff/<id>/`. The default grid is 2×2. Pass camera IDs to limit the run.
-- `render.png` and `overlay.png` exclude the bottom caption. Magenta marks the scan, cyan marks the render, and white marks shared edges. The labeled tiles preserve native pixels.
-- Use `--out output/before` to save a baseline. Use `--reuse` only to reprocess saved `canvas.png` files. Omit it after scene edits. See `python tools/photo_diff.py --help` for the measurement helpers.
+- `python tools/photo_diff.py --grid 3` captures all 16 pairs in `output/photo-diff/<id>/`. The default grid is 2×2. Pass camera IDs to restrict a run.
+- Use `--out` for separate snapshots. Use `--reuse` only to process existing `canvas.png` and `structural.png` files. Recapture after scene edits.
+- The structural pass removes sky clouds, foliage, figures, shadows, and procedural textures. The normal render retains them. Each folder includes a 50/50 blend, annotated line angles and peak gaps, and `scores.json`. In `overlay.png`, magenta marks the scan, cyan marks the model, and white marks overlap.
+- Run `node tools/railway.mjs output/1c-after/ramps.json` to export road profiles. Run `python tools/photo_report.py output/1c-before output/1c-after` to rebuild the three comparison sheets. For a new comparison, capture all four scored views and export profiles on both revisions. The 1C baseline is `2f07b88`.
 
 ## Reference Docs (Keep Intact)
 
