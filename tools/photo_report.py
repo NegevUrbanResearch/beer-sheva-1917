@@ -16,12 +16,12 @@ INK = '#f4f1e8'
 BACKGROUND = '#19232b'
 
 
-def crops(before, after, views, filename, title):
+def crops(before, after, views, names, filename, title):
     rows = []
-    for name, regions in REGIONS.items():
+    for name in names:
         folders = [before / name, after / name]
         scores = [json.loads((folder / 'scores.json').read_text()) for folder in folders]
-        for key, box in regions.items():
+        for key, box in REGIONS[name].items():
             images = [ROOT / 'public/photographs' / views[name]['image']]
             labels = [f'{name} / {key}']
             for folder, run in zip(folders, scores):
@@ -79,11 +79,13 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('before', type=Path)
     parser.add_argument('after', type=Path)
+    parser.add_argument('--views', nargs='+', choices=REGIONS,
+                        default=['garden-mosque', 'gateway', 'station', 'trestle'])
     args = parser.parse_args()
     views = {v['id']: v for v in json.loads((ROOT / 'data/cameras.json').read_text('utf8'))}
     metric = 'Symmetric Chamfer distance at native scan scale. Lower is closer. Crops resized for display.'
-    crops(args.before, args.after, views, 'render.png', metric)
-    crops(args.before, args.after, views, 'overlay.png', metric + '   Magenta = scan. Cyan = model. White = overlap.')
+    crops(args.before, args.after, views, args.views, 'render.png', metric)
+    crops(args.before, args.after, views, args.views, 'overlay.png', metric + '   Magenta = scan. Cyan = model. White = overlap.')
     if (args.after / 'ramps.json').exists():
         ramps(args.before, args.after)
 

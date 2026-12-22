@@ -34,6 +34,10 @@ REGIONS = {
         'trackside': (530, 475, 991, 692),
     },
     'trestle': {'bents': (37, 189, 595, 256)},
+    'wadi': {'southern-blocks': (160, 20, 410, 154)},
+    'arrival': {'east-row': (42, 241, 341, 397), 'west-row': (665, 211, 973, 404)},
+    'aerial': {'hospital-blocks': (195, 620, 483, 725), 'market-blocks': (603, 511, 1065, 739)},
+    'market': {'left-row': (0, 83, 212, 245), 'shop-arches': (365, 118, 640, 245)},
 }
 
 
