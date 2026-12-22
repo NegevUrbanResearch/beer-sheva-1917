@@ -227,7 +227,7 @@ export function landscape(scene: T.Scene, { world, heights, surface }: Terrain) 
   sun.shadow.camera.updateProjectionMatrix()
   scene.add(sun, sun.target, new T.HemisphereLight(0xd3e6ff, 0xe2b388, 0.94))
   const farClip = horizon.outer + Math.SQRT2 * world.extent
-  return (camera: T.Camera) => {
+  function updateSky(camera: T.Camera) {
     if (camera instanceof T.PerspectiveCamera && camera.far < farClip) {
       camera.far = farClip
       camera.updateProjectionMatrix()
@@ -243,4 +243,5 @@ export function landscape(scene: T.Scene, { world, heights, surface }: Terrain) 
       sun.shadow.needsUpdate = true
     }
   }
+  return { sky: updateSky, groundMaterial: mat }
 }

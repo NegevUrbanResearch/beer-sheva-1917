@@ -7,7 +7,7 @@ import { load } from './world'
 import { landscape } from './landscape'
 import { structures } from './structures'
 import { planting } from './planting'
-import { railway } from './railway'
+import { railPaths, railway } from './railway'
 import { destinations, mapView } from './map'
 import { civicGarden } from './garden'
 import { gardenSound } from './sound'
@@ -50,11 +50,12 @@ async function start() {
     loader.loadAsync('./cloth.glb'),
   ])
   const { height, world } = terrain
-  const sky = landscape(scene, terrain)
+  world.tracks = railPaths(world.tracks)
+  const { sky, groundMaterial } = landscape(scene, terrain)
   const wall = structures(scene, terrain, annex.scene, cloth.scene)
   const obstacle = planting(scene, terrain, gardener.scene, fountain.scene, cloth.scene.position)
   const listen = gardenSound(camera, terrain)
-  const floor = railway(scene, world, height)
+  const floor = railway(scene, world, height, groundMaterial)
   if (new URLSearchParams(location.search).has('structural')) {
     renderer.shadowMap.enabled = false
     scene.background = new T.Color(0xf4f7fa)

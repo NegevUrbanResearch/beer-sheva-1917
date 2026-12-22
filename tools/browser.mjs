@@ -8,6 +8,7 @@ import { modernStreet, nearby, destinations } from '../src/map.ts'
 const cameras = JSON.parse(await readFile('data/cameras.json', 'utf8'))
 const files = await readdir('dist', { recursive: true })
 const publicPhotos = cameras.filter((c) => c.public).map((c) => 'photographs/' + c.image)
+assert.equal(new Set(publicPhotos).size, 16)
 const images = files.filter((file) => /\.(png|jpe?g|webp|avif)$/i.test(file)).map((file) => file.replaceAll('\\', '/'))
 assert.deepEqual(images.sort(), ['preview.jpg', 'surface.png', ...publicPhotos].sort(), 'Research images stay local')
 const world = JSON.parse(await readFile('dist/world.json', 'utf8'))
@@ -173,6 +174,8 @@ try {
       return [img.naturalWidth, img.naturalHeight]
     })
     assert.deepEqual(dimensions, [photo.width, photo.height + photo.caption])
+    assert.equal(await page.locator('#date').textContent(), photo.date + ' · Photograph')
+    assert.equal(await page.locator('#credit').getAttribute('href'), photo.source)
     await source.waitFor({ state: 'visible' })
     await capture(page, 'pair-' + photo.id)
     if (photo.id === 'palace') {

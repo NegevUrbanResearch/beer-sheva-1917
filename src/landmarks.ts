@@ -1,6 +1,7 @@
 import * as THREE from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { noise, reliefNormal } from './relief'
+import { random } from './world'
 
 const plans = {
   mosque: { width: 20, depth: 15, build: mosque },
@@ -8,6 +9,7 @@ const plans = {
   palace: { width: 18, depth: 21, build: palace },
   gabled: { width: 18, depth: 14, build: gabledHouse },
   station: { width: 24, depth: 10, build: station },
+  railwayHouse: { width: 24, depth: 9, build: railwayHouse },
   waterTower: { width: 11.8, depth: 5.9, build: waterTower },
 }
 
@@ -848,16 +850,45 @@ function waterTower(m: Masonry) {
   }
 }
 
-function station(m: Masonry) {
-  m.block(0, 0, 24, 10, -1.2, 7.83)
+function railwayHouse(m: Masonry) {
+  m.block(0, 0, 24, 9, -1.2, 3.98)
   m.faceOutward(0, 0, pi / 2)
-  gable(m, 10, 24, 7.83, 2.39)
+  gable(m, 9, 24, 3.98, 1.76)
+  for (const side of [-1, 1]) {
+    m.faceOutward(0, side * 4.5, side === 1 ? 0 : pi)
+    door(m, 0, 0.3)
+    for (const x of [-9, -5, 5, 9]) windowBay(m, x, 1.34, 1.04, 1.63)
+    m.faceOutward(side * 12, 0, side * pi / 2)
+    m.box(trim, 0, 3.76, 0, 9.4, 0.2, 0.36)
+    for (const x of [-2.2, 2.2]) windowBay(m, x, 1.2)
+    m.box(ashlar, 1.55, 4.56, -2.1, 0.84, 1.96, 0.8)
+    m.box(trim, 1.55, 6.52, -2.1, 0.99, 0.17, 0.96)
+  }
+}
+
+function station(m: Masonry) {
+  const stoneTone = random(142)
+  m.block(0, 0, 24, 10, -1.2, 8.18)
+  m.faceOutward(0, 0, pi / 2)
+  gable(m, 10, 24, 8.18, 2.58)
   for (const side of [-1, 1]) {
     m.faceOutward(side * 12, 0, (side * pi) / 2)
-    eye(m, 0, 9.09, 0.28)
-    m.box(trim, 0, 8.01, 0.05, 2.35, 0.55, 0.17)
+    eye(m, 0, 9.57, 0.28)
+    m.box(0x74604d, 0, 7.94, 0.14, 2.42, 1, 0.17)
+    m.box(trim, 0, 8.04, 0.24, 2.2, 0.8, 0.09)
+    m.box(0xc6b192, 0, 8.14, 0.29, 2, 0.6, 0.03)
+    for (let row = 10; row < 21; row++) {
+      const y = row * 0.38
+      for (let i = -5; i <= 5; i++) {
+        const x = (i + (row % 2) * 0.5) * 0.75
+        if (Math.abs(x + 1.13) < 0.86 && Math.abs(y - 5.4) < 0.64) continue
+        const shade = 0.75 + stoneTone() * 0.43
+        m.put(new THREE.BoxGeometry(0.73, 0.354, 0.05 + 0.08 * stoneTone()),
+          0xc0a987, x, y + 0.177, 0, shade)
+      }
+    }
     for (const x of [-2.5, 2.5]) windowBay(m, x, 1.04)
-    eye(m, -1.71, 5.56, 0.35)
+    eye(m, -1.13, 5.56, 0.35)
     m.faceOutward(0, side * 5, side === 1 ? 0 : pi)
     for (let i = -3; i <= 3; i++) {
       const x = i * 3.28
@@ -867,9 +898,9 @@ function station(m: Masonry) {
     }
     m.box(trim, 0, 3.97, 0, 24.2, 0.21, 0.37)
     for (const corner of [-1, 1]) {
-      for (let j = 1; j < 20; j++) {
+      for (let j = 1; j < 21; j++) {
         const w = j % 2 ? 0.58 : 0.85
-        m.box(trim, corner * (12.05 - w / 2), j * 0.38, -0.23, w, 0.36, 0.68)
+        m.box(trim, corner * (12.09 - w / 2), j * 0.38, w / 2 - 0.63, w, 0.36, 1.44 - w)
       }
     }
   }

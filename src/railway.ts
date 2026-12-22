@@ -12,6 +12,40 @@ const deckHalf = 2.08
 const lerp = T.MathUtils.lerp
 type Bed = { y: number; nx: number; nz: number; junction: boolean }
 
+export function railPaths({ main, turn, loop, goods, east }: World['tracks']) {
+  const tangents = new Map<string, T.Vector2>()
+  function registerTangents(points: Point[]) {
+    const vertices = points.map(p => new T.Vector2(...p))
+    return vertices.map((p, i) => {
+      const before = p.clone().sub(vertices[i - 1] ?? p).normalize()
+      const after = (vertices[i + 1] ?? p).clone().sub(p).normalize()
+      const direction = before.add(after).normalize()
+      const key = points[i].join(',')
+      const shared = tangents.get(key)
+      if (shared) return shared.dot(direction) < 0 ? shared.clone().negate() : shared
+      tangents.set(key, direction)
+      return direction
+    })
+  }
+  function curve(points: Point[]) {
+    const path: Point[] = [points[0]]
+    const tangent = registerTangents(points)
+    for (let i = 1; i < points.length; i++) {
+      const a = new T.Vector2(...points[i - 1]), b = new T.Vector2(...points[i])
+      const length = a.distanceTo(b)
+      const handle = Math.min(length / 3, 22)
+      const arc = new T.CubicBezierCurve(a, a.clone().addScaledVector(tangent[i - 1], handle),
+        b.clone().addScaledVector(tangent[i], -handle), b)
+      const steps = Math.ceil(length / 2.4)
+      for (let j = 1; j < steps; j++) path.push(arc.getPoint(j / steps).toArray())
+      path.push(points[i])
+    }
+    return path
+  }
+  registerTangents(main)
+  return { main, turn: curve(turn), loop: curve(loop), goods: curve(goods), east: curve(east) }
+}
+
 function alignment(points: Point[], bridges: Crossing[], height: Height, vertices: Map<string, Bed>) {
   const distances = [0]
   for (const [i, [x, z]] of points.entries()) {
@@ -73,11 +107,12 @@ function alignment(points: Point[], bridges: Crossing[], height: Height, vertice
 }
 
 function grade(lines: Line[]) {
-  for (const { samples } of lines) {
+  for (const { samples, cuts } of lines) {
     const nodes = samples.map((sample) => sample.bed)
     for (const [i, bed] of nodes.entries()) {
       if (!bed.junction) continue
-      for (const p of samples.slice(Math.max(0, i - 2), i + 3)) {
+      for (const [j, p] of samples.entries()) {
+        if (Math.abs(cuts[j] - cuts[i]) > 22) continue
         bed.y = Math.max(bed.y, p.bed.y)
         p.bed = bed
       }
@@ -242,20 +277,39 @@ function viaduct(parts: Parts, at: Position, bridge: Crossing) {
 
 function trestle(parts: Parts, at: Position, bridge: Crossing, height: Height) {
   const start = bridge.offset - bridge.length / 2
-  for (let i = 0; i <= bridge.spans; i++) {
+  const spread = 1.55
+  for (let i = 1; i < bridge.spans; i++) {
     const s = start + (i * bridge.length) / bridge.spans
-    function foot(sign: number, side: number) {
-      const p = at(s + sign * 0.84, side * 1.41)
-      return p.setY(Math.min(p.y - 1.4, height(p.x, p.z) - 0.4))
-    }
-    parts.beam(at(s, -2, -0.94), at(s, 2, -0.94), 2.12, 0.31, 0x76583e)
     for (const sign of sides) {
-      for (const side of sides) {
-        const top = at(s + sign * 0.84, side * 1.41, -0.96)
-        parts.beam(top, foot(sign, side), 0.28, 0.28, 0x564538)
-        parts.beam(top, foot(-sign, side), 0.14, 0.14, 0x957253)
-        parts.beam(top, foot(sign, -side), 0.13, 0.13, 0x775b40)
+      const row = s + sign * spread
+      const opposite = s - sign * spread
+      parts.beam(at(row, -2.04, -1.04), at(row, 2.04, -1.04), 0.64, 0.52, 0x785833)
+      for (const offset of [-1.45, 0, 1.45]) {
+        const foot = at(row, offset)
+        foot.y = height(foot.x, foot.z) - 0.45
+        parts.beam(at(row, offset, -1.2), foot, 0.5, 0.5, 0x4a392b)
       }
+      for (const side of sides) {
+        const base = at(opposite, side * 1.45)
+        const bottom = Math.min(-1.9, height(base.x, base.z) - base.y + 0.31)
+        const outside = side * 1.76
+        parts.beam(at(row, outside, -1.28), at(opposite, outside, bottom), 0.19, 0.29, 0xaa8761)
+        parts.beam(at(row + sign * 0.26, side * 1.45, -1.28),
+          at(row + sign * 0.26, -side * 1.45, bottom), 0.17, 0.23, 0x876b4c)
+      }
+    }
+    for (const d of [-1.48, 0, 1.48])
+      parts.beam(at(s - spread - 0.3, d, -0.68), at(s + spread + 0.3, d, -0.68), 0.56, 0.36, 0x56402c)
+  }
+  for (const sign of sides) {
+    const end = bridge.offset + sign * bridge.length / 2
+    const bank = at(end)
+    const courses = Math.ceil((bank.y - height(bank.x, bank.z)) / 0.54)
+    for (let step = 0; step <= courses; step++) {
+      const s = end + sign * (0.45 - step * 0.38)
+      const width = 2.25 + step * 0.18
+      const y = -0.37 - step * 0.54
+      parts.beam(at(s, -width, y), at(s, width, y), 1.95, 0.55, step ? 0xb79b76 : limestone)
     }
   }
   for (const side of sides) {
@@ -271,7 +325,7 @@ function trestle(parts: Parts, at: Position, bridge: Crossing, height: Height) {
 
 type Line = ReturnType<typeof alignment>
 
-function levelCrossings(parts: Parts, line: Line, roads: World['roads'], height: Height) {
+function levelCrossings(scene: T.Scene, material: T.Material, parts: Parts, line: Line, roads: World['roads'], height: Height) {
   const crossings: { center: number; skew: number; half: number }[] = []
   const { at } = line
   for (const r of line.sections) {
@@ -293,7 +347,12 @@ function levelCrossings(parts: Parts, line: Line, roads: World['roads'], height:
       }
     }
   }
-  const reach = 7
+  const reach = 8
+  const taper = 1.5
+  function weight(offset: number, across: number, half: number) {
+    return (1 - T.MathUtils.smoothstep(Math.abs(across), shoulder, reach)) *
+           (1 - T.MathUtils.smoothstep(Math.abs(offset), half, half + taper))
+  }
   for (const { center, skew, half } of crossings) {
     function plank(offset: number, width: number) {
       const mid = center + offset * skew
@@ -308,20 +367,30 @@ function levelCrossings(parts: Parts, line: Line, roads: World['roads'], height:
     for (const side of sides) {
       for (const d of [0.18, 0.36]) plank(d * side, 0.17)
       for (const d of [0.77, 0.99, 1.21, 1.43]) plank(d * side, 0.212)
-      const ramp = (d: number, edge: number) => at(center + d * side * skew + edge, d * side, 0.2)
-      const a = ramp(shoulder, -half), b = ramp(shoulder, half)
-      const c = ramp(reach, half), d = ramp(reach, -half)
-      c.y = height(c.x, c.z) - 0.04
-      d.y = height(d.x, d.z) - 0.04
-      parts.face(a, b, c, d, 0xc5a679)
-      const left = ramp(shoulder, -half - 0.9), right = ramp(shoulder, half + 0.9)
-      parts.face(a, d, left.setY(height(left.x, left.z)), a, earth)
-      parts.face(b, c, right.setY(height(right.x, right.z)), b, earth)
+      const steps = 24
+      const grid = new T.PlaneGeometry(1, 1, steps, steps)
+      const positions = grid.getAttribute('position')
+      for (let i = 0; i < positions.count; i++) {
+        const offset = side * positions.getX(i) * 2 * (half + taper)
+        const across = side * lerp(shoulder, reach, 0.5 - positions.getY(i))
+        const p = at(center + across * skew + offset, across, 0.2)
+        const t = weight(offset, across, half)
+        const ground = height(p.x, p.z)
+        positions.setXYZ(i, p.x, lerp(ground, p.y, t) - 0.015 * (1 - T.MathUtils.smoothstep(t, 0, 0.1)), p.z)
+      }
+      grid.computeVertexNormals()
+      const ramp = new T.Mesh(grid, material)
+      ramp.receiveShadow = true
+      scene.add(ramp)
     }
   }
   return (s: number, side: number) => {
-    const inside = crossings.some((c) => Math.abs(s - c.center - side * c.skew) <= c.half)
-    return inside ? T.MathUtils.clamp((reach - Math.abs(side)) / (reach - shoulder), 0, 1) : 0
+    for (const c of crossings) {
+      const offset = s - c.center - side * c.skew
+      if (Math.abs(side) < shoulder && Math.abs(offset) > c.half) continue
+      if (Math.abs(offset) < c.half + taper) return weight(offset, side, c.half)
+    }
+    return 0
   }
 }
 
@@ -357,11 +426,11 @@ function embankment(parts: Parts, line: Line, height: Height, a: number, b: numb
   }
 }
 
-function platform(parts: Parts, line: Line, building: Building, height: Height) {
+function trackside(parts: Parts, line: Line, building: Building, height: Height) {
   const [x, z] = building.at
   const passenger = building.kind === 'station'
   const half = passenger ? 38 : 21
-  const near = 1.55
+  const near = passenger ? shoulder : 1.55
   const projections = line.sections.map(({ x0, z0, dx, dz, start, length }) => {
     const along = T.MathUtils.clamp((x - x0) * dx + (z - z0) * dz, 0, length)
     const distance = Math.hypot(x - x0 - along * dx, z - z0 - along * dz)
@@ -369,24 +438,38 @@ function platform(parts: Parts, line: Line, building: Building, height: Height) 
   })
   const { center, distance, sign } = projections.sort((a, b) => a.distance - b.distance)[0]
   const back = distance - building.depth / 2 + (passenger ? 0.9 : 1.8)
-  const threshold = height(x, z) + (passenger ? 0.29 : 0.51)
+  const threshold = height(x, z) + (passenger ? 0.08 : 0.51)
   function level(s: number, side: number) {
-    const edge = line.at(s).y + (passenger ? 0.36 : 0.74)
+    const edge = line.at(s).y + (passenger ? 0.09 : 0.74)
     const t = (side - near) / (back - near)
     const rise = Math.min(1, (half - Math.abs(s - center)) / 6)
     const p = line.at(s, side * sign)
-    return p.setY(lerp(height(p.x, p.z), lerp(edge, threshold, t), rise))
+    const ground = height(p.x, p.z)
+    const y = lerp(edge, threshold, t)
+    return p.setY(lerp(ground, passenger ? Math.max(ground + 0.025, y) : y, rise))
   }
   for (let i = -half; i < half; i++) {
     const a = level(center + i, near), b = level(center + i + 1, near)
+    if (passenger) {
+      let left = a, right = b
+      for (let j = 1; j <= 12; j++) {
+        const cross = lerp(near, back, j / 12)
+        const nextLeft = level(center + i, cross), nextRight = level(center + i + 1, cross)
+        parts.face(left, right, nextRight, nextLeft, 0xbca685)
+        left = nextLeft
+        right = nextRight
+      }
+      parts.face(a, b, line.at(center + i + 1, sign * (near - 0.35)), line.at(center + i, sign * (near - 0.35)), earth)
+      continue
+    }
     const c = level(center + i + 1, back), d = level(center + i, back)
-    parts.face(a, b, c, d, passenger ? 0xc4aa80 : 0xb39a73)
+    parts.face(a, b, c, d, 0xb39a73)
     for (const [p, q] of [[a, b], [c, d]]) {
       const foot = (v: T.Vector3) => v.clone().setY(height(v.x, v.z) - 0.14)
       parts.face(p, q, foot(q), foot(p), 0x917c60)
     }
     parts.beam(a.clone().lerp(b, 0.016), b.clone().lerp(a, 0.016), 0.32, 0.09, limestone, 0.85 + (i % 4) * 0.035)
-    if (!passenger && i % 3 === 0 && Math.abs(i) < half - 5) {
+    if (i % 3 === 0 && Math.abs(i) < half - 5) {
       const post = level(center + i, near - 0.12)
       parts.beam(post, post.clone().setY(height(post.x, post.z) - 0.1), 0.17, 0.18, 0x604734)
     }
@@ -398,7 +481,7 @@ function platform(parts: Parts, line: Line, building: Building, height: Height) 
   }
 }
 
-export function railway(scene: T.Scene, world: World, height: Height) {
+export function railway(scene: T.Scene, world: World, height: Height, groundMaterial: T.Material) {
   const parts = new Parts()
   const vertices = new Map<string, Bed>()
   const { main, turn, loop, goods, east } = world.tracks
@@ -411,9 +494,9 @@ export function railway(scene: T.Scene, world: World, height: Height) {
   }
   const routes = Object.values(lines)
   grade(routes)
-  const ramp = levelCrossings(parts, lines.main, world.roads, height)
-  const station = platform(parts, lines.main, world.buildings.find(b => b.kind === 'station')!, height)
-  const loading = platform(parts, lines.goods, world.buildings.find(b => b.id === goodsShed)!, height)
+  const ramp = levelCrossings(scene, groundMaterial, parts, lines.main, world.roads, height)
+  const station = trackside(parts, lines.main, world.buildings.find(b => b.kind === 'station')!, height)
+  const loading = trackside(parts, lines.goods, world.buildings.find(b => b.id === goodsShed)!, height)
   for (const line of routes) {
     const { at, cuts, length, bridges } = line
     for (const bridge of bridges) {

@@ -1,14 +1,16 @@
 import assert from 'node:assert/strict'
 import { readFile, writeFile } from 'node:fs/promises'
 import * as T from 'three'
-import { railway } from '../src/railway.ts'
+import { railPaths, railway } from '../src/railway.ts'
 import { terrainHeight } from '../src/world.ts'
 
 const world = JSON.parse(await readFile('public/world.json', 'utf8'))
+const survey = world.tracks
+world.tracks = railPaths(survey)
 const data = await readFile('public/ground.bin')
 const height = terrainHeight(world.axis, new Int16Array(data.buffer, data.byteOffset, data.length / 2))
 const scene = new T.Scene()
-const floor = railway(scene, world, height)
+const floor = railway(scene, world, height, new T.MeshBasicMaterial())
 
 const tiles = new Map()
 const cell = x => Math.floor(x / 3)
@@ -47,6 +49,14 @@ function top(x, z, surfaceOnly = false) {
 }
 
 for (const [name, points] of Object.entries(world.tracks)) {
+  for (const [x, z] of survey[name])
+    assert.ok(points.some(([a, b]) => a === x && b === z), name + ' survey control')
+  if (name !== 'main') {
+    const vectors = points.slice(1).map(([x, z], i) => new T.Vector2(x - points[i][0], z - points[i][1]))
+    const bend = Math.max(...vectors.slice(1).map((v, i) => v.angleTo(vectors[i])))
+    assert.ok(T.MathUtils.radToDeg(bend) < 5, name + ' has a kink')
+    console.log(name, 'maximum bend (degrees)', T.MathUtils.radToDeg(bend).toFixed(2))
+  }
   let previous = floor(...points[0], Infinity)
   let sections = 0, sleepers = 0
   for (let i = 1; i < points.length; i++) {
@@ -65,7 +75,7 @@ for (const [name, points] of Object.entries(world.tracks)) {
       const tie = surface - bed
       if (tie > 0.08 && tie < 0.12) sleepers++
       for (const sign of [-1, 1]) {
-        const spread = Math.min(s, length - s) < 2.5 ? 4 : 0
+        const spread = name === 'main' && Math.min(s, length - s) < 2.5 ? 4 : 0
         let rail = -Infinity
         for (let j = -spread; j <= spread; j++) {
           const side = sign * 0.56 + j * 0.04
@@ -89,10 +99,11 @@ for (const { at, id } of world.crossings) {
   assert.ok(floor(...at, 20) > ground + 3, id + ' above')
 }
 
-for (const [name, x, z] of [['platform', -670, -332], ['loading dock', -278, -60]]) {
+for (const [name, x, z] of [['station gravel', -670, -332], ['loading dock', -278, -60]]) {
   const ground = height(x, z)
   const y = top(x, z)
-  assert.ok(y > ground + 0.2, name + ' surface')
+  if (name === 'station gravel') assert.ok(y > ground && y < ground + 0.2, 'Flush station forecourt')
+  else assert.ok(y > ground + 0.2, name + ' surface')
   assert.ok(Math.abs(floor(x, z, ground) - y) < 0.03, name + ' walking height')
 }
 
@@ -129,6 +140,7 @@ for (const [road, x, z] of [
   const approach = section.filter(({ s }) => Math.abs(s) >= 2)
   const error = approach.reduce((sum, p) => sum + Math.abs(p.walking - p.mesh), 0) / approach.length
   console.log(road, 'mean ramp height error (mm)', (1000 * error).toFixed(2))
+  assert.ok(error < 0.005, road + ' ramp meets walking surface')
   profiles.push({ road, section, error })
 }
 if (process.argv[2]) await writeFile(process.argv[2], JSON.stringify(profiles))

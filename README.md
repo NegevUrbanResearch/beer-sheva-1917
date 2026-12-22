@@ -2,7 +2,7 @@
 
 [Published prototype](https://negevurbanresearch.github.io/beer-sheva-1917/) · [Published photographs](https://negevurbanresearch.github.io/beer-sheva-1917/?photo=mosque)
 
-The [published viewer](https://negevurbanresearch.github.io/beer-sheva-1917/?photo=palace) has nine comparisons. The local build has eleven. [Walk from the mosque to the market](docs/walk.md) or open **Photos** and compare [the revised palace and garden](docs/serai.md). Zoom with **+** and drag either image to move both views.
+The [published viewer](https://negevurbanresearch.github.io/beer-sheva-1917/?photo=palace) has nine comparisons. The local build has sixteen. [Walk from the mosque to the market](docs/walk.md) or open **Photos** and compare [the revised palace and garden](docs/serai.md). Zoom with **+** and drag either image to move both views.
 
 Explore Ottoman Beer Sheva on foot or in free flight. The browser opens above the railway, descends toward the Great Mosque, and leaves you free to follow the streets or cross the wadi.
 
@@ -55,4 +55,4 @@ The [registration report](docs/registration.md) explains the 9.6 m root mean squ
 - After building, run `node tools/sound.mjs` to check the audio controls and `node tools/turn.mjs` to [measure a turn in the garden](docs/browser.md).
 - [Install the Python dependencies and rebuild the map](docs/geography.md). Run `npm test` for the geographic checks and TypeScript.
 - Read the [handoff and screenshots](docs/handoff.md), [decision log](docs/milestone.tsv), and [browser notes](docs/browser.md).
-- Review the [archive and reuse terms](docs/archive.md), [manifest](data/manifest.tsv), [original evidence](docs/evidence.md), and [additional spring evidence](docs/spring.md). The full archive stays outside Git. Run `node tools/civic.mjs` and `python tools/serai.py` to check the [eleven comparisons](docs/photographs.md) and measure the palace scene.
+- Review the [archive and reuse terms](docs/archive.md), [manifest](data/manifest.tsv), [original evidence](docs/evidence.md), and [additional spring evidence](docs/spring.md). The full archive stays outside Git. Run `python tools/photo_diff.py` to check the [live comparisons](docs/handoff.md). Use `node tools/civic.mjs` and `python tools/serai.py` to measure the palace scene.

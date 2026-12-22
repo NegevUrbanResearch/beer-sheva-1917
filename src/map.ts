@@ -46,7 +46,7 @@ export function destinations(world: World) {
     },
     {
       name: 'Railway station',
-      description: 'Follow the rails east to the twin tanks and goods yard. The platform layout is inferred.',
+      description: 'Cross the gravel beside the station and follow the rails east to the twin tanks and goods yard.',
       at: offset(station, 22, -21),
       target: station,
       tilt: 0.08,

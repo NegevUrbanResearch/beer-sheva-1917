@@ -1,7 +1,7 @@
 """Compare archive scans with the album's live cameras at native scan scale.
 
 python tools/photo_diff.py
-python tools/photo_diff.py garden palace --grid 3 --out output/before
+python tools/photo_diff.py garden-mosque station --grid 3 --out output/before
 python tools/photo_diff.py garden-mosque --out output/before --reuse
 
 On a grayscale crop, use line_angles(crop) for wall slopes. For post spacing
@@ -20,7 +20,6 @@ from skimage.feature import peak_local_max
 
 ROOT = Path(__file__).resolve().parents[1]
 
-# Native scan pixels, [left, top, right, bottom), excluding the album mount.
 REGIONS = {
     'garden-mosque': {
         'plinth': (682, 815, 1320, 930),
@@ -133,6 +132,7 @@ def compare(camera, folder, grid):
         if scan.size != size:
             raise ValueError(f'{name} expected scan {size}, found {scan.size}')
         photo = scan.crop(frame)
+
     def load(filename):
         with Image.open(folder / filename) as canvas:
             if abs(canvas.height - canvas.width * size[1] / width) > 1:

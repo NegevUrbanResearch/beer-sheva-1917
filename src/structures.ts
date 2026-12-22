@@ -518,10 +518,11 @@ export function structures(scene: T.Scene, { world, height }: Terrain, annex: T.
     const [x, z] = b.at,
       y = height(x, z)
     let { width, depth } = b
-    if (b.kind === 'mosque' || b.kind === 'residence' || b.kind === 'gabled' ||
-        b.kind === 'palace' || b.kind === 'station' || b.kind === 'waterTower') {
+    const kind = b.id === 'shed-4' ? 'railwayHouse' : b.kind
+    if (kind === 'mosque' || kind === 'residence' || kind === 'gabled' ||
+        kind === 'palace' || kind === 'station' || kind === 'waterTower' || kind === 'railwayHouse') {
       if (b.kind === 'residence') footprints.push(enclosure(scene, b, height, compound, detail))
-      const model = landmark(b.kind, width, depth)
+      const model = landmark(kind, width, depth)
       model.position.set(x, y, z)
       model.rotation.y = -b.bearing
       if (b.kind === 'mosque') {
@@ -535,7 +536,7 @@ export function structures(scene: T.Scene, { world, height }: Terrain, annex: T.
         model.add(annex)
       }
       scene.add(model)
-      const footprint = size(b.kind, width, depth)
+      const footprint = size(kind, width, depth)
       width = footprint[0]
       depth = footprint[1]
     } else build(b, y, walls, detail, sacks, timber)
