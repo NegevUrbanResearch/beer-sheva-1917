@@ -71,6 +71,7 @@ export function landscape(scene: T.Scene, { world, heights, surface }: Terrain) 
     new T.SphereGeometry(7500, 48, 24),
     new T.ShaderMaterial({
       side: T.BackSide,
+      depthTest: false,
       depthWrite: false,
       uniforms: { grain: { value: grain }, haze: { value: haze } },
       vertexShader: `varying vec3 ray;

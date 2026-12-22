@@ -200,7 +200,7 @@ function arcade(m: Masonry, count: number, span: number, top: number) {
     const x = (i - count / 2) * span
     m.box(stone, x, 0.3, 0, 0.55, top - 0.3, 0.6)
     m.box(trim, x, 0.3, 0, 0.77, 0.45, 0.82)
-    m.box(trim, x, spring - 0.14, 0, 0.82, 0.2, 0.82)
+    m.box(trim, x, spring - 0.14, 0, 0.82, 0.2, 0.86)
     if (i === count) break
     const wall = arch(r, r)
     wall.lineTo(r, top - spring)
@@ -308,7 +308,7 @@ function gable(m: Masonry, width: number, length: number, eaves: number, rise: n
   crossSection.moveTo(-r, 0)
   crossSection.lineTo(0, rise)
   crossSection.lineTo(r, 0)
-  m.put(solid(crossSection, length), stone, 0, eaves - 0.01, -length / 2)
+  m.put(solid(crossSection, length), stone, 0, eaves, -length / 2)
   const pitch = Math.atan2(rise, r)
   for (const side of [-1, 1]) {
     const angle = -side * pitch
@@ -357,7 +357,7 @@ function residence(m: Masonry) {
   m.faceOutward(0, 6.54)
   arcade(m, 4, 2.43, 4.12)
   m.box(base, 0, -1.2, -2.14, 10.6, 1.59, 5)
-  m.box(trim, 0, 3.91, -2.14, 10.67, 0.24, 5)
+  m.box(trim, 0, 3.91, -2.09, 10.67, 0.24, 4.9)
   m.faceOutward(0, 6.84)
   railing(m, 0, 10.35)
   for (const side of [-1, 1]) {

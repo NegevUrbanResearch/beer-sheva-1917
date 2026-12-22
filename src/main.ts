@@ -13,7 +13,7 @@ const hint = document.querySelector<HTMLElement>('#hint')!
 const $ = (id: string) => document.getElementById(id)!
 
 async function start() {
-  const renderer = new T.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' })
+  const renderer = new T.WebGLRenderer({ canvas, antialias: true, logarithmicDepthBuffer: true, powerPreference: 'high-performance' })
   renderer.shadowMap.enabled = true
   renderer.shadowMap.type = T.PCFShadowMap
   const camera = new T.PerspectiveCamera(65, 1, 0.14, 9700)

@@ -131,7 +131,8 @@ function build(b: Building, y: number, walls: Batch, detail: Batch, sacks: Batch
     shop = kind === 'shop',
     shed = kind === 'shed'
   const h = ruin ? 0.5 + rng() * 1.3 : kind === 'hospital' ? 5.1 : 3.63 + rng() * 1.15
-  walls.add(color, x, y + (h - 1.6) / 2, z, w, h + 1.6, d, a)
+  const wallTop = ruin ? h : h - 0.22
+  walls.add(color, x, y + (wallTop - 1.6) / 2, z, w, wallTop + 1.6, d, a)
   if (ruin) return
   part(0xa78e6c, 0, -0.22, 0, w + 0.16, 1.2, d + 0.16)
   part(0xe4caa8, 0, h - 0.11, 0, w + 0.28, 0.22, d + 0.28)
