@@ -176,8 +176,8 @@ function joinery(face: Face, boards: Face, bay: Bay, rng: () => number) {
       face(0x473a2d, x, y, back + 0.149, width / 2 - 0.061, 0.086, 0.056)
   }
   if (!window) {
-    face(0x292620, u - 0.055, 1.04, back + 0.15, 0.3, 0.068, 0.07)
-    face(0x53483b, u - 0.075, 0.98, back + 0.21, 0.052, 0.16, 0.06)
+    face(0x292620, u - 0.055, floor + 1.13, back + 0.15, 0.3, 0.068, 0.07)
+    face(0x53483b, u - 0.075, floor + 1.07, back + 0.21, 0.052, 0.16, 0.06)
   }
   return false
 }
@@ -262,8 +262,9 @@ function build(b: Building, y: number, walls: Batch, detail: Batch, sacks: Batch
   roof(b, y, h, color, walls, detail, rng)
   const trim = rng() < 0.36 ? color : 0xe1c9a3
   const shutter = wood[Math.floor(rng() * wood.length)]
-  const windowWidth = 0.78 + rng() * 0.37
-  const sill = 1.02 + rng() * 0.37
+  const windowWidth = wing ? 0.74 : 0.78 + rng() * 0.37
+  const doorWidth = wing ? 0.94 : 1.34
+  const sill = wing ? 2.24 : 1.02 + rng() * 0.37
   const wallDepth = 0.35
   const frontDepth = shop ? 0.79 : wallDepth
   const bottom = 0.41
@@ -295,9 +296,9 @@ function build(b: Building, y: number, walls: Batch, detail: Batch, sacks: Batch
     for (let i = 0; i < n; i++) {
       const door = side === 0 && (shop || i === entrance)
       if (!wing && !door && side && rng() < 0.48) continue
-      const u = left + (right - left) * ((i + 0.5) / n)
-      const opening = door ? (shop ? 2.29 : 1.34) : windowWidth
-      const floor = door ? (wing ? 0.45 : -0.09) : sill
+      const u = wing && !side ? (i - entrance) * 1.89 : left + (right - left) * ((i + 0.5) / n)
+      const opening = door ? (shop ? 2.29 : doorWidth) : windowWidth
+      const floor = door ? (wing ? 0.9 : -0.09) : sill
       const top = wing ? 3.72 : door ? (shop ? 2.67 : 2.59) : sill + 1.36
       const mid = (top + floor) / 2
       pier(u - opening / 2)
@@ -308,8 +309,10 @@ function build(b: Building, y: number, walls: Batch, detail: Batch, sacks: Batch
         baseStart = cursor
         wall(0xaf9575, u, floor - 0.75, center, opening, 1.5, depth)
         if (wing) {
-          for (let step = 0; step < 3; step++)
-            face(0xcab393, u, 0.065 + step * 0.15, edge + (2.5 - step) * 0.3, 1.83, 0.16, 0.31)
+          for (let step = 0; step < 6; step++) {
+            const rise = (step + 1) * 0.15
+            face(0xcab393, u, rise / 2 - 0.16, edge + (5.5 - step) * 0.28, 1.74, rise + 0.32, 0.28)
+          }
         }
       } else {
         wall(color, u, (floor + bottom) / 2, center, opening, floor - bottom, depth)
@@ -319,6 +322,17 @@ function build(b: Building, y: number, walls: Batch, detail: Batch, sacks: Batch
       if (frontage && arched) arch(face, u, top, edge, opening, trim)
       face(trim, u, top + 0.105, edge + 0.04, opening + 0.49, 0.21, 0.18)
       face(0xb29977, u, floor - 0.058, center + 0.08, opening + 0.46, 0.16, depth + 0.21)
+      if (wing) {
+        for (const sign of [-1, 1])
+          face(trim, u + sign * (opening / 2 - 0.037), top - 0.036, edge - 0.115, 0.18, 0.11, 0.35, sign * -0.65)
+      }
+      if (wing && !door) {
+        face(0x292420, u, mid, edge - 0.24, opening, top - floor, 0.07)
+        for (const offset of [-0.18, 0, 0.18])
+          face(0x625549, u + offset, mid, edge - 0.13, 0.025, top - floor, 0.032)
+        face(0x705e4a, u, top - 0.46, edge - 0.12, opening, 0.05, 0.04)
+        continue
+      }
       const bay: Bay = {
         u, edge, floor, top, width: opening, shutter,
         kind: frontage ? 'shop' : door ? 'door' : 'window',
@@ -418,6 +432,8 @@ export function structures(scene: T.Scene, { world, height }: Terrain, annex: T.
         (across > plan.x + plan.width / 2 - plan.roomWidth - 0.37 ||
           Math.abs(along - plan.z) > plan.depth / 2 - plan.wallDepth - 0.37)
       )
+        return true
+      if (b.id === 'palace-wing.0.0' && Math.abs(across) < 1.2 && along > 0 && along < depth / 2 + 2.05)
         return true
       if (b.kind === 'mosque') return Math.abs(across) < width / 2 + 0.82 && Math.abs(along) < depth / 2 + 0.82
       return (
