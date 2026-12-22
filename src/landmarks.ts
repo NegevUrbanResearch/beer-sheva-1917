@@ -77,20 +77,32 @@ function stoneMaterial() {
       float grainFine = grain(p * 92.) * (1. - smoothstep(.002,.025,pixel));
       float grainMid = grain(p * 13.) * (1. - smoothstep(.025,.13,pixel));
       float streak = grain(p * vec2(2.7, .58));
-      float patina = .18 * streak + .19 * grainMid + .25 * grainFine;
+      float patina = .21 * streak + .25 * grainMid + .31 * grainFine;
       float dust = 1. - smoothstep(.1, 1.85, face.z + streak * .7);
       diffuseColor.rgb *= 1. + patina - vec3(.27,.32,.38) * dust;
-      vec2 blockUV = p * vec2(1.27, 3.14) + grainMid * .026;
+      vec2 blockUV = p * vec2(1.27, 3.14) + grainMid * .043;
       vec2 aa = max(fwidth(blockUV) * .55, vec2(.003));
       blockUV.x += seed(vec2(floor(blockUV.y), 4.));
       vec2 edge = min(fract(blockUV), 1. - fract(blockUV));
-      vec2 gap = vec2(.011,.024);
+      vec2 gap = vec2(.012,.028);
       vec2 slab = smoothstep(gap - aa, gap + aa, edge);
       float joints = (1. - slab.x * slab.y) * (1. - smoothstep(.04,.21,pixel));
       float tint = (seed(floor(blockUV)) - .5) * (1. - smoothstep(.14,.52,pixel));
-      diffuseColor.rgb *= 1. + face.w * (.27 * tint - .43 * joints);
+      diffuseColor.rgb *= 1. + face.w * (vec3(.28,.32,.38) * tint - .53 * joints);
+      float relief = face.w * (.012 * grainMid + .0025 * grainFine - .011 * joints);
     `,
       )
+    shader.fragmentShader = shader.fragmentShader.replace(
+      '#include <normal_fragment_maps>',
+      `
+      #include <normal_fragment_maps>
+      vec3 dx = dFdx(-vViewPosition);
+      vec3 dy = dFdy(-vViewPosition);
+      vec3 slope = dFdx(relief) * cross(dy, normal) + dFdy(relief) * cross(normal, dx);
+      float area = dot(dx, cross(dy, normal));
+      normal = normalize(normal - slope * sign(area) / max(abs(area), 1e-8));
+    `,
+    )
   }
   return material
 }
@@ -105,6 +117,7 @@ class Masonry {
 
   put(shape: THREE.BufferGeometry, color: number, x: number, y: number, z: number, shade = 1) {
     const geometry = shape.index ? shape.toNonIndexed() : shape
+    if (color === ashlar && shape instanceof THREE.CylinderGeometry) geometry.computeVertexNormals()
     geometry.translate(x, y, z).applyMatrix4(this.frame)
     geometry.deleteAttribute('uv')
     const count = geometry.getAttribute('position').count
@@ -282,121 +295,223 @@ function eye(m: Masonry, x: number, y: number, radius: number, z = 0.05) {
     m.put(new THREE.BoxGeometry(radius * 2, 0.04, 0.04).rotateZ((i * pi) / 4), base, x, y, z + 0.03)
 }
 
-function mosqueBay(m: Masonry, x: number, span = 4.85) {
+function mosqueBay(m: Masonry, x: number, span = 4.85, lower: 'grille' | 'blind' = 'grille') {
+  const niche = arch(1.74, 2.02)
+  niche.lineTo(1.74, -2.94)
+  niche.lineTo(-1.74, -2.94)
   const front = new THREE.Shape()
   front.moveTo(-span / 2, 0.31)
   front.lineTo(span / 2, 0.31)
   front.lineTo(span / 2, 6.53)
   front.lineTo(-span / 2, 6.53)
-  const niche = arch(1.77, 2.03)
-  niche.lineTo(1.77, -2.97)
-  niche.lineTo(-1.77, -2.97)
-  const openingPath = new THREE.Path(niche.getPoints(6).map((p) => new THREE.Vector2(p.x, p.y + 4.07)))
-  front.holes.push(openingPath)
-  m.put(solid(front, 0.27), ashlar, x, 0, -0.015)
-  surround(m, x, 1.1, 4.07, 1.77, 2.03, 0.235, 0.23)
+  front.holes.push(new THREE.Path(niche.getPoints(6).map((p) => new THREE.Vector2(p.x, p.y + 4.12))))
+  m.put(solid(front, 0.45), ashlar, x, 0, -0.01)
+  surround(m, x, 1.18, 4.12, 1.74, 2.02, 0.42, 0.2)
+
+  const panel = new THREE.Shape()
+  panel.moveTo(-1.83, 1.1)
+  panel.lineTo(1.83, 1.1)
+  panel.lineTo(1.83, 6.21)
+  panel.lineTo(-1.83, 6.21)
+  const eyelet = new THREE.Path()
+  eyelet.absarc(0, 5.18, 0.43, 0, 2 * pi)
+  panel.holes.push(eyelet)
+  m.put(new THREE.CircleGeometry(0.46, 24), glass, x, 5.18, 0.02)
+  m.put(new THREE.TorusGeometry(0.47, 0.06, 5, 24), trim, x, 5.18, 0.25)
+  for (let i = 0; i < 4; i++)
+    m.put(new THREE.BoxGeometry(0.85, 0.026, 0.03).rotateZ((i * pi) / 4), iron, x, 5.18, 0.085)
+
   for (const side of [-1, 1]) {
-    const center = x + 0.7 * side
-    opening(m, center, 1.29, 3.88, 0.48, 0.7, glass)
-    for (const offset of [-0.24, 0, 0.24])
-      m.box(iron, center + offset, 1.29, 0.108, 0.032, offset ? 2.91 : 3.2, 0.032)
-    for (let i = 1; i <= 6; i++) m.box(iron, center, 1.29 + i * 0.42, 0.11, 0.96, 0.035, 0.04)
+    const center = x + 0.69 * side
+    const light = arch(0.44, 0.59)
+    light.lineTo(0.44, -2.51)
+    light.lineTo(-0.44, -2.51)
+    const points = light.getPoints(6)
+    panel.holes.push(new THREE.Path(points.map((p) => new THREE.Vector2(p.x + 0.69 * side, p.y + 4.03))))
+    m.put(new THREE.ShapeGeometry(light, 6), glass, center, 4.03, 0.073)
+    const band = arch(0.56, 0.71)
+    for (const p of arch(0.44, 0.59).getPoints(6).reverse()) band.lineTo(p.x, p.y)
+    m.put(solid(band, 0.075), trim, center, 4.03, 0.22)
+    for (const post of [center - 0.5, center + 0.5]) {
+      m.box(stone, post, 1.52, 0.26, 0.12, 2.51, 0.08)
+      m.box(trim, post, 3.93, 0.27, 0.19, 0.1, 0.14)
+    }
+    for (const offset of [-0.22, 0, 0.22]) {
+      m.box(iron, center + offset, 3.57, 0.1, 0.033, offset ? 0.89 : 1.05, 0.033)
+    }
+    if (lower === 'blind') {
+      m.box(ashlar, center, 1.52, 0.12, 0.89, 1.98, 0.16)
+      m.box(trim, center, 3.46, 0.19, 0.92, 0.09, 0.11)
+    } else {
+      m.box(wood, center, 3.48, 0.11, 0.9, 0.09, 0.13)
+      for (const offset of [-0.22, 0, 0.22])
+        m.box(iron, center + offset, 1.52, 0.1, 0.033, 1.96, 0.033)
+      for (let i = 1; i <= 5; i++) m.box(iron, center, 1.52 + i * 0.32, 0.11, 0.88, 0.033, 0.04)
+    }
   }
-  eye(m, x, 5.11, 0.39)
-  m.box(trim, x, 1.08, 0.21, 4.13, 0.17, 0.48)
-  m.box(base, x, 0.94, 0.15, 3.98, 0.14, 0.36)
-  m.box(trim, x, 0.85, 0.18, 3.89, 0.09, 0.39)
+  m.put(solid(panel, 0.25), ashlar, x, 0, -0.019, 0.8)
+  m.box(trim, x, 1.37, 0.34, 3.49, 0.15, 0.57)
+  m.box(base, x, 1.25, 0.3, 3.48, 0.12, 0.49)
+  m.box(trim, x, 1.12, 0.29, span, 0.13, 0.61)
+}
+
+function mosqueEntrance(m: Masonry) {
+  m.faceOutward(7.5, 6.55)
+  m.box(ashlar, 0, 0.31, -0.26, 5, 6.12, 0.52)
+  m.box(stone, 0, 0.31, 0.51, 4.99, 0.08, 1.08)
+  m.box(base, 0, -0.6, 1.47, 3.58, 0.79, 0.57)
+  m.box(trim, 0, 0.19, 1.31, 3.4, 0.15, 0.31)
+
+  m.box(glass, 0, 0.39, 0.033, 2.23, 3.53, 0.05)
+  const marble = 0xe4decc
+  for (const side of [-1, 1]) {
+    const center = side * 0.54
+    for (let i = -2; i <= 2; i++)
+      m.box(wood, center + 0.21 * i, 0.41, 0.09, 0.2, 3.44, 0.07)
+    for (const offset of [-0.43, 0.43]) m.box(wood, center + offset, 0.41, 0.15, 0.14, 3.45, 0.08)
+    for (const y of [0.46, 2.53, 3.63]) m.box(wood, center, y, 0.14, 1.04, 0.17, 0.073)
+    for (const y of [0.53, 3.66]) m.box(iron, side * 0.82, y, 0.2, 0.54, 0.077, 0.04)
+    m.put(new THREE.TorusGeometry(0.078, 0.016, 4, 12), iron, side * 0.23, 2.6, 0.22)
+    m.box(ashlar, side * 1.44, 0.39, 0.18, 0.64, 3.5, 0.39)
+    m.box(trim, side * 1.23, 0.39, 0.36, 0.21, 3.5, 0.13)
+    m.box(base, side * 1.44, 0.39, 0.25, 0.74, 0.46, 0.53)
+  }
+  m.box(iron, 0.54, 0.61, 0.16, 0.79, 1.9, 0.13)
+  for (let i = -2; i <= 2; i++) m.box(0x815a3c, 0.54 + 0.146 * i, 0.63, 0.24, 0.138, 1.84, 0.05)
+  for (const y of [0.8, 2.21]) m.box(iron, 0.74, y, 0.28, 0.38, 0.065, 0.04)
+  m.put(new THREE.TorusGeometry(0.065, 0.014, 4, 12), iron, 0.29, 1.52, 0.3)
+  m.box(base, 0, 3.85, 0.23, 3.59, 0.15, 0.55)
+  m.box(trim, 0, 4, 0.25, 3.6, 0.2, 0.57)
+  m.put(solid(arch(1.64, 1.69), 0.23), stone, 0, 4.2, -0.02, 0.84)
+  m.box(base, 0, 4.55, 0.23, 1.4, 0.49, 0.1)
+  m.box(stone, 0, 4.62, 0.28, 1.26, 0.35, 0.04)
+
+  m.faceOutward(7.5, 7.54)
+  const portal = arch(1.64, 1.95)
+  portal.lineTo(1.64, 2.46)
+  portal.lineTo(-1.64, 2.46)
+  m.put(solid(portal, 1.32), ashlar, 0, 4.05, -1.03)
+  surround(m, 0, 0.39, 4.05, 1.64, 1.95, 0.28, 0.29)
+  for (const side of [-1, 1]) {
+    m.box(ashlar, side * 1.97, 0.39, -0.37, 0.66, 6.1, 1.32)
+    m.box(base, side * 1.85, 0.39, 0.25, 0.72, 0.54, 0.86)
+    for (const offset of [1.67, 2.01]) {
+      const column = side * offset
+      m.put(new THREE.CylinderGeometry(0.124, 0.148, 2.56, 12), marble, column, 2.37, 0.49)
+      m.put(new THREE.CylinderGeometry(0.15, 0.177, 0.16, 12), marble, column, 1.01, 0.49)
+      m.put(new THREE.CylinderGeometry(0.184, 0.13, 0.19, 12), marble, column, 3.745, 0.49)
+    }
+    m.box(trim, side * 1.84, 3.84, 0.44, 0.79, 0.17, 0.53)
+  }
+}
+
+function mosquePortico(m: Masonry) {
+  m.faceOutward(7.5, -5.94)
+  m.box(ashlar, 0, 0.31, 0, 5, 6.12, 3.12)
+  m.faceOutward(5, 0.84, pi / 2)
+  door(m, 0, 0.34)
+  for (const x of [-3.35, 3.35]) windowBay(m, x, 1.15, 1.17, 2.23)
+  m.box(stone, 0, 0.31, 2.48, 10.48, 0.06, 5.04)
+  m.box(base, 0, -0.54, 5.61, 4.58, 0.72, 1.05)
+  m.box(trim, 0, 0.18, 5.4, 4.25, 0.17, 0.85)
+  m.faceOutward(9.58, 0.84, pi / 2)
+  arcade(m, 4, 2.57, 6.43)
+  m.faceOutward(7.5, 6.03, pi)
+  m.box(glass, 0, 0.37, 0.03, 2.23, 3.53, 0.05)
+  for (const side of [-1, 1]) {
+    const x = side * 0.54
+    m.box(wood, x, 0.39, 0.09, 1.05, 3.46, 0.1)
+    for (const y of [0.54, 2.51, 3.63]) m.box(iron, x, y, 0.15, 1.01, 0.1, 0.04)
+    m.box(trim, side * 1.23, 0.37, 0.08, 0.21, 3.52, 0.22)
+  }
+  m.box(trim, 0, 3.89, 0.09, 2.94, 0.24, 0.28)
 }
 
 function mosque(m: Masonry) {
   m.faceOutward(0, 0)
-  m.box(ashlar, 0, -1.2, -1.5, 20, 7.76, 12)
-  m.box(ashlar, -2.5, -1.2, 6, 15, 7.76, 3)
-  m.box(base, 0, -1.2, 0, 20.57, 1.52, 15.57)
+  m.box(ashlar, -2.5, -1.2, 0, 15, 7.76, 15)
+  m.box(base, 0, -1.2, 0, 21.05, 1.52, 16.05)
   for (const side of [-1, 1]) {
     m.faceOutward(-2.5, side * 7.5, side === 1 ? 0 : pi)
-    for (const x of [-4.85, 0, 4.85]) mosqueBay(m, x)
-    m.faceOutward(side * 10, side === 1 ? -1.5 : 0, (side * pi) / 2)
-    const half = side === 1 ? 3 : 3.75
-    for (const x of [-half, half]) mosqueBay(m, x, half * 2)
+    for (const x of [-4.85, 4.85]) mosqueBay(m, x)
+    mosqueBay(m, 0, 4.85, side === 1 ? 'blind' : 'grille')
+    for (const x of [-2.425, 2.425]) {
+      m.box(ashlar, x, 0.31, 0.34, 0.44, 6.13, 0.58)
+      m.box(base, x, 0.31, 0.33, 0.61, 0.78, 0.61)
+      m.box(trim, x, 6.17, 0.34, 0.71, 0.25, 0.66)
+    }
   }
+  m.faceOutward(-10, 0, -pi / 2)
+  for (const x of [-3.75, 3.75]) mosqueBay(m, x, 7.5)
+  mosquePortico(m)
   m.faceOutward(7.5, -7.5, pi)
   mosqueBay(m, 0)
-  m.faceOutward(7.5, 4.5)
-  door(m, 0, 0.36)
-  m.box(stone, 0, 0.31, 1.52, 4.99, 0.08, 3.07)
-  m.box(base, 0, -0.6, 3.47, 3.58, 0.79, 0.57)
-  m.box(trim, 0, 0.19, 3.31, 3.4, 0.15, 0.31)
-  m.faceOutward(7.5, 7.15)
-  arcade(m, 1, 4.12, 6.6)
+  mosqueEntrance(m)
   m.faceOutward(0, 0)
-  m.box(base, 0, 6.42, 0, 20.64, 0.15, 15.64)
-  m.box(trim, 0, 6.57, 0, 20.84, 0.12, 15.84)
-  m.box(stone, 0, 6.69, 0, 20.56, 0.2, 15.56)
-  m.box(trim, 0, 6.89, 0, 20.97, 0.14, 15.97)
-  for (const x of [-9.8, 4.87, 9.74]) {
-    for (const z of [-7.27, 7.27]) {
+  m.box(base, 0, 6.42, 0, 21.22, 0.15, 16.22)
+  m.box(trim, 0, 6.57, 0, 21.45, 0.12, 16.45)
+  m.box(stone, 0, 6.69, 0, 20.94, 0.2, 15.94)
+  m.box(trim, 0, 6.89, 0, 21.23, 0.14, 16.23)
+  for (const x of [-10.04, 4.92, 9.98]) {
+    for (const z of [-7.52, 7.52]) {
       m.faceOutward(x, z)
       m.box(ashlar, 0, 0.24, 0, 1.07, 7.03, 1.09)
       m.box(trim, 0, 0.32, 0, 1.16, 0.25, 1.18)
+      m.box(trim, 0, 3.95, 0, 1.22, 0.14, 1.24)
+      m.box(trim, 0, 6.19, 0, 1.24, 0.22, 1.26)
       m.box(trim, 0, 7.24, 0, 1.19, 0.17, 1.19)
       m.round(base, 7.41, 0.2, 0.36, 0.17, 8)
       m.put(new THREE.SphereGeometry(0.15, 10, 6), stone, 0, 7.65, 0)
     }
   }
-  m.faceOutward(-2.5, 0)
-  m.round(ashlar, 7, 1.94, 3.28, 3.28, 8)
-  m.round(trim, 7, 0.19, 3.62, 3.45, 8)
-  m.round(base, 8.74, 0.15, 3.29, 3.41, 8)
-  m.round(trim, 8.88, 0.24, 3.47, 3.47, 8)
+  const domeX = -2.5
+  m.faceOutward(domeX, 0)
+  m.round(ashlar, 7, 1.75, 2.94, 2.94, 8)
+  m.round(trim, 7, 0.19, 3.19, 3.06, 8)
+  m.round(base, 8.69, 0.14, 2.97, 3.06, 8)
+  m.round(trim, 8.83, 0.17, 3.14, 3.14, 8)
   for (let i = 0; i < 8; i++) {
     const a = (i * pi) / 4
-    m.faceOutward(-2.5 + Math.sin(a) * 3.03, Math.cos(a) * 3.03, a)
+    m.faceOutward(domeX + Math.sin(a) * 2.72, Math.cos(a) * 2.72, a)
     opening(m, 0, 7.25, 8.13, 0.42, 0.46, glass)
     m.box(iron, 0, 7.25, 0.06, 0.06, 1.28, 0.05)
     for (const y of [7.58, 7.97]) m.box(iron, 0, y, 0.08, 0.84, 0.046, 0.052)
     m.box(trim, 0, 7.19, 0.09, 1.28, 0.1, 0.26)
-    m.box(ashlar, 1.23, 7.16, -0.03, 0.29, 1.67, 0.26)
+    m.box(ashlar, 1.1, 7.16, -0.05, 0.23, 1.6, 0.22)
+    m.box(stone, 1.13, 9, -0.02, 0.27, 0.22, 0.26)
   }
-  m.faceOutward(-2.5, 0)
+  m.faceOutward(domeX, 0)
   const profile = [
-    new THREE.Vector2(3.02, 0),
-    new THREE.Vector2(2.89, 0.48),
-    new THREE.Vector2(2.51, 1.24),
-    new THREE.Vector2(1.91, 2.11),
-    new THREE.Vector2(1.2, 2.82),
-    new THREE.Vector2(0.46, 3.22),
-    new THREE.Vector2(0, 3.34),
+    new THREE.Vector2(2.53, 0),
+    new THREE.Vector2(2.39, 0.46),
+    new THREE.Vector2(2.01, 1.18),
+    new THREE.Vector2(1.48, 1.91),
+    new THREE.Vector2(0.93, 2.48),
+    new THREE.Vector2(0.43, 2.81),
+    new THREE.Vector2(0, 2.94),
   ]
-  m.put(new THREE.LatheGeometry(profile, 48), 0xb8ae99, 0, 9.1, 0)
-  m.round(base, 9.11, 0.12, 3.14, 3.08, 48)
-  for (let i = 0; i < 16; i++) {
-    const a = (i * pi) / 8
-    const seam = new THREE.CatmullRomCurve3(
-      profile.map((p) => new THREE.Vector3(p.x * Math.sin(a), p.y, p.x * Math.cos(a))),
-    )
-    m.put(new THREE.TubeGeometry(seam, 16, 0.021, 4), 0x938b7d, 0, 9.1, 0)
-  }
-  m.round(iron, 12.37, 0.73, 0.095, 0.025)
-  m.put(new THREE.SphereGeometry(0.115, 10, 8), base, 0, 12.67, 0)
+  m.put(new THREE.LatheGeometry(profile, 48), 0xada897, 0, 8.98, 0)
+  m.round(base, 9, 0.1, 2.62, 2.57, 48)
+  m.round(iron, 11.87, 0.63, 0.095, 0.025)
+  m.put(new THREE.SphereGeometry(0.115, 10, 8), base, 0, 12.13, 0)
   minaret(m, 7.43, -5.94)
 }
 
 function minaret(m: Masonry, x: number, z: number) {
   m.faceOutward(x, z)
-  m.round(ashlar, 7, 9.49, 1.28, 1.14, 12)
-  for (const y of [7.9, 12.16, 15.95]) {
-    const radius = 1.35 - (y - 7.9) * 0.014
+  m.round(ashlar, 7, 9.49, 1.38, 1.27, 12)
+  for (const y of [8.13, 12.81, 15.95]) {
+    const radius = 1.45 - (y - 7.9) * 0.012
     m.round(base, y - 0.09, 0.11, radius - 0.05, radius - 0.012, 12)
     m.round(trim, y, 0.14, radius, radius, 12)
   }
-  m.round(stone, 16.4, 0.69, 1.16, 1.64)
-  m.round(trim, 17.06, 0.2, 1.69)
-  m.round(ashlar, 17.2, 2.13, 0.86, 0.7)
-  m.round(trim, 19.12, 0.17, 0.79, 0.89)
-  m.round(iron, 19.26, 2.4, 0.83, 0.055)
-  m.round(base, 21.55, 0.6, 0.08, 0.02)
-  m.put(new THREE.SphereGeometry(0.12, 10, 8), base, 0, 21.69, 0)
+  m.round(stone, 16.4, 0.69, 1.28, 1.6)
+  m.round(trim, 17.06, 0.2, 1.66)
+  m.round(ashlar, 17.2, 2.13, 0.94, 0.9)
+  m.round(trim, 19.12, 0.17, 0.93, 0.99)
+  m.round(0x898477, 19.26, 2.6, 0.97, 0.055)
+  m.round(base, 21.81, 0.6, 0.08, 0.02)
+  m.put(new THREE.SphereGeometry(0.12, 10, 8), base, 0, 21.86, 0)
   for (const y of [17.4, 17.98, 18.14]) {
     const rail = new THREE.TorusGeometry(1.49, y === 18.14 ? 0.062 : 0.033, 5, 32)
     m.put(rail.rotateX(pi / 2), iron, 0, y, 0)
@@ -410,13 +525,15 @@ function minaret(m: Masonry, x: number, z: number) {
       m.round(stone, 18.33, 0.23, 0.13, 0.04, 8)
     } else m.box(iron, 0, 17.24, 0, 0.045, 0.87, 0.045)
     if (i % 2 === 0) {
-      m.box(trim, 0, 16.65, -0.12, 0.17, 0.44, 0.34)
-      m.box(stone, 0, 16.48, -0.22, 0.15, 0.17, 0.21)
+      m.put(new THREE.CylinderGeometry(0.21, 0.05, 0.42, 6), trim, 0, 16.86, -0.05)
+      m.put(new THREE.CylinderGeometry(0.16, 0.03, 0.37, 6), stone, 0, 16.59, -0.19)
     }
+    if (i % 2 === 1)
+      m.put(new THREE.CylinderGeometry(0.15, 0.05, 0.3, 6), base, 0, 16.92, -0.02)
     if (i % 8 === 0) {
-      m.box(glass, 0, 17.27, -0.67, 0.37, 1.4, 0.09)
-      m.box(iron, 0, 14.35, -0.34, 0.14, 0.7, 0.06)
-      m.box(iron, 0, 9.21, -0.28, 0.14, 0.7, 0.06)
+      m.box(glass, 0, 17.27, -0.58, 0.41, 1.46, 0.1)
+      m.box(iron, 0, 14.35, -0.23, 0.15, 0.63, 0.06)
+      m.box(iron, 0, 9.7, -0.17, 0.14, 0.7, 0.06)
     }
   }
 }
