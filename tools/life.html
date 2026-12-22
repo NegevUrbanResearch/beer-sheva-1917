@@ -7,7 +7,7 @@
   import { town } from '/src/scene.ts'
 
   const canvas = document.querySelector('canvas')
-  const { scene, terrain, renderer, camera, sky, solid, animate, showTrain } = await town(canvas)
+  const { scene, terrain, renderer, camera, sky, solid, animate, advanceTrain, showTrain } = await town(canvas)
   renderer.setSize(1280, 800)
   camera.aspect = 1.6
   camera.fov = 43
@@ -20,6 +20,7 @@
     if (train) showTrain(train, true)
     while (dt > 0) {
       const step = Math.min(dt, 0.05)
+      advanceTrain(step)
       animate(step)
       dt -= step
     }

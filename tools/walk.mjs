@@ -81,6 +81,31 @@ try {
     await page.getByRole('button', { name: /^Market street/ }).click()
   }
   await page.evaluate(() => window.advance(150))
+  if (!town && !edges) {
+    const ride = await page.evaluate(() => {
+      const view = () => JSON.parse(document.querySelector('#scene').dataset.view)
+      const start = view()
+      document.querySelector('#ride').click()
+      window.advance(250)
+      const mounted = view()
+      window.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyW' }))
+      window.advance(2000)
+      window.dispatchEvent(new KeyboardEvent('keyup', { code: 'KeyW' }))
+      window.advance(900)
+      const along = view()
+      window.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyS' }))
+      window.advance(2000)
+      window.dispatchEvent(new KeyboardEvent('keyup', { code: 'KeyS' }))
+      window.advance(900)
+      document.querySelector('#walk').click()
+      window.advance(250)
+      return { start, mounted, along, end: view() }
+    })
+    assert.equal(ride.mounted[5], 2.25)
+    assert.equal(ride.along[5], 2.25)
+    assert.ok(Math.abs(Math.hypot(ride.along[0] - ride.start[0], ride.along[2] - ride.start[2]) - 10.25) < 0.02)
+    assert.deepEqual(ride.end, ride.start, 'Dismount at the same walking height and position')
+  }
   const captures = []
   for (const [name, x, z, lookX, lookZ, pitch = -0.045] of stops) {
     const result = await page.evaluate(({ x, z, lookX, lookZ, pitch, town }) => {

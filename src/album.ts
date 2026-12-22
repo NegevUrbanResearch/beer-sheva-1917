@@ -27,6 +27,50 @@ export function album(
   }
   const query = new URL(location.href)
   let index = photographs.findIndex((view) => view.id === query.searchParams.get('photo'))
+  const comparison = el('album')
+  const model = el('model')
+  const scan = el('scan')
+  const adjust = el('adjust')
+  const range = adjust.querySelector('input')!
+  const divider = el('divider')
+  const settings = { pair: 100, overlay: 50, split: 50 }
+  let mode: keyof typeof settings = 'pair'
+
+  function adjustPhoto() {
+    const value = range.valueAsNumber
+    settings[mode] = value
+    adjust.querySelector('output')!.value = value + '%'
+    scan.style.opacity = mode === 'overlay' ? String(value / 100) : '1'
+    scan.style.clipPath = mode === 'split' ? `inset(0 ${100 - value}% 0 0)` : ''
+    divider.style.left = value + '%'
+  }
+  range.oninput = adjustPhoto
+  for (const id of ['pair', 'overlay', 'split'] as const) {
+    el(id).onclick = () => {
+      mode = id
+      for (const key of Object.keys(settings)) el(key).setAttribute('aria-pressed', String(key === mode))
+      comparison.classList.toggle('stacked', mode !== 'pair')
+      const parent = mode === 'pair' ? el('original') : model
+      parent.append(scan)
+      divider.hidden = mode !== 'split'
+      adjust.hidden = mode === 'pair'
+      el('setting').textContent = mode === 'overlay' ? 'Photo opacity' : 'Split position'
+      range.valueAsNumber = settings[mode]
+      adjustPhoto()
+    }
+  }
+  divider.ontouchstart = e => e.preventDefault()
+  divider.onpointerdown = e => {
+    e.stopPropagation()
+    divider.setPointerCapture(e.pointerId)
+  }
+  divider.onpointermove = e => {
+    if (!divider.hasPointerCapture(e.pointerId)) return
+    const box = model.getBoundingClientRect()
+    range.valueAsNumber = 100 * (e.clientX - box.left) / box.width
+    adjustPhoto()
+  }
+  divider.onclick = e => e.stopPropagation()
 
   const smaller = el('smaller') as HTMLButtonElement
   const larger = el('larger') as HTMLButtonElement
@@ -44,8 +88,8 @@ export function album(
     smaller.disabled = zoom === 1
     larger.disabled = zoom === 4
     fit.textContent = zoom + '×'
-    el('album').classList.toggle('magnified', zoom > 1)
-    el('lens').textContent = zoom > 1 ? 'Drag either view or use the arrow keys' : 'Estimated camera position and lens'
+    comparison.classList.toggle('magnified', zoom > 1)
+    el('lens').textContent = zoom > 1 ? 'Drag to pan or use the arrow keys' : 'Estimated camera position and lens'
   }
   smaller.onclick = () => magnify(zoom - 1)
   larger.onclick = () => magnify(zoom + 1)
@@ -67,7 +111,8 @@ export function album(
     }
     frame.onlostpointercapture = () => { frame.onpointermove = null }
   }
-  el('album').onkeydown = e => {
+  comparison.onkeydown = e => {
+    if (e.target === range) return
     if (zoom === 1 || !e.key.startsWith('Arrow') || e.altKey || e.ctrlKey || e.metaKey) return
     e.preventDefault()
     if (e.key === 'ArrowRight') pan(x - 0.15, y)
@@ -81,7 +126,8 @@ export function album(
     index = (i + photographs.length) % photographs.length
     const view = photographs[index]
     const { width, height, caption, position, pitch, yaw, roll, fov, title } = view
-    el('album').classList.toggle('portrait', height > width)
+    comparison.classList.toggle('portrait', height > width)
+    comparison.style.setProperty('--aspect', String(width / (height + caption)))
     el('subject').textContent = title
     el('date').textContent = view.date + ' · Photograph'
     el('comparison').textContent = view.note
@@ -126,8 +172,11 @@ export function album(
   el('next').onclick = () => show(index + 1)
   el('prev').onclick = () => show(index - 1)
   el('explore').onclick = () => fly(photographs[index])
-  el('menu').addEventListener('close', () => {
+  const menu = document.querySelector<HTMLDialogElement>('#menu')!
+  menu.addEventListener('close', () => {
+    if (menu.open && !comparison.hidden) return
     if (query.searchParams.has('photo')) {
+      canvas.width = 0
       query.searchParams.delete('photo')
       history.replaceState(null, '', query)
     }

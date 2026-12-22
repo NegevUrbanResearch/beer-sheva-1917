@@ -6,7 +6,7 @@
     <meta name="theme-color" content="#222823" />
     <meta
       name="description"
-      content="Explore a historical reconstruction of Ottoman Beer Sheva on foot or in flight. Compare the Old City with photographs from 1917."
+      content="Walk, ride or fly through Ottoman Beer Sheva. Compare the reconstructed Old City with historical photographs."
     />
     <meta property="og:title" content="Beer Sheva · Spring 1917" />
     <meta property="og:type" content="website" />
@@ -32,12 +32,18 @@
     <header>
       <div class="identity">
         <h1>Beer Sheva</h1>
-        <span>Spring 1917</span>
+        <ol class="timeline" aria-label="Timeline">
+          <li aria-current="date">Spring 1917</li>
+          <li aria-disabled="true">1930</li>
+          <li aria-disabled="true">1948</li>
+          <li aria-disabled="true">Today</li>
+        </ol>
       </div>
       <nav aria-label="Explore">
-        <div class="modes">
-          <button id="walk" aria-pressed="true">Walk</button
-          ><button id="fly" aria-pressed="false">Fly</button>
+        <div class="modes" role="group" aria-label="Travel mode">
+          <button id="walk" aria-pressed="true">Walk</button>
+          <button id="ride" aria-pressed="false" title="Ride on horseback (R)">Ride</button>
+          <button id="fly" aria-pressed="false" title="Fly (F)">Fly</button>
         </div>
         <button id="photos" aria-haspopup="dialog" aria-label="Compare historical photos">
           <svg
@@ -60,7 +66,22 @@
       </nav>
     </header>
     <div id="location">
-      <canvas id="map" width="288" height="288" aria-label="Local map, north up"></canvas>
+      <button id="open-map" aria-label="Open town map" aria-haspopup="dialog" title="Open town map (M)">
+        <canvas id="map" width="288" height="288" aria-hidden="true"></canvas>
+        <span id="mini-train" hidden>
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <symbol id="engine" viewBox="0 0 24 24">
+              <path fill="currentColor" fill-rule="evenodd" d="M2 4h10v2h-1v5h5V8h-1V6h5v2h-1v3h2v5H3V6H2zM5 6v5h4V6z"/>
+              <circle cx="7" cy="18.5" r="2.5" fill="currentColor"/>
+              <circle cx="17" cy="18.5" r="2.5" fill="currentColor"/>
+            </symbol>
+            <use href="#engine"/>
+          </svg>
+        </span>
+        <svg class="expand" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <path d="M2 7V2h5m2 12h5V9M2 2l4 4m8 8-4-4"/>
+        </svg>
+      </button>
       <div class="locality">
         <div id="near"></div>
         <div id="today" hidden>
@@ -71,20 +92,39 @@
         </div>
       </div>
     </div>
+    <button id="unfollow" hidden>Stop following</button>
     <div id="hint"></div>
     <div id="stick" aria-label="Drag to move"><i></i></div>
     <div id="vertical" hidden>
       <button aria-label="Rise">↑</button><button aria-label="Descend">↓</button>
     </div>
-    <dialog id="menu">
+    <dialog id="menu" aria-label="Explore Beer Sheva">
       <form method="dialog"><button aria-label="Close">×</button></form>
+      <section id="atlas" hidden>
+        <h2>Town map</h2>
+        <div id="plan">
+          <canvas aria-label="Beer Sheva in spring 1917, north up"></canvas>
+          <button id="train-pin" aria-label="Go to locomotive" title="Jump to train">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#engine"/></svg>
+          </button>
+        </div>
+        <div id="train-actions">
+          <button id="jump"><svg width="22" height="22" aria-hidden="true"><use href="#engine"/></svg>Jump to train</button>
+          <button id="follow">Follow train</button>
+        </div>
+      </section>
       <section id="destinations">
         <h2>Places</h2>
         <div id="list"></div>
       </section>
       <section id="album" hidden>
-        <div class="album-heading">
-          <h2 id="subject"></h2>
+        <h2 id="subject"></h2>
+        <div class="album-tools">
+          <div class="modes" role="group" aria-label="Compare views">
+            <button id="pair" aria-pressed="true" title="Side by side">Pair</button>
+            <button id="overlay" aria-pressed="false">Overlay</button>
+            <button id="split" aria-pressed="false">Split</button>
+          </div>
           <div class="magnification" role="group" aria-label="Zoom both views">
             <button id="smaller" aria-label="Zoom out">−</button>
             <button id="fit" aria-label="Reset zoom" title="Reset zoom">1×</button>
@@ -94,18 +134,28 @@
         <div class="pair">
           <figure>
             <figcaption id="date"></figcaption>
-            <div class="frame">
-              <img id="archive" alt="" draggable="false" />
-              <span id="photo-status" role="status"></span>
+            <div class="frame" id="original">
+              <div id="scan">
+                <img id="archive" alt="" draggable="false" />
+                <span id="photo-status" role="status"></span>
+              </div>
             </div>
             <a id="credit" target="_blank" rel="noopener"></a>
           </figure>
           <figure>
             <figcaption>Spring 1917 · Reconstruction</figcaption>
-            <div class="frame"><canvas id="reproduction" role="img"></canvas></div>
+            <div class="frame" id="model">
+              <canvas id="reproduction" role="img"></canvas>
+              <div id="divider" hidden></div>
+            </div>
             <span id="lens">Estimated camera position and lens</span>
           </figure>
         </div>
+        <label id="adjust" hidden>
+          <span id="setting">Photo opacity</span>
+          <input type="range" aria-labelledby="setting" min="0" max="100" value="50" />
+          <output>50%</output>
+        </label>
         <p id="comparison"></p>
         <footer>
           <button id="prev" aria-label="Previous photograph">←</button>
@@ -121,13 +171,16 @@
           Play simulated wind in the civic garden
         </label>
         <p>
-          Walk with WASD. Drag or use the arrow keys to look around. Hold Shift to move faster. Double-click
+          Move with WASD. Drag or use the arrow keys to look around. Hold Shift to move faster. Double-click
           for mouse look. Escape releases the pointer.
         </p>
         <p>
-          Press F to switch between walking and flight. Fly with W and S, and use E to rise or Q to descend.
-          Press H to hide or show the controls.
+          Press R to ride on horseback or dismount. Walk through narrow gates and courtyards.
+          Press F to fly or land on foot. Use E to rise or Q to descend. Press H to hide or show the controls.
         </p>
+        <p>Open the small map or press M. Choose a landmark to fly there. Move to skip the flight.</p>
+        <p>Select the locomotive to jump to its current position. Choose Follow train to travel alongside it.
+          Move or press Escape to stop following.</p>
         <p>
           On touchscreens, move with the left pad and drag the view to look. Use the arrows to change height
           in flight.
@@ -176,7 +229,8 @@
           >.
         </p>
         <p>
-          Select Photos to see the historical images alongside the model. The camera angles are estimates.
+          In Photos, compare the views side by side, adjust photo opacity in Overlay or drag the divider in Split.
+          Select a detail to zoom. The camera angles are estimates.
           November photographs show the town after the battle.
           The gardener, traders and passersby are imagined. Wartime photographs guide the horse carriage
           and steam train. Their colors, journeys and timing are inferred. The procession appears only

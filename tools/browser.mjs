@@ -9,17 +9,19 @@ const cameras = JSON.parse(await readFile('data/cameras.json', 'utf8'))
 const files = await readdir('dist', { recursive: true })
 const publicPhotos = cameras.filter((c) => c.public).map((c) => 'photographs/' + c.image)
 assert.equal(new Set(publicPhotos).size, 16)
-const images = files.filter((file) => /\.(png|jpe?g|webp|avif)$/i.test(file)).map((file) => file.replaceAll('\\', '/'))
-assert.deepEqual(images.sort(), ['preview.jpg', 'surface.png', 'landforms.png', ...publicPhotos].sort(), 'Research images stay local')
 const world = JSON.parse(await readFile('dist/world.json', 'utf8'))
+const places = destinations(world)
+const thumbnails = places.map(place => 'places/' + place.id + '.jpg')
+const images = files.filter((file) => /\.(png|jpe?g|webp|avif)$/i.test(file)).map((file) => file.replaceAll('\\', '/'))
+assert.deepEqual(images.sort(), ['preview.jpg', 'surface.png', 'landforms.png', ...publicPhotos, ...thumbnails].sort(), 'Research images stay local')
 const locate = nearby(world)
 const { streets } = JSON.parse(await readFile('data/streets.json', 'utf8'))
-const nearbyStreets = destinations(world).map(({ at }) => modernStreet(streets, ...at)?.name)
+const nearbyStreets = places.map(({ at }) => modernStreet(streets, ...at)?.name)
 assert.deepEqual(nearbyStreets.slice(0, 4), ['HaAtzmaut', 'HaAtzmaut', 'Keren Kayemet LeIsrael', 'HaAvot'])
 assert.equal(modernStreet(streets, 1800, 1800), undefined)
 for (const well of world.wells) assert.equal(locate(...well), 'Wells')
 assert.equal(locate(-426, 191), 'Government palace')
-const palace = destinations(world).find(place => place.name === 'Government palace')
+const palace = places.find(place => place.name === 'Government palace')
 assert.equal(locate(...palace.at), palace.name)
 assert.equal(locate(-391.842, 153.64), 'Civic garden')
 assert.equal(locate(-361.74, 169.03), 'Civic garden')
@@ -52,7 +54,10 @@ async function open(options) {
 }
 
 const view = async (page) => JSON.parse(await page.locator('#scene').getAttribute('data-view'))
-const capture = (page, name) => page.screenshot({ path: 'output/views/' + name + '.jpg', quality: 93 })
+async function capture(page, name) {
+  if (name.startsWith('touch-')) await page.waitForTimeout(350)
+  await page.screenshot({ path: 'output/views/' + name + '.jpg', quality: 93 })
+}
 async function waitFor(page, axis, value, epsilon = 0.08) {
   await page.waitForFunction(
     ([axis, value, epsilon]) =>
@@ -69,11 +74,35 @@ const travel = async (page, code, ms) => {
 }
 const distance = (a, b) => Math.hypot(a[0] - b[0], a[2] - b[2])
 
+async function checkMap(page) {
+  const painted = await page.locator('#plan canvas').evaluate(canvas => {
+    if (!canvas.width || !canvas.height) return false
+    const { data } = canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height)
+    return data.some(value => value > 0)
+  })
+  assert.ok(painted, 'Roads and terrain visible behind map pins')
+  const boxes = await page.locator('#plan .landmark').evaluateAll(buttons => buttons.map(b => b.getBoundingClientRect()))
+  assert.equal(boxes.length, 7)
+  const { width, height } = page.viewportSize()
+  for (const [i, a] of boxes.entries()) {
+    assert.ok(a.x >= 0 && a.y >= 0 && a.right <= width && a.bottom <= height)
+    for (const b of boxes.slice(i + 1))
+      assert.ok(a.right <= b.left || b.right <= a.left || a.bottom <= b.top || b.bottom <= a.top)
+  }
+}
+
+async function checkOverlay(page) {
+  const [a, b] = await page.locator('#archive, #reproduction').evaluateAll(elements =>
+    elements.map(el => el.getBoundingClientRect()))
+  for (const key of ['x', 'y', 'width', 'height'])
+    assert.ok(a.width > 0 && Math.abs(a[key] - b[key]) < 0.1, 'Misaligned ' + key)
+}
+
 try {
   const page = await open({ viewport: { width: 1440, height: 900 } })
   assert.ok((await view(page))[5] > 100, 'Opening aerial')
   await capture(page, 'approach')
-  await waitFor(page, 4, destinations(world)[0].tilt, 0.0001)
+  await waitFor(page, 4, places[0].tilt, 0.0001)
   await waitFor(page, 5, 1.68, 0.015)
   const home = await view(page)
   assert.ok(home[4] > 0.16)
@@ -84,6 +113,13 @@ try {
   await capture(page, 'preview')
   await page.setViewportSize({ width: 1440, height: 900 })
   await page.keyboard.press('h')
+  assert.equal(await page.locator('.timeline [aria-current]').textContent(), 'Spring 1917')
+  assert.equal(await page.locator('.timeline [aria-disabled=true]').count(), 3)
+  await page.keyboard.press('r')
+  await waitFor(page, 5, 2.25, 0.002)
+  await capture(page, 'ride')
+  await page.keyboard.press('r')
+  await waitFor(page, 5, 1.68, 0.002)
   const walked = await travel(page, 'w', 920)
   assert.ok(distance(walked, home) > 0.7 && Math.abs(walked[5] - 1.68) < 0.03, 'Walk at eye height')
   await page.keyboard.down('Shift')
@@ -117,26 +153,39 @@ try {
   await waitFor(page, 5, 1.68)
   await page.locator('#help').click()
   assert.ok(await page.locator('#about').isVisible())
-  await page.keyboard.press('Escape')
-  for (const [i, name] of [
-    'mosque',
-    'garden',
-    'market',
-    'orchard',
-    'station',
-    'bridge',
-    'well',
-    'airfield',
-    'residence',
-    'palace',
-    'palace-street',
-    'fountain',
-    'court',
-    'overview',
-  ].entries()) {
+  await page.evaluate(() => {
+    document.querySelector('#menu').close()
+    window.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyM' }))
+  })
+  await page.locator('#plan').waitFor()
+  await page.evaluate(() => new Promise(requestAnimationFrame))
+  await checkMap(page)
+  await capture(page, 'map')
+  await page.getByRole('button', { name: 'Viaduct' }).click()
+  await page.waitForFunction(() => JSON.parse(document.querySelector('#scene').dataset.view)[5] > 70)
+  const rising = await view(page)
+  await page.waitForFunction(() => JSON.parse(document.querySelector('#scene').dataset.view)[0] > 200)
+  const overTown = await view(page)
+  assert.ok(overTown[5] > rising[5] && overTown[5] > 300, 'Rise and glide')
+  await waitFor(page, 0, places.find(place => place.id === 'bridge').at[0])
+  await waitFor(page, 5, 1.68, 0.01)
+  await page.locator('#open-map').click()
+  await page.getByRole('button', { name: 'Mosque' }).click()
+  await page.waitForFunction(() => JSON.parse(document.querySelector('#scene').dataset.view)[5] > 50)
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await waitFor(page, 0, home[0])
+  assert.deepEqual(await view(page), home, 'Reduced motion finishes the current flight')
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  for (const [i, { id: name, at }] of places.entries()) {
     await page.locator('#places').click()
+    if (i === 0) {
+      await page.locator('#list img').evaluateAll(images => Promise.all(images.map(img => img.decode())))
+      assert.equal(await page.locator('#list img').count(), 15)
+      await capture(page, 'places')
+    }
     await page.locator('#list button').nth(i).click()
-    await page.waitForTimeout(420)
+    await waitFor(page, 0, at[0], 0.01)
+    await waitFor(page, 2, at[1], 0.01)
     assert.ok((await view(page)).every(Number.isFinite))
     if (i < 4) assert.equal(await page.locator('#english').textContent(), nearbyStreets[i])
     if (i === 0) assert.equal(await page.locator('#hebrew').textContent(), 'העצמאות')
@@ -145,6 +194,29 @@ try {
     if (['residence', 'palace', 'palace-street', 'fountain'].includes(name)) assert.ok(Math.abs((await view(page))[5] - 1.68) < 0.02)
     await capture(page, name)
   }
+  await page.locator('#places').click()
+  await page.getByRole('button', { name: /^Railway bridge/ }).click()
+  await page.locator('#open-map').click()
+  const pin = page.locator('#train-pin')
+  const start = await pin.boundingBox()
+  await page.waitForFunction(y => document.querySelector('#train-pin').getBoundingClientRect().y > y + 1, start.y)
+  const moving = await pin.boundingBox()
+  await page.mouse.click(moving.x + moving.width / 2, moving.y + moving.height / 2)
+  await waitFor(page, 0, 1030, 22)
+  const jump = await view(page)
+  assert.ok(Math.abs(jump[2] - 940) < 40 && jump[5] > 10, 'Jump above the viaduct at the moving train')
+  await page.waitForTimeout(420)
+  assert.deepEqual(await view(page), jump, 'Jump leaves the camera in place')
+  await page.locator('#open-map').click()
+  await page.locator('#follow').click()
+  await page.waitForFunction(z => JSON.parse(document.querySelector('#scene').dataset.view)[2] > z + 10, jump[2])
+  await page.locator('#mini-train').waitFor({ state: 'visible' })
+  await capture(page, 'follow')
+  await page.keyboard.press('ArrowLeft')
+  assert.ok(await page.locator('#unfollow').isHidden(), 'Movement exits follow mode')
+  await page.locator('#places').click()
+  await page.locator('#list button').last().click()
+  await waitFor(page, 5, 497)
   const overview = await view(page)
   await page.locator('#photos').click()
   const source = page.locator('#archive')
@@ -153,6 +225,9 @@ try {
   assert.deepEqual(await view(page), overview)
   assert.equal(await source.evaluate((img) => img.naturalWidth), 640)
   await capture(page, 'pair-mosque')
+  await page.locator('#overlay').click()
+  await checkOverlay(page)
+  await page.locator('#pair').click()
   const render = page.locator('#reproduction')
   const variance = await render.evaluate((canvas) => {
     const data = canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height).data
@@ -166,6 +241,9 @@ try {
   assert.match(page.url(), /photo=residence/)
   await source.evaluate((img) => img.decode())
   await capture(page, 'pair-residence')
+  await page.locator('#overlay').click()
+  await checkOverlay(page)
+  await page.locator('#pair').click()
   for (const photo of cameras.filter(c => c.public).slice(2)) {
     await page.locator('#next').click()
     assert.equal(new URL(page.url()).searchParams.get('photo'), photo.id)
@@ -178,9 +256,25 @@ try {
     assert.equal(await page.locator('#credit').getAttribute('href'), photo.source)
     await source.waitFor({ state: 'visible' })
     await capture(page, 'pair-' + photo.id)
+    await page.locator('#overlay').click()
+    await checkOverlay(page)
+    await page.locator('#pair').click()
     if (photo.id === 'palace') {
-      const transform = element => element.evaluate(el => el.style.transform)
+      await page.locator('#overlay').click()
+      const range = page.getByRole('slider', { name: 'Photo opacity' })
+      await capture(page, 'overlay')
+      await range.press('Home')
+      const bare = await page.locator('#model').screenshot()
+      await range.press('End')
+      assert.ok(!bare.equals(await page.locator('#model').screenshot()), 'Photo opacity changes the view')
+      await page.locator('#split').click()
+      await capture(page, 'split')
       await page.locator('#larger').click()
+      await page.getByRole('slider', { name: 'Split position' }).press('ArrowLeft')
+      assert.equal(await page.locator('#adjust input').inputValue(), '49')
+      await checkOverlay(page)
+      await page.locator('#pair').click()
+      const transform = element => element.evaluate(el => el.style.transform)
       const centered = await transform(source)
       assert.match(centered, /scale\(2\)/)
       await page.keyboard.press('ArrowLeft')
@@ -230,12 +324,25 @@ try {
   assert.equal(original.top, reproduction.top)
   assert.ok(reproduction.bottom < mobile.viewportSize().height)
   await capture(mobile, 'touch-portrait')
-  await mobile.locator('form button').tap()
-  assert.deepEqual(await view(mobile), before)
-  assert.ok(await mobile.locator('#stick').isVisible())
+  await mobile.locator('#split').tap()
+  await checkOverlay(mobile)
   const cdp = await mobile.context().newCDPSession(mobile)
   const touch = (type, x, y) =>
     cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] })
+  const box = await mobile.locator('#model').boundingBox()
+  await touch('touchStart', box.x + box.width / 2, box.y + 55)
+  for (let step = 1; step <= 8; step++)
+    await touch('touchMove', box.x + box.width * (0.5 - step / 32), box.y + 55)
+  await touch('touchEnd')
+  assert.equal(await mobile.locator('#adjust input').inputValue(), '25')
+  await checkOverlay(mobile)
+  await capture(mobile, 'touch-split')
+  await mobile.locator('form button').tap()
+  await mobile.locator('#menu').waitFor({ state: 'hidden', timeout: 2000 })
+  assert.deepEqual(await view(mobile), before)
+  assert.ok(await mobile.locator('#stick').isVisible())
+  await mobile.locator('#ride').tap()
+  await waitFor(mobile, 5, 2.25)
   await touch('touchStart', 81, 760)
   await touch('touchMove', 81, 710)
   await mobile.waitForTimeout(850)
@@ -243,7 +350,8 @@ try {
   assert.ok(distance(before, await view(mobile)) > 0.4, 'Touch pad movement')
   await mobile.locator('#fly').tap()
   const fingers = (touchPoints) => cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints })
-  const rise = { x: 350, y: 747, id: 1 },
+  const up = await mobile.getByRole('button', { name: 'Rise' }).boundingBox()
+  const rise = { x: up.x + up.width / 2, y: up.y + up.height / 2, id: 1 },
     pad = { x: 81, y: 760, id: 2 }
   await fingers([rise])
   await fingers([rise, pad])
@@ -254,13 +362,39 @@ try {
   await mobile.waitForTimeout(500)
   assert.ok((await view(mobile))[1] > climbing[1] + 3, 'Keep climbing after pad release')
   await touch('touchEnd')
+  for (const pin of ['Palace', 'Mosque', 'Station', 'Viaduct', 'Market', 'Orchard', 'Trestle']) {
+    await mobile.locator('#open-map').tap()
+    if (pin === 'Palace') {
+      for (const [width, height] of [[320, 568], [740, 360], [390, 844]]) {
+        await mobile.setViewportSize({ width, height })
+        await mobile.waitForFunction(() => document.querySelector('#scene').width === innerWidth)
+        await checkMap(mobile)
+      }
+      await capture(mobile, 'touch-map')
+    }
+    await checkMap(mobile)
+    await mobile.getByRole('button', { name: pin, exact: true }).tap()
+    const destination = places.find(place => place.pin?.name === pin)
+    await waitFor(mobile, 0, destination.at[0], 0.01)
+    await waitFor(mobile, 2, destination.at[1], 0.01)
+    assert.ok((await view(mobile))[5] < 3)
+  }
+  await mobile.locator('#open-map').tap()
+  await mobile.locator('#jump').tap()
+  await waitFor(mobile, 0, -660, 40)
+  const still = await view(mobile)
+  await mobile.locator('#open-map').tap()
+  await mobile.locator('#follow').tap()
+  await mobile.waitForTimeout(500)
+  assert.deepEqual(await view(mobile), still, 'Reduced motion holds the same train position')
+  await mobile.locator('#unfollow').tap()
   await mobile.locator('#places').tap()
   await capture(mobile, 'touch-places')
   await mobile.locator('#list button').last().tap()
   await waitFor(mobile, 5, 497)
   assert.deepEqual(issues, [])
   console.log(
-    'Passed descent, walking, collision, drag, turns, flight, landing, places, reduced motion and touch.',
+    'Passed descent, walking, collision, drag, turns, flight, landing, riding, places, map travel, train tracking, photo overlays, reduced motion and touch.',
   )
 } finally {
   await browser.close()

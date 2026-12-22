@@ -46,19 +46,22 @@ Chronological plan for Beer Sheva Old City reconstruction. Work one milestone pe
 - [x] Blend railway fills into the banks. Add exposed stone, clustered rubble and sparse dry scrub at bluffs, fill edges and pier feet.
 - [x] Inspect close-ups and four archival comparisons. Check crossing profiles, fill heights, GPU time, both npm suites, both walks and the animated scenes. See [2C evidence and limits](handoff.md#milestone-2c-evidence).
 
-### Milestone 2D (active next) · Exploration UX, horseback riding and timeline-ready HUD
-- [ ] Add a 3-mode exploration switcher (`Walk` · `Ride` · `Fly`): smooth mounted horseback riding (~2.25 m eye height, ~2.5× speed, subtle feel, keeping `Walk` for narrow garden gates, courtyards, and shopfronts).
-- [ ] Upgrade `src/album.ts` with a live **Photo Overlay mode** (opacity slider / split-wipe directly over the 3D render) alongside side-by-side comparison.
-- [ ] Make the minimap clickable to open a **fullscreen interactive map** with highlighted landmark pins (Palace, Mosque, Station, Viaduct, Market, Orchard, Trestle) and smooth **GTA-style fly-to camera transitions** (rise → glide → descend; instant on reduced motion).
-- [ ] Upgrade **Places** to visual thumbnail cards, polish desktop & phone responsive HUD layout, add the era **timeline bar** UI shell (`1917` active, ready for Phase 3/4), refresh stale `docs/views/` gallery renders, and verify draw-call / memory / mobile-viewport performance.
+### Milestone 2D (complete locally) · Exploration and photo comparison
 
-## Phase 3 — Multi-Era Architecture Seam
+- [x] Switch between Walk, Ride, and Fly. Ride at 2.25 m and 2.5 times walking speed. Retain the terrain, rail decks, and narrow walking routes.
+- [x] Compare 16 photographs side by side or over the rendered view. Adjust opacity, drag the split, and zoom both layers together.
+- [x] Fly to seven landmarks on the full map. Show the locomotive on both maps. Jump to its current position or follow it. Skip camera transitions and freeze the train under reduced motion.
+- [x] Add 15 Places thumbnails, adapt the controls for touchscreens, and show only 1917 as active on the timeline. Refresh the [gallery](handoff.md#what-to-inspect).
+- [x] Check travel, touch input, memory, draw calls, and all 16 structural overlays. See [2D evidence and limits](handoff.md#milestone-2d-evidence).
+
+## Phase 3 (active next) · Multi-era architecture
 
 - [ ] Unify spatial ingestion to local world meters (ITM − origin), keeping `survey.jpg` pixel projection strictly as a 1917 ingest adapter.
 - [ ] Move hardcoded 1917 shaders, building IDs, road names, and non-null assertions out of `src/landscape.ts`, `src/structures.ts`, `src/planting.ts`, `src/garden.ts`, `src/map.ts`, `src/sound.ts`, and `src/world.ts` into era config.
-- [ ] Compile per-era bundles (`public/eras/<era>/world.json` + `surface.png`) and wrap runtime era objects in an `EraLayer` with `.dispose()` plus a header era switcher.
+- [ ] Compile per-era bundles (`public/eras/<era>/world.json` + `surface.png`) and wrap runtime era objects in an `EraLayer` with `.dispose()`. Connect the existing timeline to the available bundles.
 - [ ] Tag `data/cameras.json` entries with `era` and parameterize browser checks per era.
-- **Done when:** Switching eras swaps geometry, ground masks, labels, and camera lists cleanly with zero leaked GPU resources or console errors.
+- [ ] Exercise switching with a local test fixture. Keep 1917 as the only public era until Phase 4.
+- **Done when** repeated switches replace geometry, ground masks, labels, Places, train controls, and camera lists without retained GPU resources or console errors.
 
 ## Phase 4 — Chronological Era Rollout (v1 Each, Then Iterate)
 

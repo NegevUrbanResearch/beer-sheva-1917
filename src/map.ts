@@ -12,11 +12,14 @@ export function destinations(world: World) {
   const station = world.buildings.find((b) => b.kind === 'station')!.at
   const air = world.buildings.find((b) => b.kind === 'hangar')!.at
   const bridge = world.crossings.find((b) => b.id === 'south')!.at
+  const trestle = world.crossings.find((b) => b.id === 'north')!.at
   const wells = world.wells[1]
   const offset = ([x, z]: Point, u: number, v: number): Point => [x + u, z + v]
   const { point } = civicGarden(world)
   return [
     {
+      id: 'mosque',
+      pin: { name: 'Mosque', at: home, dx: 48, dy: -54 },
       name: 'Great Mosque',
       description: 'Look across the street toward the south gate and prayer hall.',
       at: offset(home, 9.5, 35),
@@ -24,6 +27,7 @@ export function destinations(world: World) {
       tilt: 0.17,
     },
     {
+      id: 'garden',
       name: 'Civic garden',
       description: 'The March aerial shows the paths. The gardener is an imagined scene.',
       at: offset(governor, -42, 39),
@@ -31,6 +35,8 @@ export function destinations(world: World) {
       tilt: 0.085,
     },
     {
+      id: 'market',
+      pin: { name: 'Market', at: market[3], dx: 74, dy: 14 },
       name: 'Market street',
       description: 'The first row on the left includes an imagined cloth shop. Photographs suggest the shopfronts.',
       at: market[1],
@@ -38,6 +44,8 @@ export function destinations(world: World) {
       tilt: 0.015,
     },
     {
+      id: 'orchard',
+      pin: { name: 'Orchard', at: orchard[6], dx: -20, dy: 54 },
       name: 'Orange garden',
       description: 'The survey marks an orchard above the wadi.',
       at: offset(orchard[6], 12, 16),
@@ -45,6 +53,8 @@ export function destinations(world: World) {
       tilt: 0,
     },
     {
+      id: 'station',
+      pin: { name: 'Station', at: station, dx: 0, dy: -54 },
       name: 'Railway station',
       description: 'Watch the steam train stop beside the gravel platform. The timetable is imagined.',
       train: 'station' as const,
@@ -53,6 +63,8 @@ export function destinations(world: World) {
       tilt: 0.05,
     },
     {
+      id: 'bridge',
+      pin: { name: 'Viaduct', at: bridge, dx: 0, dy: 54 },
       name: 'Railway bridge',
       description: 'Watch the train cross the stone arches over the dry channel.',
       train: 'bridge' as const,
@@ -61,6 +73,7 @@ export function destinations(world: World) {
       tilt: 0.045,
     },
     {
+      id: 'well',
       name: 'Wells',
       description: 'One of five mapped wells. The stonework is inferred.',
       at: offset(wells, 5, -9),
@@ -68,6 +81,7 @@ export function destinations(world: World) {
       tilt: -0.05,
     },
     {
+      id: 'airfield',
       name: 'Aerodrome',
       description: 'Possible surviving shelters. Spring occupancy is unknown.',
       at: offset(air, -31, 26),
@@ -75,6 +89,7 @@ export function destinations(world: World) {
       tilt: 0.035,
     },
     {
+      id: 'residence',
       name: 'Governor’s residence',
       description: 'The hipped roof and balcony face the garden. The gabled house stands across the adjoining street.',
       at: offset(governor, -12, 25),
@@ -82,6 +97,8 @@ export function destinations(world: World) {
       tilt: 0.155,
     },
     {
+      id: 'palace',
+      pin: { name: 'Palace', at: palace, dx: -76, dy: 0 },
       name: 'Government palace',
       description: 'Three arches face the road beside the garden.',
       at: point(-37, 4),
@@ -89,6 +106,7 @@ export function destinations(world: World) {
       tilt: 0.16,
     },
     {
+      id: 'palace-street',
       name: 'Palace street view',
       description: 'A two-horse carriage waits beside the garden. Its position and driver are inferred.',
       at: point(-28.6, 18.5),
@@ -96,6 +114,7 @@ export function destinations(world: World) {
       tilt: -0.12,
     },
     {
+      id: 'fountain',
       name: 'Garden fountain',
       description: 'Wartime photographs show the column and basin. The stonework and water level are estimates.',
       at: point(11, 0),
@@ -103,6 +122,7 @@ export function destinations(world: World) {
       tilt: 0.14,
     },
     {
+      id: 'court',
       name: 'Above the mosque court',
       description: 'Fly over the portico and the three rooms opposite it.',
       at: offset(home, 21, 9),
@@ -111,6 +131,16 @@ export function destinations(world: World) {
       altitude: 17,
     },
     {
+      id: 'trestle',
+      pin: { name: 'Trestle', at: trestle, dx: 0, dy: -54 },
+      name: 'Timber trestle',
+      description: 'See the timber supports at the northern crossing. The photograph’s location is uncertain.',
+      at: offset(trestle, -30, 21),
+      target: trestle,
+      tilt: 0.07,
+    },
+    {
+      id: 'overview',
       name: 'Above the Old City',
       description: 'Fly over the grid, railway and wadi.',
       at: offset(home, 427, 710),
@@ -120,6 +150,8 @@ export function destinations(world: World) {
     },
   ]
 }
+
+export type Place = ReturnType<typeof destinations>[number]
 
 export function streetDistance(points: number[][], x: number, z: number) {
   let nearest = Infinity
@@ -189,7 +221,78 @@ export function modernStreet(streets: Street[], x: number, z: number) {
   return closest
 }
 
-export function mapView(world: World, canvas: HTMLCanvasElement, streets: Street[]) {
+function drawPlan(
+  ctx: CanvasRenderingContext2D, world: World, garden: ReturnType<typeof civicGarden>,
+  scale: number, detail: boolean,
+) {
+  ctx.lineCap = 'round'
+  ctx.lineJoin = 'round'
+  for (const channel of world.channels) {
+    ctx.beginPath()
+    for (const [a, b] of channel) ctx.lineTo(a, b)
+    ctx.lineWidth = channel[0][2] * 0.78
+    ctx.strokeStyle = '#718987'
+    ctx.stroke()
+  }
+  ctx.fillStyle = '#72845b'
+  for (const g of world.gardens) {
+    ctx.beginPath()
+    if (g.kind === 'garden') {
+      for (const corner of garden.corners) ctx.lineTo(...garden.point(...corner))
+    } else for (const [a, b] of g.points) ctx.lineTo(a, b)
+    ctx.fill()
+  }
+  if (detail) {
+    ctx.save()
+    ctx.translate(garden.x, garden.z)
+    ctx.rotate(garden.angle)
+    ctx.strokeStyle = '#fae6bd'
+    ctx.lineWidth = 2.5
+    ctx.beginPath()
+    ctx.arc(0, 0, 14.5, 0, Math.PI * 2)
+    for (const gate of garden.gates) {
+      ctx.moveTo(0, 0)
+      ctx.lineTo(...gate)
+    }
+    ctx.stroke()
+    ctx.fillStyle = '#fff5d9'
+    for (const gate of garden.gates) {
+      ctx.beginPath()
+      ctx.arc(...gate, 2.4, 0, Math.PI * 2)
+      ctx.fill()
+    }
+    ctx.restore()
+  }
+  for (const r of world.roads) {
+    ctx.beginPath()
+    for (const [a, b] of r.points) ctx.lineTo(a, b)
+    ctx.lineWidth = Math.max(r.width * 0.51, 1.6 / scale)
+    ctx.strokeStyle = '#c8bda5'
+    ctx.stroke()
+  }
+  for (const r of Object.values(world.tracks)) {
+    ctx.beginPath()
+    for (const [a, b] of r) ctx.lineTo(a, b)
+    ctx.strokeStyle = '#d19a5e'
+    ctx.lineWidth = 3.3 / scale
+    ctx.stroke()
+  }
+  for (const b of world.buildings) {
+    ctx.save()
+    ctx.translate(...b.at)
+    ctx.rotate(b.bearing)
+    ctx.fillStyle = '#ffffff45'
+    if (b.inferredForm === 'courtyard') {
+      for (const { u, v, width, depth } of b.court.parts)
+        ctx.fillRect(u - width / 2, v - depth / 2, width, depth)
+    } else ctx.fillRect(-b.width / 2, -b.depth / 2, b.width, b.depth)
+    ctx.restore()
+  }
+}
+
+type Position = { x: number; z: number }
+
+export function mapView(world: World, canvas: HTMLCanvasElement, streets: Street[], train: Position) {
   const ctx = canvas.getContext('2d')!
   const locate = nearby(world)
   const garden = civicGarden(world)
@@ -209,8 +312,19 @@ export function mapView(world: World, canvas: HTMLCanvasElement, streets: Street
   const today = document.getElementById('today')!
   const english = document.getElementById('english')!
   const hebrew = document.getElementById('hebrew')!
-  return (x: number, z: number, yaw: number, altitude: number) => {
+  const marker = document.getElementById('mini-train')!
+  function track(x: number, z: number, scale: number) {
+    const dx = (train.x - x) * scale, dz = (train.z - z) * scale
+    const outside = Math.hypot(dx, dz) > 136
+    if (marker.hidden !== outside) marker.hidden = outside
+    if (outside) return
+    marker.style.left = 50 + dx * 100 / 288 + '%'
+    marker.style.top = 50 + dz * 100 / 288 + '%'
+  }
+  return (x: number, z: number, yaw: number, altitude: number, redraw: boolean) => {
     const scale = 144 / Math.min(2150, Math.max(80, altitude * 3.2))
+    track(x, z, scale)
+    if (!redraw) return
     ctx.fillStyle = '#162420d9'
     ctx.clearRect(0, 0, 288, 288)
     ctx.fillRect(0, 0, 288, 288)
@@ -218,69 +332,7 @@ export function mapView(world: World, canvas: HTMLCanvasElement, streets: Street
     ctx.translate(144, 144)
     ctx.scale(scale, scale)
     ctx.translate(-x, -z)
-    ctx.lineCap = 'round'
-    ctx.lineJoin = 'round'
-    for (const channel of world.channels) {
-      ctx.beginPath()
-      for (const [a, b] of channel) ctx.lineTo(a, b)
-      ctx.lineWidth = channel[0][2] * 0.78
-      ctx.strokeStyle = '#718987'
-      ctx.stroke()
-    }
-    ctx.fillStyle = '#72845b'
-    for (const g of world.gardens) {
-      ctx.beginPath()
-      if (g.kind === 'garden') {
-        for (const corner of garden.corners) ctx.lineTo(...garden.point(...corner))
-      } else for (const [a, b] of g.points) ctx.lineTo(a, b)
-      ctx.fill()
-    }
-    if (altitude < 35) {
-      ctx.save()
-      ctx.translate(garden.x, garden.z)
-      ctx.rotate(garden.angle)
-      ctx.strokeStyle = '#fae6bd'
-      ctx.lineWidth = 2.5
-      ctx.beginPath()
-      ctx.arc(0, 0, 14.5, 0, Math.PI * 2)
-      for (const gate of garden.gates) {
-        ctx.moveTo(0, 0)
-        ctx.lineTo(...gate)
-      }
-      ctx.stroke()
-      ctx.fillStyle = '#fff5d9'
-      for (const gate of garden.gates) {
-        ctx.beginPath()
-        ctx.arc(...gate, 2.4, 0, Math.PI * 2)
-        ctx.fill()
-      }
-      ctx.restore()
-    }
-    for (const r of world.roads) {
-      ctx.beginPath()
-      for (const [a, b] of r.points) ctx.lineTo(a, b)
-      ctx.lineWidth = Math.max(r.width * 0.51, 1.6 / scale)
-      ctx.strokeStyle = '#c8bda5'
-      ctx.stroke()
-    }
-    for (const r of Object.values(world.tracks)) {
-      ctx.beginPath()
-      for (const [a, b] of r) ctx.lineTo(a, b)
-      ctx.strokeStyle = '#d19a5e'
-      ctx.lineWidth = 3.3 / scale
-      ctx.stroke()
-    }
-    for (const b of world.buildings) {
-      ctx.save()
-      ctx.translate(...b.at)
-      ctx.rotate(b.bearing)
-      ctx.fillStyle = '#ffffff45'
-      if (b.inferredForm === 'courtyard') {
-        for (const { u, v, width, depth } of b.court.parts)
-          ctx.fillRect(u - width / 2, v - depth / 2, width, depth)
-      } else ctx.fillRect(-b.width / 2, -b.depth / 2, b.width, b.depth)
-      ctx.restore()
-    }
+    drawPlan(ctx, world, garden, scale, altitude < 35)
     ctx.restore()
     ctx.fillStyle = '#fffcec'
     ctx.font = 'bold 25px Segoe UI'
@@ -302,21 +354,7 @@ export function mapView(world: World, canvas: HTMLCanvasElement, streets: Street
     ctx.lineWidth = 5
     ctx.strokeText('N', 144, 32)
     ctx.fillText('N', 144, 32)
-    ctx.save()
-    ctx.translate(144, 144)
-    ctx.rotate(-yaw)
-    ctx.beginPath()
-    ctx.moveTo(0, -19)
-    ctx.lineTo(13, 13)
-    ctx.lineTo(0, 9)
-    ctx.lineTo(-13, 13)
-    ctx.closePath()
-    ctx.fillStyle = '#ffce71'
-    ctx.strokeStyle = '#172420'
-    ctx.lineWidth = 4
-    ctx.stroke()
-    ctx.fill()
-    ctx.restore()
+    direction(ctx, 144, 144, yaw, 1)
     let nearest = locate(x, z)
     for (const path of plots) {
       if (ctx.isPointInPath(path, x, z)) nearest = 'Orange garden'
@@ -330,4 +368,113 @@ export function mapView(world: World, canvas: HTMLCanvasElement, streets: Street
       hebrew.textContent = street.he
     }
   }
+}
+
+function direction(ctx: CanvasRenderingContext2D, x: number, y: number, yaw: number, size: number) {
+  ctx.save()
+  ctx.translate(x, y)
+  ctx.scale(size, size)
+  ctx.rotate(-yaw)
+  ctx.beginPath()
+  ctx.moveTo(0, -19)
+  ctx.lineTo(13, 13)
+  ctx.lineTo(0, 9)
+  ctx.lineTo(-13, 13)
+  ctx.closePath()
+  ctx.fillStyle = '#ffce71'
+  ctx.strokeStyle = '#172420'
+  ctx.lineWidth = 4
+  ctx.stroke()
+  ctx.fill()
+  ctx.restore()
+}
+
+export function townMap(world: World, places: Place[], train: Position, go: (place: Place) => void) {
+  const plan = document.getElementById('plan')!
+  const canvas = plan.querySelector('canvas')!
+  const ctx = canvas.getContext('2d')!
+  const garden = civicGarden(world)
+  const marker = document.getElementById('train-pin')!
+  const pins = places.flatMap(place => {
+    if (!place.pin) return []
+    const button = document.createElement('button')
+    button.className = 'landmark'
+    button.textContent = place.pin.name
+    button.onclick = () => go(place)
+    plan.append(button)
+    return [{ ...place.pin, button }]
+  })
+  function draw(x: number, z: number, yaw: number) {
+    const w = plan.clientWidth, h = plan.clientHeight
+    const density = Math.min(devicePixelRatio, 2)
+    canvas.width = w * density
+    canvas.height = h * density
+    ctx.scale(density, density)
+    const points = [...world.tracks.main, ...pins.map(pin => pin.at)]
+    const xs = points.map(at => at[0]).concat(x)
+    const zs = points.map(at => at[1]).concat(z)
+    const midX = (Math.min(...xs) + Math.max(...xs)) / 2
+    const midZ = (Math.min(...zs) + Math.max(...zs)) / 2
+    const scale = Math.min((w - 58) / (Math.max(...xs) - Math.min(...xs)),
+      (h - 58) / (Math.max(...zs) - Math.min(...zs)))
+    const left = w / 2 - midX * scale, top = h / 2 - midZ * scale
+    ctx.save()
+    ctx.translate(left, top)
+    ctx.scale(scale, scale)
+    drawPlan(ctx, world, garden, scale, false)
+    ctx.restore()
+    ctx.font = 'bold 14px Segoe UI'
+    ctx.fillStyle = '#fff5d9'
+    ctx.textAlign = 'center'
+    ctx.fillText('↑ N', w - 27, 26)
+    const metres = scale > 0.25 ? 200 : 500
+    ctx.fillRect(16, h - 14, metres * scale, 2)
+    ctx.fillText(metres + ' m', 16 + metres * scale / 2, h - 21)
+    const sites: Point[] = pins.map(({ at }) => [left + at[0] * scale, top + at[1] * scale])
+    const route = world.tracks.main.map(([a, b]) => [left + a * scale, top + b * scale])
+    const labels: Point[] = []
+    for (const { at, dx, dy, button } of pins) {
+      const px = left + at[0] * scale, py = top + at[1] * scale
+      let bx = px + dx, by = py + dy, best = Infinity
+      for (let u = 50; u <= w - 50; u += 8) {
+        for (let v = 28; v <= h - 28; v += 8) {
+          const score = (u - px - dx) ** 2 + (v - py - dy) ** 2
+          if (score >= best) continue
+          if (labels.some(([a, b]) => Math.abs(a - u) < 96 && Math.abs(b - v) < 50)) continue
+          if (sites.some(([a, b]) => Math.abs(a - u) < 54 && Math.abs(b - v) < 32)) continue
+          const clearance = streetDistance(route, u, v)
+          const cost = score + 12 * Math.max(0, 60 - clearance) ** 2
+          if (cost < best) {
+            bx = u
+            by = v
+            best = cost
+          }
+        }
+      }
+      labels.push([bx, by])
+      button.style.left = bx + 'px'
+      button.style.top = by + 'px'
+      button.style.setProperty('--pin-x', px - bx + 'px')
+      button.style.setProperty('--pin-y', py - by + 'px')
+      ctx.beginPath()
+      ctx.moveTo(px, py)
+      ctx.lineTo(bx, by)
+      ctx.lineWidth = 2
+      ctx.strokeStyle = '#ffd28a'
+      ctx.stroke()
+      ctx.beginPath()
+      ctx.arc(px, py, 5, 0, 2 * Math.PI)
+      ctx.strokeStyle = '#192e2a'
+      ctx.fill()
+      ctx.stroke()
+    }
+    direction(ctx, left + x * scale, top + z * scale, yaw, 0.72)
+    function track() {
+      marker.style.left = left + train.x * scale + 'px'
+      marker.style.top = top + train.z * scale + 'px'
+    }
+    track()
+    return track
+  }
+  return draw
 }

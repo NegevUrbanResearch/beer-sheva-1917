@@ -107,12 +107,14 @@ export async function town(canvas: HTMLCanvasElement, structural = false) {
     return camera.position.distanceToSquared(position) < range * range &&
       view.intersectsSphere(bounds.set(position, radius))
   }
+  function advanceTrain(dt: number) {
+    railTime += dt
+    service.update(railTime)
+  }
   function animate(dt: number) {
     seconds += dt
     camera.updateMatrixWorld()
     view.setFromProjectionMatrix(projection.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse))
-    railTime += dt
-    service.update(railTime)
     const nearby = residents.pedestrians.some(mesh => {
       const { center, radius } = mesh.boundingSphere!
       return inView(center, radius, radius + 140)
@@ -126,5 +128,8 @@ export async function town(canvas: HTMLCanvasElement, structural = false) {
     return walking || gardening || inView(cloth.scene.position, 2, 15) ||
       inView(service.locomotive.position, 30, 600)
   }
-  return { renderer, camera, scene, daily, terrain, sky, solid, floor, animate, showTrain }
+  return {
+    renderer, camera, scene, daily, terrain, sky, solid, floor, animate,
+    showTrain, advanceTrain, locomotive: service.locomotive,
+  }
 }
