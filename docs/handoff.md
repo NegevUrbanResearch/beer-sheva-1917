@@ -4,17 +4,45 @@ Entry points: [AGENTS.md](../AGENTS.md) (guardrails & thread-stop rules) · [roa
 
 ## Current State Summary
 
-Milestone 2E is complete locally on `codex/spring-1917`. **Milestone 2F is next** (full-viewport live Photo Overlay and inner station platform track with train routing and staging), followed by **Phase 3** (multi-era architecture) and **Phase 3B** (data-driven living city and positional soundscape). Only spring 1917 is active. The local viewer has matte ground, dry wadi channels and railway fills that follow the banks. It retains 16 synchronized photo pairs, a moving train, a two-horse carriage and 14 animated townspeople. The 4 km square terrain, 34 roads and surveyed building locations remain fixed. The mosque faces south. The Serai retains the 15 m garden cut based on the May 1918 aerial. The Governor's Residence and the gabled house across the garden are separate buildings.
+Milestone 2F is complete locally on `codex/spring-1917`. **Phase 3 is next**. The spring 1917 viewer now overlays 16 complete scans on the live scene. The train uses the inner station track and stops beside the facade. The scene retains the dry wadi, railway fills, two-horse carriage, and 14 animated townspeople. The 4 km square terrain, 34 roads and surveyed building locations remain fixed. The mosque faces south. The Serai retains the 15 m garden cut based on the May 1918 aerial. The Governor's Residence and the gabled house across the garden are separate buildings.
 
 The [published viewer](https://negevurbanresearch.github.io/beer-sheva-1917/) remains at the earlier nine-photo build. Keep all work local unless the user approves publishing.
 
 ## Immediate Next Steps
 
-Start **Milestone 2F** with the [kickoff prompt](next-thread.md): replace the boxed Photo Mode dialog with a full-viewport Overlay over live `100vw × 100dvh` gameplay (uncropped scans, no Pair/Split) and add the inner station platform passing track with train routing and staging for photo `12/16` (`station`). Keep **Phase 3** (multi-era architecture) and **Phase 3B** (data-driven living city and positional soundscape) next. Use a local fixture for switching later; keep 1917 as the only public era until Phase 4.
+Use the [Phase 3 kickoff](next-thread.md). Follow the [roadmap](roadmap.md) for the file list and acceptance checks. Keep spring 1917 as the only public era until Phase 4.
+
+### Phase 3 checklist
+
+- [ ] Use local world meters relative to the ITM origin. Keep survey pixels in the 1917 importer.
+- [ ] Move 1917 geometry, shaders, IDs, roads, pedestrian routes, stalls, and sound zones into era configuration. Remove the dependency on `map.ts` in `banks.ts`.
+- [ ] Build per-era world and surface bundles. Dispose of each `EraLayer`, including textures, GLBs, skinned and instanced buffers, audio sources, and the audio context.
+- [ ] Replace map pins and Places on each switch. Use per-era thumbnails, camera metadata, and `hideActivity`. Hide train controls when an era has no train.
+- [ ] Test the timeline with a local train-free fixture. Check repeated switches, console errors, retained resources, and 1917 photo and travel behavior.
+
+### Phase 3B checklist (deferred)
+
+- [ ] Configure street life by era. Expand 1917 to about 30 to 35 people across the market, garden, mosque court, and station. Add 8 to 10 merged groups of props and a donkey or cart.
+- [ ] Add optional positional sound for the train, riding, market, and garden. Omit train audio when the train is absent.
+- [ ] Verify draw calls, memory, audio and mesh disposal across switches, and browser, walk, and sound checks.
 
 ## Important Context
 
-The survey controls the railway. No independent eastern control emerged. The existing 200 m east-west registration gap remains.
+The survey controls the main line. The 200 m east-west registration gap remains.
+
+### Milestone 2F evidence
+
+Local commits `5b82e68` and `af59103` cover the railway and the photo overlay.
+
+**Photos.** The scan stays centered at 1× with the mat and caption visible. The camera uses the image area above the caption for its focal length and optical center. The title opens the notes and archive link. Zoom, then drag or use the arrow keys to pan. **Explore from here**, Escape, and WASD fade the scan and start Fly. The × restores the previous viewpoint. The capture tool keeps the original scan projection and resolution settings.
+
+**Projection check.** `tools/browser.mjs` reads the view and projection matrices sent to WebGL. It projects the scan corners and the caption boundary onto the viewport and compares them with the displayed image. For all 16 fitted scans the largest discrepancy was 0.012 CSS px at 1440 × 900 and 0.010 CSS px at 390 × 844. The largest zoom, pan, or resize discrepancy was 0.017 CSS px. This measures display alignment. The historical camera poses and geometry remain estimates.
+
+**Station.** [LOC 13709-00142](https://www.loc.gov/resource/ppmsca.13709/?sp=141) shows a train and a separate foreground track. The date within the war is uncertain. The loop, turnouts, grade, and timetable are inferred. The outer line retained its original profile at all 1,470 samples. The inner centerline runs about 3.8 m from the modeled wall. Minimum distances to the larger survey footprint of `station-0` and to `shed-4`, `shed-5`, and `shed-6` were 3.26, 3.74, 4.01, and 6.75 m respectively. Photo 12 places the locomotive 53.3 m along the loop from the station center. The live stop is 10 m along. Leaving photo 12 restores the live clock. Structural captures exclude the train and other daily activity.
+
+**Historical fit.** Compare `output/2f-final/station/blend.png` with `overlay.png`. The cab roof starts around (224, 276) versus (232, 274) in the 1024 px scan. Compared with `output/2e-final`, mean symmetric edge distance fell from 26.50 to 20.69 px across the frame. It rose from 7.62 to 9.45 px in the trackside crop. The gable crop stayed at 8.11 px. These scores compare static geometry and omit the staged train.
+
+**Checks.** Generation, 19 Python tests, TypeScript, 12,149 track sections, five ramps, the production build, the browser suite, three walks, street life, exploration, and civic captures passed. The final two consecutive runs in `output/2f-alone` and `output/2f-final` matched for all 16 structural PNGs and 15 normal PNGs. One pixel in the normal `garden-mosque` image differed by one color level. An earlier comparison during concurrent runs differed by one level at 32 pixels across four normal views. Both station captures matched exactly in the final runs. Chrome touch tests used emulation.
 
 ### Milestone 2E evidence
 
@@ -160,14 +188,15 @@ All 11 cameras passed capture and dimension checks. The 3×3 tiles reassembled e
 
 ## What to Inspect
 
-The gallery shows the local 2E build. The separate depth and earlier Serai studies retain their original images.
+The photo overlays and station views show the local 2F build. The separate depth and earlier Serai studies retain their original images.
 
 | View | Notes |
 | --- | --- |
 | [Map](views/map.jpg) and [phone map](views/touch-map.jpg) | Choose a pin or a [Place](views/places.jpg). The [phone drawer](views/touch-places.jpg) scrolls below the map. |
 | [Follow train](views/follow.jpg) | Drag to orbit the locomotive as it crosses the stone arches. |
 | [Ride](views/ride.jpg) and [phone ride](views/touch-ride.jpg) | Compare the ears, reins and raised view with the [walking view](views/mosque.jpg). |
-| [Overlay](views/overlay.jpg) and [Split](views/split.jpg) | Compare the palace with the wartime print. See the [phone overlay](views/touch-photos.jpg) and [portrait split](views/touch-split.jpg). |
+| [Palace overlay](views/overlay.jpg) | Open the caption or compare the [phone view](views/touch-photos.jpg) and [portrait scan](views/touch-portrait.jpg). |
+| [Railway station](views/station.jpg) | Compare the stop with [photo 12](views/pair-station.jpg) and the [phone overlay](views/touch-station.jpg). |
 | [Mosque comparison](views/pair-mosque.jpg) | South-facing dome, blind central bay, and minaret vs. Nov 1917. Side wall and distant roofs still differ. |
 | [Government palace](views/pair-palace.jpg) | Garden sits on the left, sparse field on the right. Low house roof still projects ~31 px high. |
 | [Garden fountain](views/pair-fountain.jpg) | Three narrow palace arches appear on the left. Distant 2-storey hipped building behind the fountain is missing/unidentified. |
@@ -180,7 +209,7 @@ The gallery shows the local 2E build. The separate depth and earlier Serai studi
 ## Known Open Items
 
 - **Civic frontage.** The wall base still projects high in the garden view. The Residence roof and arcade differ in perspective. The gate and kiosk dimensions remain inferred.
-- **Station.** The second gable position and track count remain estimates. The main plaque has no reconstructed inscription.
+- **Station.** The modeled cab is narrower and the train shorter than in the print. The foreground rail alignment, loop layout, and second gable remain approximate. The plaque has no inscription.
 - **Trestle.** The bank profile, pile spacing, and exact H12284 site remain open. The new supports improve the form more than the edge score.
 - **Arrival and wadi.** The arrival block is provisional. Do not treat the shadows in B02020 as building outlines.
 
@@ -191,8 +220,6 @@ The gallery shows the local 2E build. The separate depth and earlier Serai studi
 - **Railway and street life.** The locomotive class, fuel, colors, dimensions, service pattern, civilian activity and exact carriage location remain inferred or unknown.
 - **Wadi and fields.** The modern elevation grid and the photographs cannot establish the exact spring 1917 channels, bank profiles, field corners or vegetation.
 - **Map limits.** Far from town on a cramped screen, the moving locomotive can briefly cover the edge of a full-map label. The train stays selectable.
-- **Milestone 2F (active next).** Photo Mode still reparents `<canvas id="scene">` inside `<dialog class="photos">` with a dimmed backdrop and 340 px sidebar instead of overlaying the uncropped scan over full-viewport `100vw × 100dvh` gameplay. In `data/approaches.json`, only the outer `main` track exists (20.79 m from `station-0` center, 15.3 m from the wall), missing the inner platform passing track ~3.3 m off the facade seen in `LOC-13709-00142v.jpg` where the train sits; `lockPhoto` also never stages the train for photo `12/16` (`station`).
-- **Phase 3 decoupling notes.** Make `train` optional per era (railway closed in 1927, so hide `#follow`/`#mini-train`/`#train-pin` when absent), dispose all `EraLayer` resources (`landforms.png`, `surface.png`, `streetDetail`, `softSpot`, GLBs, `SkinnedMesh`/`InstancedMesh`, `src/sound.ts` `AudioContext`/buffers), clear `#plan` `.landmark` buttons & `#list` Places cards on switch, move `public/places/` to per-era paths, replace `view.id === 'arrival'` with `hideActivity?: boolean` + `era` in `data/cameras.json`, move pedestrian routes, stalls, and sound zones behind era config (so **Phase 3B** builds the expanded living city and positional soundscape directly on `EraLayer`), and remove the `src/banks.ts` → `src/map.ts` layering inversion. Later dates remain inactive.
 - **Unresolved historical/GIS items (do not tunnel-vision):**
   - ~200 m east–west registration gap between the civic district and railway bridge (`docs/registration.md`); linear stretch kept until independent eastern ground control exists.
   - Low house roof projects 15–31 px too high in photo 5; 2-storey hipped building behind the fountain and longer building near the reservoir remain unidentified.
@@ -205,7 +232,7 @@ The gallery shows the local 2E build. The separate depth and earlier Serai studi
 - `npm run build` — production static build into `dist/`.
 - `npm run test:browser` — Playwright Chrome suite (riding, 15 places, seven pins, train tracking, 16 photo comparisons, touch layout, screenshots to `output/views/`).
 - After building, run `node tools/exploration.mjs` for draw calls and memory. Run `node tools/thumbnails.mjs` to refresh `public/places/` after visual changes, then rebuild.
-- `python tools/photo_diff.py --out output/2e-final` captures all 16 normal and structural views. Use a new output folder for Phase 3.
+- `python tools/photo_diff.py --out output/2f-final` captures all 16 normal and structural views. Use a new output folder for Phase 3.
 - `node tools/walk.mjs --breeze` checks the civic walk, cloth motion, pause and resume, and reduced motion. `node tools/walk.mjs --edges` checks collision sliding.
 - `node tools/life.mjs` captures normal close-ups of the terrain, railway and street life in `output/life/` and checks motion and the 15 courtyard gates.
 - `python tools/photo_diff.py wadi aerial bridge trestle --out output/2c-after` refreshes the four 2C pairs. Use `python tools/photo_report.py output/2c-before output/2c-after --views bridge trestle wadi aerial` for fixed crops.

@@ -2,7 +2,7 @@
 
 [Published prototype](https://negevurbanresearch.github.io/beer-sheva-1917/) · [Published photographs](https://negevurbanresearch.github.io/beer-sheva-1917/?photo=mosque)
 
-The [published viewer](https://negevurbanresearch.github.io/beer-sheva-1917/?photo=palace) has nine comparisons. The local build has sixteen. [Walk from the mosque to the market](docs/walk.md) or open **Photos** and compare [the revised palace and garden](docs/serai.md). Zoom with **+** and drag either image to move both views.
+The [published viewer](https://negevurbanresearch.github.io/beer-sheva-1917/?photo=palace) has nine comparisons. The local build has sixteen. [Walk from the mosque to the market](docs/walk.md) or open **Photos** and compare [the revised palace and garden](docs/serai.md). Zoom with **+** and drag to pan the photograph and town together.
 
 Explore Ottoman Beer Sheva on foot, on horseback, or in flight. The local viewer opens above the railway and descends toward the Great Mosque. Only spring 1917 is available on the timeline.
 
@@ -25,7 +25,7 @@ Open the local URL Vite prints. The generated terrain and scene are in Git. You 
 | Look around | Drag, use the arrow keys, or double-click for mouse look. Escape releases the pointer. |
 | Change mode | Press R to mount or dismount. Press F to fly or land on foot. Use **Walk** for narrow gates. |
 | Change altitude | Press E to rise or Q to descend in flight. |
-| Compare photographs | Open **Photos**. Adjust the opacity in **Overlay**, drag the divider in **Split**, or choose **Pair**. Use **Explore from here**, Escape, or WASD to fly from the photograph. Close with × to return to your previous view. |
+| Compare photographs | Open [**Photos**](docs/views/overlay.jpg). Adjust the opacity or open the title for the caption and archive link. Use **Explore from here**, Escape, or WASD to fly from the photograph. Close with × to return to your previous view. |
 | Visit a landmark | Select the small map or press M to open [**Town Map & Places**](docs/views/map.jpg). Select a pin or a card to fly there. |
 | Find the train | Select the locomotive on the map or choose [**Follow train**](docs/views/follow.jpg). Drag to orbit. Use WASD, Escape, or **Stop following** to leave. |
 | Hear wind near the garden | Open **?** and enable simulated wind. Sound starts off. |
@@ -44,7 +44,7 @@ The label beside the map shows the historical location and [a nearby modern stre
 
 The 4 km by 4 km navigable area covers the town and the traced approaches. The [March aerial](docs/aerial.md) and [survey reproduced in June](docs/registration.md) guide the streets, railway, gardens, crossings, and occupied ground. The [landmarks](docs/landmarks.md) have individual exterior models. Other buildings approximate the massing within mapped plots.
 
-The [gardener](docs/views/garden.jpg), [cloth seller](docs/views/cloth.jpg), and pedestrians illustrate possible activities. The train follows the surveyed railway on an imagined timetable. Reduced motion freezes these animations and skips camera flights. Colors, weather, planting, and surface wear are reconstructions.
+The [gardener](docs/views/garden.jpg), [cloth seller](docs/views/cloth.jpg), and pedestrians illustrate possible activities. The train follows the surveyed railway and stops on a reconstructed [station loop](docs/views/station.jpg). The timetable is imagined. Reduced motion freezes these animations and skips camera flights. Colors, weather, planting, and surface wear are reconstructions.
 
 The [registration report](docs/registration.md) explains the 9.6 m root mean square error at two civic checks and the much larger uncertainty east of town. The [terrain procedure](docs/geography.md) explains how modern elevation data informs the ground. Modern streets and buildings do not supply the historical layout.
 
