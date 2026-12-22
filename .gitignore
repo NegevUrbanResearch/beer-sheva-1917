@@ -1,0 +1,8 @@
+/archives/
+/decisions.tsv
+*.qgz~
+*.aux.xml
+*.qgd
+*.tfw
+.DS_Store
+Thumbs.db

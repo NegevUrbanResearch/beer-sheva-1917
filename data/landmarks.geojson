@@ -1,0 +1,5 @@
+{"type":"FeatureCollection","features":[
+{"type": "Feature", "geometry": {"type": "Point", "coordinates": [34.78530091649467, 31.245351568944976]}, "properties": {"source": "buildings.json", "row": 18526, "status": "modern reference only", "name": "תחנת הרכבת הטורקית"}},
+{"type": "Feature", "geometry": {"type": "Point", "coordinates": [34.78897157512242, 31.241247008128877]}, "properties": {"source": "buildings.json", "row": 18639, "status": "modern reference only", "name": "מוזיאון הנגב לאומנות"}},
+{"type": "Feature", "geometry": {"type": "Point", "coordinates": [34.7931128198049, 31.23719965458812]}, "properties": {"source": "buildings.json", "row": 22453, "status": "modern reference only", "name": "מרכז מבקרים באר אברהם"}}
+]}

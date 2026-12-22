@@ -1,0 +1,22 @@
+file	bytes	sha256	content	source_url
+6054035.pdf	8949225	27a1360dcaa9833576001164d19a6682e63360c2d066da1ed21736bf1ec5d11c	60 pages	https://apps.land.gov.il/IturTabotData/nispachim/darom/6054035/12.pdf
+6054227.pdf	22876960	737ec8dc1f36732db53ac76fa931ccce5d5cb60a19d10ff5a9cf372158f7a784	88 pages	https://apps.land.gov.il/IturTabotData/nispachim/darom/6054227/12.pdf
+A00655.jpg	192003	d0c93c09937ba684ee5b6da062f4213ff50e528e76889b27050710af49c307e4	640 x 479	https://s3-ap-southeast-2.amazonaws.com/awm-media/collection/A00655/screen/4165711.JPG
+A02942.jpg	79342	e0fd6c73bf9588c151ff64d01ca8605c843e182e607ac2a93e3ffba6d87ee347	640 x 309	https://s3-ap-southeast-2.amazonaws.com/awm-media/collection/A02942/screen/4167910.JPG
+B02020.jpg	193937	e84674f7e9a1efff0cbdeba868f25e98383f80e14503b9fdddac180156710d9d	640 x 514	https://s3-ap-southeast-2.amazonaws.com/awm-media/collection/B02020/screen/4106455.JPG
+buildings.json	6101684	afd0059ca868ad41d45c8818e97dc909e5f7fb56c9f658e40c43b27353916487	26350 rows	https://data.gov.il/api/3/action/datastore_search?resource_id=676cfeb1-d257-4870-9d93-26c1aeced98b&limit=30000
+Copernicus_DSM_COG_10_N31_00_E034_00_DEM.tif	28960707	d157903d3c8adb88598def6c1e40f938ecf7a366a598aa000fe45de250ea756a	3600 x 3600	https://copernicus-dem-30m.s3.amazonaws.com/Copernicus_DSM_COG_10_N31_00_E034_00_DEM/Copernicus_DSM_COG_10_N31_00_E034_00_DEM.tif
+cornerstone.pdf	7998230	cb797f5e4879f91fdd7092d49d4a61606621f6b3a5ce9fdbdddeee4978cbbc0a	86 pages	https://www.telhai.ac.il/sites/default/files/2023-06/cornerstone%204.pdf
+H12284.jpg	150978	03f2e12979cc58fbd457448e67da419bf226482d5d0da7c1f0793af941f0f1b6	640 x 448	https://s3-ap-southeast-2.amazonaws.com/awm-media/collection/H12284/screen/4067439.JPG
+H12489.jpg	218805	fa05a174b712ccfd30ba363e696832d932ad5d4b7fae015be683ea311583162f	640 x 424	https://s3-ap-southeast-2.amazonaws.com/awm-media/collection/H12489/screen/6562688.JPG
+J02503.jpg	162647	c1dc19aee0dd64256917916f2654abf273e0ce4b319e3e7fcdeeb5a26fbcbfd7	640 x 419	https://s3-ap-southeast-2.amazonaws.com/awm-media/collection/J02503/screen/4103089.JPG
+matpc06871.jpg	137723	7182ac3c294eed4ac596578010f32522d41ca6be4725da03b48ab735041e974b	1024 x 830	https://cdn.loc.gov/service/pnp/matpc/06800/06871v.jpg
+ottoman.pdf	25217026	37c4400179d1da7f5285d0902e735607079ec3e05cf989dcf801ad1cb04afbc4	575 pages	https://www.devletarsivleri.gov.tr/varliklar/dosyalar/eskisiteden/yayinlar/osmanli-arsivi-yayinlar/OSMANLI%20BELGELER%C4%B0NDE%20FILISTIN.pdf
+P01034.027.jpg	169226	ab3fae57be42798433720583f194cd571a984606f18009c3e83ab35e02f3728b	639 x 462	https://s3-ap-southeast-2.amazonaws.com/awm-media/collection/P01034.027/screen/3788627.JPG
+P01668.004.jpg	159198	077084760b396f0b4b06babf276e367620e3372496e563f9e9d0c82dbfad302e	640 x 405	https://s3-ap-southeast-2.amazonaws.com/awm-media/collection/P01668.004/screen/3796752.JPG
+P02268.009.jpg	212344	7e37a92a0f6d1bbda77496f49ecd67941fda3af48f6b719fff029f040d04c9fa	640 x 494	https://s3-ap-southeast-2.amazonaws.com/awm-media/collection/P02268.009/screen/3896412.JPG
+preservation.json	160207	e5c435164f3f7533f8e21634439e22bdd612eb6d4976e76a9886a3fa70970192	1002 rows	https://data.gov.il/api/3/action/datastore_search?resource_id=26dc3bcc-5e85-4580-b2ed-38f9f7f499f1&limit=1100
+richards.pdf	2368607	88aca86f2dec0642c7a44a0d4ef5375bdf330f2cb8e3676c0a78b7626ef0c518	24 pages	https://herefordshirelightinfantrymuseum.com/uploads/1917-dec.pdf
+survey.jpg	2164067	a7c15014c957eead267313e2d987582c832bdf741e8110327f596a92c47ab763	3916 x 3109	https://upload.wikimedia.org/wikipedia/commons/3/31/Beersheba_1917.JPG
+urban.pdf	871812	2fd589c6d526f1a09ad78454e1714b0341fb1c3a2d427647116b9fbae72419ac	23 pages	https://www.cambridge.org/core/services/aop-cambridge-core/content/view/90CD693075938AED06E4CE1C2827BC9F/S0963926822000839a.pdf/div-class-title-assembling-urban-worlds-always-becoming-urban-in-and-through-bir-al-saba-div.pdf
+A01993C.jpg	129911	638e0d47444642ecd956c829940ed042c4d8435385f2738245dd9d8e9e85943a	640 x 395	https://s3-ap-southeast-2.amazonaws.com/awm-media/collection/A01993C/screen/4167434.JPG
