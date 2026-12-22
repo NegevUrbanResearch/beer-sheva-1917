@@ -19,6 +19,8 @@ assert.equal(modernStreet(streets, 1800, 1800), undefined)
 for (const well of world.wells) assert.equal(locate(...well), 'Wells')
 assert.equal(locate(-426, 191), 'Government palace')
 assert.equal(locate(-361.74, 169.03), 'Civic garden')
+assert.equal(locate(-356.879, 167.267), 'Civic garden')
+assert.equal(locate(-376.211, 228.287), 'Market street')
 for (const point of world.roads.find((r) => r.id === 'market-road').points.slice(1))
   assert.equal(locate(...point), 'Market street')
 

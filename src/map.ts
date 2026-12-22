@@ -143,11 +143,14 @@ export function nearby(world: World) {
   const sites = world.buildings.flatMap(({ kind, at }) => (names[kind] ? [{ name: names[kind], at }] : []))
   for (const at of world.wells) sites.push({ name: 'Wells', at })
   for (const { at } of world.crossings) sites.push({ name: 'Railway bridge', at })
-  const market = world.roads.find((r) => r.id === 'market-road')!.points
+  const market = world.roads.find((r) => r.id === 'market-road')!
   const garden = civicGarden(world)
+  const verge = 6
   return (x: number, z: number) => {
     const [u, v] = garden.local(x, z)
-    if (Math.abs(u) < garden.halfWidth + 5 && Math.abs(v) < garden.halfDepth + 5) return 'Civic garden'
+    const fromMarket = streetDistance(market.points, x, z)
+    if (Math.abs(u) < garden.halfWidth + verge && Math.abs(v) < garden.halfDepth + verge
+      && fromMarket > market.width / 2) return 'Civic garden'
     let nearest = Math.hypot(x + 250, z - 320) < 405 ? 'Old City' : 'Negev'
     let distance = 170
     for (const site of sites) {
@@ -158,7 +161,7 @@ export function nearby(world: World) {
       }
     }
     if (nearest === 'Government palace' && distance < 39) return nearest
-    if (streetDistance(market, x, z) < 14) nearest = 'Market street'
+    if (fromMarket < market.width / 2 + verge) nearest = 'Market street'
     return nearest
   }
 }
