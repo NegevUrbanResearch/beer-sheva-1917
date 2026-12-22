@@ -3,10 +3,14 @@ import { mkdir, readFile } from 'node:fs/promises'
 import { chromium } from 'playwright-core'
 import { preview } from 'vite'
 
-import { nearby } from '../src/map.ts'
+import { modernStreet, nearby, destinations } from '../src/map.ts'
 
 const world = JSON.parse(await readFile('dist/world.json', 'utf8'))
 const locate = nearby(world)
+const { streets } = JSON.parse(await readFile('data/streets.json', 'utf8'))
+const nearbyStreets = destinations(world).map(({ at }) => modernStreet(streets, ...at)?.name)
+assert.deepEqual(nearbyStreets.slice(0, 4), ['HaAtzmaut', 'HaAtzmaut', 'Keren Kayemet LeIsrael', 'HaAvot'])
+assert.equal(modernStreet(streets, 1800, 1800), undefined)
 for (const well of world.wells) assert.equal(locate(...well), 'Wells')
 for (const point of world.roads.find((r) => r.id === 'market-road').points)
   assert.equal(locate(...point), 'Market street')
@@ -99,6 +103,9 @@ try {
     await page.locator('#list button').nth(i).click()
     await page.waitForTimeout(420)
     assert.ok((await view(page)).every(Number.isFinite))
+    if (i < 4) assert.equal(await page.locator('#english').textContent(), nearbyStreets[i])
+    if (i === 0) assert.equal(await page.locator('#hebrew').textContent(), 'העצמאות')
+    if (i === 8) assert.ok(await page.locator('#today').isHidden())
     await capture(page, name)
   }
   await page.keyboard.press('h')

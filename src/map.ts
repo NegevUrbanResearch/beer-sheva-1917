@@ -84,7 +84,8 @@ export function nearby(world: World) {
     station: 'Railway station',
     hangar: 'Aerodrome',
     hospital: 'Hospital area',
-    residence: 'Civic quarter',
+    residence: 'Governor’s residence',
+    palace: 'Government palace',
   }
   const sites = world.buildings.flatMap(({ kind, at }) => (names[kind] ? [{ name: names[kind], at }] : []))
   for (const at of world.wells) sites.push({ name: 'Wells', at })
@@ -111,7 +112,28 @@ export function nearby(world: World) {
   }
 }
 
-export function mapView(world: World, canvas: HTMLCanvasElement) {
+type Street = { name: string; he: string; points: number[][] }
+
+export function modernStreet(streets: Street[], x: number, z: number) {
+  let closest: Street | undefined
+  let distance = 25
+  for (const street of streets) {
+    for (let i = 1; i < street.points.length; i++) {
+      const [a, b] = street.points[i - 1]
+      const dx = street.points[i][0] - a,
+        dz = street.points[i][1] - b
+      const t = Math.min(1, Math.max(0, ((x - a) * dx + (z - b) * dz) / (dx * dx + dz * dz)))
+      const d = Math.hypot(x - a - t * dx, z - b - t * dz)
+      if (d < distance) {
+        distance = d
+        closest = street
+      }
+    }
+  }
+  return closest
+}
+
+export function mapView(world: World, canvas: HTMLCanvasElement, streets: Street[]) {
   const ctx = canvas.getContext('2d')!
   const locate = nearby(world)
   const plots = world.gardens.map((g) => {
@@ -121,6 +143,9 @@ export function mapView(world: World, canvas: HTMLCanvasElement) {
     return { name: g.kind === 'garden' ? 'Civic garden' : 'Orange garden', path }
   })
   const label = document.querySelector<HTMLElement>('#near')!
+  const today = document.getElementById('today')!
+  const english = document.getElementById('english')!
+  const hebrew = document.getElementById('hebrew')!
   return (x: number, z: number, yaw: number, altitude: number) => {
     const scale = 144 / Math.min(2150, Math.max(170, altitude * 3.2))
     ctx.fillStyle = '#162420d9'
@@ -191,6 +216,13 @@ export function mapView(world: World, canvas: HTMLCanvasElement) {
     for (const { name, path } of plots) {
       if (ctx.isPointInPath(path, x, z)) nearest = name
     }
-    label.textContent = altitude > 220 ? 'Beer Sheva' : nearest
+    const place = altitude > 220 ? 'Beer Sheva' : nearest
+    if (label.textContent !== place) label.textContent = place
+    const street = altitude < 60 ? modernStreet(streets, x, z) : undefined
+    today.hidden = !street
+    if (street && english.textContent !== street.name) {
+      english.textContent = street.name
+      hebrew.textContent = street.he
+    }
   }
 }

@@ -29,8 +29,16 @@
       </nav>
     </header>
     <div id="location">
-      <canvas id="map" width="288" height="288" aria-label="Local map, north up"></canvas
-      ><span id="near"></span>
+      <canvas id="map" width="288" height="288" aria-label="Local map, north up"></canvas>
+      <div class="locality">
+        <div id="near"></div>
+        <div id="today" hidden>
+          Today · near <span id="english"></span> <bdi id="hebrew" lang="he" dir="rtl"></bdi>
+          <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener"
+            >© OpenStreetMap contributors</a
+          >
+        </div>
+      </div>
     </div>
     <div id="hint"></div>
     <div id="stick" aria-label="Drag to move"><i></i></div>
@@ -75,6 +83,10 @@
           >
           guide this reconstruction. Individual houses, heights, colors and planting are estimates. The
           eastern routes and airfield are particularly uncertain.
+        </p>
+        <p>
+          The location label gives the nearest mapped modern street within 25 metres. Historical map
+          alignment varies, especially in the east. The original street names are uncertain.
         </p>
         <p>
           Terrain adapted from the modern

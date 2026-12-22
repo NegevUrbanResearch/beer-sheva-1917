@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { streets } from '../data/streets.json'
 import { load } from './world'
 import { landscape } from './landscape'
 import { structures } from './structures'
@@ -13,7 +14,12 @@ const hint = document.querySelector<HTMLElement>('#hint')!
 const $ = (id: string) => document.getElementById(id)!
 
 async function start() {
-  const renderer = new T.WebGLRenderer({ canvas, antialias: true, logarithmicDepthBuffer: true, powerPreference: 'high-performance' })
+  const renderer = new T.WebGLRenderer({
+    canvas,
+    antialias: true,
+    logarithmicDepthBuffer: true,
+    powerPreference: 'high-performance',
+  })
   renderer.shadowMap.enabled = true
   renderer.shadowMap.type = T.PCFShadowMap
   const camera = new T.PerspectiveCamera(65, 1, 0.14, 9700)
@@ -35,7 +41,7 @@ async function start() {
   const wall = structures(scene, terrain)
   const tree = planting(scene, terrain)
   const floor = railway(scene, world, height)
-  const map = mapView(world, document.querySelector<HTMLCanvasElement>('#map')!)
+  const map = mapView(world, document.querySelector<HTMLCanvasElement>('#map')!, streets)
   const places = destinations(world)
   const p = camera.position
   const eye = 1.68
