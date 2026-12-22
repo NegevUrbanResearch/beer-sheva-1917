@@ -86,7 +86,7 @@ export function destinations(world: World) {
       tilt: 0.16,
     },
     {
-      name: 'Palace street',
+      name: 'Palace street view',
       description: 'The arcade faces the main street. The planting across from the garden is inferred.',
       at: offset(market[1], -16 * Math.cos(angle), -16 * Math.sin(angle)),
       target: palace,
@@ -118,6 +118,18 @@ export function destinations(world: World) {
   ]
 }
 
+export function streetDistance(points: number[][], x: number, z: number) {
+  let nearest = Infinity
+  for (let i = 1; i < points.length; i++) {
+    const [a, b] = points[i - 1]
+    const dx = points[i][0] - a, dz = points[i][1] - b
+    const length2 = dx * dx + dz * dz
+    const t = length2 ? Math.min(1, Math.max(0, ((x - a) * dx + (z - b) * dz) / length2)) : 0
+    nearest = Math.min(nearest, Math.hypot(x - a - t * dx, z - b - t * dz))
+  }
+  return nearest
+}
+
 export function nearby(world: World) {
   const names: Record<string, string> = {
     mosque: 'Great Mosque',
@@ -141,13 +153,7 @@ export function nearby(world: World) {
         distance = d
       }
     }
-    for (let i = 1; i < market.length; i++) {
-      const [a, b] = market[i - 1],
-        dx = market[i][0] - a,
-        dz = market[i][1] - b
-      const t = Math.min(1, Math.max(0, ((x - a) * dx + (z - b) * dz) / (dx * dx + dz * dz)))
-      if (Math.hypot(x - a - dx * t, z - b - dz * t) < 14) nearest = 'Market street'
-    }
+    if (streetDistance(market, x, z) < 14) nearest = 'Market street'
     return nearest
   }
 }
@@ -158,16 +164,10 @@ export function modernStreet(streets: Street[], x: number, z: number) {
   let closest: Street | undefined
   let distance = 25
   for (const street of streets) {
-    for (let i = 1; i < street.points.length; i++) {
-      const [a, b] = street.points[i - 1]
-      const dx = street.points[i][0] - a,
-        dz = street.points[i][1] - b
-      const t = Math.min(1, Math.max(0, ((x - a) * dx + (z - b) * dz) / (dx * dx + dz * dz)))
-      const d = Math.hypot(x - a - t * dx, z - b - t * dz)
-      if (d < distance) {
-        distance = d
-        closest = street
-      }
+    const d = streetDistance(street.points, x, z)
+    if (d < distance) {
+      distance = d
+      closest = street
     }
   }
   return closest

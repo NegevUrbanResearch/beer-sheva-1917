@@ -280,7 +280,7 @@ function build(b: Building, y: number, walls: Batch, detail: Batch, sacks: Batch
     const frontage = side === 0 && shop
     const depth = side === 0 ? frontDepth : wallDepth
     const center = edge - depth / 2
-    const n = wing && !side ? 5 : Math.max(1, Math.floor(length / (frontage ? 3.5 : spacing)))
+    const n = wing ? (side % 2 ? 3 : 5) : Math.max(1, Math.floor(length / (frontage ? 3.5 : spacing)))
     const entrance = Math.floor(n / 2)
     const left = -length / 2 + (side === 3 ? frontDepth : side === 1 ? wallDepth : 0)
     const right = length / 2 - (side === 1 ? frontDepth : side === 3 ? wallDepth : 0)
@@ -293,12 +293,12 @@ function build(b: Building, y: number, walls: Batch, detail: Batch, sacks: Batch
       wall(0xaf9575, (end + baseStart) / 2, bottom - 1, center + 0.012, end - baseStart, 2, depth + 0.024)
     }
     for (let i = 0; i < n; i++) {
-      const door = side === (wing ? 1 : 0) && (shop || i === entrance)
-      if (!door && side && rng() < 0.48) continue
+      const door = side === 0 && (shop || i === entrance)
+      if (!wing && !door && side && rng() < 0.48) continue
       const u = left + (right - left) * ((i + 0.5) / n)
       const opening = door ? (shop ? 2.29 : 1.34) : windowWidth
-      const floor = door ? -0.09 : sill
-      const top = door ? (shop ? 2.67 : 2.59) : sill + (wing ? 2.03 : 1.36)
+      const floor = door ? (wing ? 0.45 : -0.09) : sill
+      const top = wing ? 3.72 : door ? (shop ? 2.67 : 2.59) : sill + 1.36
       const mid = (top + floor) / 2
       pier(u - opening / 2)
       cursor = u + opening / 2
@@ -306,7 +306,11 @@ function build(b: Building, y: number, walls: Batch, detail: Batch, sacks: Batch
       if (door) {
         base(u - opening / 2)
         baseStart = cursor
-        wall(0xaf9575, u, -0.85, center, opening, 1.5, depth)
+        wall(0xaf9575, u, floor - 0.75, center, opening, 1.5, depth)
+        if (wing) {
+          for (let step = 0; step < 3; step++)
+            face(0xcab393, u, 0.065 + step * 0.15, edge + (2.5 - step) * 0.3, 1.83, 0.16, 0.31)
+        }
       } else {
         wall(color, u, (floor + bottom) / 2, center, opening, floor - bottom, depth)
       }

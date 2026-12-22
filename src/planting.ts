@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { streetDistance } from './map'
 import { Batch } from './structures'
 import { trees } from './trees'
 import { random, type Point, type Terrain } from './world'
@@ -301,8 +302,10 @@ export function planting(scene: T.Scene, { world, height }: Terrain, gardener: T
       }
     }
   }
-  function verge(x: number, z: number) {
+  function verge(id: string, x: number, z: number) {
     if (Math.hypot(x - mosque.at[0], z - mosque.at[1]) > 150) return
+    if (world.roads.some((road) => road.id !== id && streetDistance(road.points, x, z) < road.width / 2 + 0.7))
+      return
     for (let j = 0; j < 12; j++) {
       const u = x + beds() * 1.6 - 0.8, v = z + beds() * 1.6 - 0.8
       const size = 0.035 + beds() ** 3 * 0.15
@@ -322,7 +325,7 @@ export function planting(scene: T.Scene, { world, height }: Terrain, gardener: T
         for (let k = 0; k < length * 0.43; k++) {
           const t = beds()
           const s = (k % 2 ? -1 : 1) * (width / 2 + beds() * 1.1 - 0.3) / length
-          verge(a + t * (c - a) - s * (d - b), b + t * (d - b) + s * (c - a))
+          verge(id, a + t * (c - a) - s * (d - b), b + t * (d - b) + s * (c - a))
         }
       }
       for (let j = 0; j < length * 0.85; j++) {

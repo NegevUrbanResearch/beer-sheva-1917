@@ -28,17 +28,36 @@ def march():
     focal = 464 / np.tan(np.radians(view['fov']) / 2)
     camera = np.array([*view['position'], view['yaw'], view['pitch'], focal, view['roll']])
     offsets = np.arange(15, 55, .1)
-    grid = GARDEN + np.arange(12, 26)[:, None, None] * ALONG + offsets[:, None] * ACROSS
-    uv = project(ground(grid.reshape(-1, 2)), camera).round().astype(int)
-    profile = np.median(image[uv[:, 1], uv[:, 0]].reshape(grid.shape[:2]), axis=0)
+
+    def transects(start):
+        grid = GARDEN + np.arange(start, start + 14)[:, None, None] * ALONG + offsets[:, None] * ACROSS
+        uv = project(ground(grid.reshape(-1, 2)), camera).round().astype(int)
+        return np.median(image[uv[:, 1], uv[:, 0]].reshape(grid.shape[:2]), axis=0)
+
+    profile = transects(12)
+    center = np.argmin(abs(offsets - 34))
+    print(f'March gray at 34 m: market side {profile[center]}, palace side {transects(-25)[center]}')
     for threshold in (85, 95, 105):
         edges = np.flatnonzero(np.diff((profile > threshold).astype(int)))
-        center = np.argmin(abs(offsets - 34))
         if profile[center] <= threshold or not (edges.size and edges[0] < center <= edges[-1]):
             raise ValueError(f'No bounded street gap at threshold {threshold}')
         left = offsets[edges[edges < center][-1]]
         right = offsets[edges[edges >= center][0]]
         print(f'March gray > {threshold}: edges {left:.1f}, {right:.1f} m, center {(left+right)/2:.1f} m, gap {right-left:.1f} m')
+    return camera
+
+
+def neighbor(march_camera, palace_camera):
+    b = next(b for b in WORLD['buildings'] if b['id'] == 'palace-wing.0.0')
+    angle = b['bearing']
+    basis = np.array([[np.cos(angle), np.sin(angle)], [-np.sin(angle), np.cos(angle)]])
+    corners = np.array([[-1, 1], [1, 1], [1, -1], [-1, -1]])
+    xz = b['at'] + (corners * [b['width'] / 2, b['depth'] / 2]) @ basis
+    roof = ground(xz)
+    roof[:, 1] = ground([b['at']])[0, 1] + 5.1
+    print('Low neighbor roof, March:', project(roof, march_camera).round().astype(int).tolist())
+    print('Low neighbor roof, Serai:', project(roof, palace_camera, CENTER).round().astype(int).tolist())
+    print('Low neighbor base, Serai:', project(ground(xz), palace_camera, CENTER).round().astype(int).tolist())
 
 
 def borders(image):
@@ -102,14 +121,16 @@ def fit(angle, origin, symmetric, traces):
     print(f'[{x:.4f},{y:.4f},{z:.4f}], yaw {yaw:.6f}, pitch {pitch:.6f}, fov {2*np.degrees(np.arctan(322/focal)):.5f}')
     if symmetric:
         print('Right wing check at 725,214:', project([point(half, 9.5, 5.5)], camera, CENTER).round(1))
+    return camera
 
 
 if __name__ == '__main__':
-    march()
+    march_camera = march()
     with Image.open(ROOT / 'archives/Beersheba_in_1917_03.jpg') as scan:
         traces = borders(np.asarray(scan.convert('L')))
     b = next(b for b in WORLD['buildings'] if b['kind'] == 'palace')
     for site, angle, at in [('Original', 5.46057, [-436.08, 174.69]), ('Current', b['bearing'], b['at'])]:
         for symmetric in (False, True):
             print(site, 'site,', 'two wings' if symmetric else 'one wing')
-            fit(angle, ground([at])[0], symmetric, traces)
+            camera = fit(angle, ground([at])[0], symmetric, traces)
+    neighbor(march_camera, camera)
