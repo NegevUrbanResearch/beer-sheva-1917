@@ -1,5 +1,6 @@
 import * as T from 'three'
 import plan from '../data/annex.json'
+import { clothShop } from './map'
 import { surface } from './facades'
 import { landmark, size, stoneMaterial } from './landmarks'
 import { random, type Building, type Terrain } from './world'
@@ -133,18 +134,18 @@ type Bay = {
   top: number
   width: number
   shutter: number
-  kind: 'shop' | 'door' | 'window'
+  kind: 'shop' | 'cloth' | 'closed' | 'door' | 'window'
 }
 
 function joinery(face: Face, boards: Face, bay: Bay, rng: () => number) {
   const { u, edge, floor, top, width, shutter, kind } = bay
   const h = top - floor
   const mid = (floor + top) / 2
-  const store = kind === 'shop'
+  const store = kind === 'shop' || kind === 'cloth' || kind === 'closed'
   const window = kind === 'window'
   const back = edge - (store ? 0.72 : 0.29)
   face(0x201d19, u, mid, back, width + 0.02, h + 0.02, 0.06)
-  if (store && rng() < 0.78) {
+  if (kind === 'cloth' || (kind === 'shop' && rng() < 0.78)) {
     for (const sign of [-1, 1]) {
       const x = u + sign * (width / 2 - 0.14)
       boards(shutter, x, mid, back + 0.31, 0.26, h - 0.08, 0.52)
@@ -182,6 +183,42 @@ function joinery(face: Face, boards: Face, bay: Bay, rng: () => number) {
   return false
 }
 
+function clothShelves(face: Face, boards: Face, edge: number) {
+  const dyes = [0x93523b, 0xa4906c, 0x40535a, 0x765844, 0xc8b796]
+  for (const x of [-0.77, -0.2])
+    boards(0x60432c, x, 1.09, edge - 0.48, 0.055, 2.25, 0.34)
+  for (let i = 0; i < 4; i++) {
+    const y = 0.53 + i * 0.51
+    face(0x765037, -0.48, y, edge - 0.49, 0.56, 0.042, 0.35)
+    for (let j = 0; j < 4 - i % 3; j++)
+      face(dyes[(i * 2 + j) % dyes.length], -0.48 + 0.013 * j, y + 0.065 + 0.084 * j, edge - 0.5,
+        0.44 - 0.012 * j, 0.086, 0.31)
+  }
+}
+
+function sackGeometry() {
+  const profile = [[0, 0], [0.38, 0], [0.48, 0.13], [0.49, 0.4], [0.42, 0.68],
+    [0.22, 0.81], [0.09, 0.84], [0.1, 0.88], [0.19, 0.98], [0, 0.93]]
+  const mesh = new T.LatheGeometry(profile.map(([r, y]) => new T.Vector2(r, y)), 12)
+  const pos = mesh.getAttribute('position')
+  for (let i = 0; i < pos.count; i++) {
+    const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i)
+    const fold = 1 + 0.1 * Math.sin(5 * Math.atan2(x, z) + 3 * y)
+    pos.setXYZ(i, x * fold - 0.12 * y ** 3, y, z * fold)
+  }
+  mesh.computeVertexNormals()
+  return mesh
+}
+
+function shopBrackets(face: Face, bay: Bay) {
+  for (const sign of [-1, 1]) {
+    const x = bay.u + sign * (bay.width / 2 + 0.24)
+    face(0x604530, x, 3.03, bay.edge + 0.55, 0.082, 0.1, 1.18)
+    face(0x70543d, x, 2.65, bay.edge + 0.47, 0.074, 0.08, 1.14, 0, -0.64)
+    face(0x534433, x, 2.64, bay.edge + 0.06, 0.105, 0.9, 0.1)
+  }
+}
+
 function stall(face: Face, boards: Face, goods: Face, bay: Bay, awning: boolean, rng: () => number) {
   const { u, edge } = bay
   if (awning) {
@@ -208,8 +245,7 @@ function stall(face: Face, boards: Face, goods: Face, bay: Bay, awning: boolean,
     for (let j = 0; j < (awning ? 4 : 2); j++) {
       const u0 = center - 0.26 + (j % 2) * 0.53
       const t0 = stand + Math.floor(j / 2) * 0.54
-      goods(0xb59867, u0, 0.35, t0, 0.56, 0.81, 0.59, 0.16)
-      goods(0xd1b488, u0 - 0.05, 0.72, t0, 0.18, 0.18, 0.15, -0.18)
+      goods(j % 2 ? 0xae8d5c : 0xc4a97b, u0, -0.07, t0, 0.53, j % 2 ? 0.84 : 0.93, 0.54)
     }
   }
 }
@@ -333,12 +369,25 @@ function build(b: Building, y: number, walls: Batch, detail: Batch, sacks: Batch
         face(0x705e4a, u, top - 0.46, edge - 0.12, opening, 0.05, 0.04)
         continue
       }
+      const firstShop = b.id === clothShop && frontage
+      const shopKind = firstShop && i === entrance ? 'cloth' : firstShop && i === 0 ? 'closed' : 'shop'
       const bay: Bay = {
         u, edge, floor, top, width: opening, shutter,
-        kind: frontage ? 'shop' : door ? 'door' : 'window',
+        kind: frontage ? shopKind : door ? 'door' : 'window',
       }
       const openShop = joinery(face, boards, bay, rng)
       if (!openShop) continue
+      if (firstShop) shopBrackets(face, bay)
+      if (bay.kind === 'cloth') {
+        clothShelves(face, boards, edge)
+        continue
+      }
+      if (firstShop) {
+        for (const sign of [-1, 1])
+          goods(sign < 0 ? 0xbca178 : 0xa6895c, u + sign * 0.27, -0.08, edge - 0.18,
+            0.54, sign < 0 ? 0.86 : 0.76, 0.56)
+        continue
+      }
       const awning = !arched && length / n > 3.32 && rng() < 0.64
       stall(face, boards, goods, bay, awning, rng)
     }
@@ -390,11 +439,11 @@ function enclosure(b: Building, terrain: Terrain['height'], walls: Batch, detail
   }
 }
 
-export function structures(scene: T.Scene, { world, height }: Terrain, annex: T.Group) {
+export function structures(scene: T.Scene, { world, height }: Terrain, annex: T.Group, cloth: T.Group) {
   const walls = new Batch(new T.BoxGeometry(), surface('stone')),
     timber = new Batch(new T.BoxGeometry(), surface('boards')),
     detail = new Batch()
-  const sacks = new Batch(new T.SphereGeometry(0.5, 9, 7))
+  const sacks = new Batch(sackGeometry())
   const footprints: ((x: number, z: number) => boolean)[] = []
   for (const b of world.buildings) {
     const [x, z] = b.at,
@@ -422,6 +471,14 @@ export function structures(scene: T.Scene, { world, height }: Terrain, annex: T.
     } else build(b, y, walls, detail, sacks, timber)
     const c = Math.cos(b.bearing),
       s = Math.sin(b.bearing)
+    if (b.id === clothShop) {
+      const inset = depth / 2 + 0.85
+      const a = x - inset * s, e = z + inset * c
+      cloth.position.set(a, height(a, e) - 0.016, e)
+      cloth.rotation.y = -b.bearing
+      cloth.traverse(mesh => { mesh.castShadow = mesh.receiveShadow = true })
+      scene.add(cloth)
+    }
     footprints.push((u, v) => {
       const across = (u - x) * c + (v - z) * s,
         along = (v - z) * c - (u - x) * s
@@ -432,6 +489,8 @@ export function structures(scene: T.Scene, { world, height }: Terrain, annex: T.
         (across > plan.x + plan.width / 2 - plan.roomWidth - 0.37 ||
           Math.abs(along - plan.z) > plan.depth / 2 - plan.wallDepth - 0.37)
       )
+        return true
+      if (b.id === clothShop && Math.abs(across) < 1.18 && along > 0 && along < depth / 2 + 2)
         return true
       if (b.id === 'palace-wing.0.0' && Math.abs(across) < 1.2 && along > 0 && along < depth / 2 + 2.05)
         return true

@@ -14,12 +14,13 @@ function inside(x: number, z: number, points: Point[]) {
   return inPlot
 }
 
-export function planting(scene: T.Scene, { world, height }: Terrain, gardener: T.Group, fountain: T.Group) {
+export function planting(scene: T.Scene, { world, height }: Terrain, gardener: T.Group, fountain: T.Group, counter: T.Vector3) {
   const rng = random(604)
   const beds = random(884)
   const wood = new Batch()
   const stones = new Batch(new T.IcosahedronGeometry(0.5))
   const { tree, shrub, tuft, rosette, contact, draw } = trees(height)
+  contact(counter.x, height(counter.x, counter.z), counter.z, 2.3)
   const barriers: ((x: number, z: number) => boolean)[] = []
   for (const { kind, points } of world.gardens) {
     if (kind === 'orchard') {
@@ -73,7 +74,6 @@ export function planting(scene: T.Scene, { world, height }: Terrain, gardener: T
         const d = post + i * span
         const [a, b] = edge(d)
         const y = height(a, b)
-        // LOC 13709/00136 and 00137 show pale timber uprights braced away from the opening.
         if (i === 0 && side !== 'nursery') {
           wood.add(0xe3d4b8, a, y + 0.87, b, 0.115, 1.78, 0.115, bearing)
           const [u, v] = edge(d + 1.16)
@@ -149,7 +149,6 @@ export function planting(scene: T.Scene, { world, height }: Terrain, gardener: T
             shrub(...garden(dx + offset, dz), 0.39 + beds() * 0.46)
         }
       }
-    // Low, long-leaved plants along the path margins in LOC 13709/00137.
     const border = random(243)
     for (const side of [-1, 1]) {
       for (let i = -23; i <= 23; i++) {

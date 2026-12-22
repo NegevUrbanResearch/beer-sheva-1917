@@ -5,7 +5,7 @@ import { preview } from 'vite'
 
 const args = process.argv.slice(2)
 const edges = args.includes('--edges')
-const [outDir = 'dist', out = edges ? 'output/edges' : 'output/walk'] = args.filter(a => a !== '--edges')
+const [outDir = 'dist', out = edges ? 'output/edges' : 'output/walk'] = args.filter(a => !a.startsWith('--'))
 const viewport = { width: 1280, height: 800 }
 const stops = edges ? [
   ['approach', -360.36, 164.63, -364.2, 174.7],
@@ -104,6 +104,20 @@ try {
     if (name === 'rim') assert.ok(radius(pose) < 3.12, 'Did not reach the rim')
     else if (name === 'pass') assert.ok(pose[2] > 191, 'Stuck against the rim')
     else if (name !== 'post') assert.ok(Math.hypot(pose[0] - x, pose[2] - z) < 0.25, 'Blocked before ' + name)
+  }
+  if (args.includes('--breeze')) {
+    const still = () => page.screenshot({ type: 'png' })
+    const rest = await still()
+    await page.evaluate(() => window.advance(1200))
+    assert.ok(rest.equals(await still()), 'Cloth moved with reduced motion')
+    await page.emulateMedia({ reducedMotion: 'no-preference' })
+    await page.evaluate(() => window.advance(1300))
+    const gust = await still()
+    assert.ok(!rest.equals(gust), 'Missing breeze at the counter')
+    await page.evaluate(() => window.advance(3500))
+    assert.ok(rest.equals(await still()), 'Cloth did not settle')
+    await writeFile(out + '/breeze.png', gust)
+    await writeFile(out + '/rest.png', rest)
   }
   await writeFile(out + '/walk.json', JSON.stringify({ viewport, captures }))
   assert.deepEqual(errors, [])

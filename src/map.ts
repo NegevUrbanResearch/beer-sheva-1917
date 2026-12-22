@@ -1,6 +1,8 @@
 import { civicGarden } from './garden.ts'
 import type { Point, World } from './world'
 
+export const clothShop = 'garden-east.0.0'
+
 export function destinations(world: World) {
   const home = world.buildings.find((b) => b.kind === 'mosque')!.at
   const governor = world.buildings.find((b) => b.kind === 'residence')!.at
@@ -30,7 +32,7 @@ export function destinations(world: World) {
     },
     {
       name: 'Market street',
-      description: 'The shops are inferred from period street photographs.',
+      description: 'The first row on the left includes an imagined cloth shop. Photographs suggest the shopfronts.',
       at: market[1],
       target: market[6],
       tilt: 0.015,
@@ -183,7 +185,7 @@ export function mapView(world: World, canvas: HTMLCanvasElement, streets: Street
   const landmarks = world.buildings.flatMap(({ at, kind, id }) => {
     if (kind === 'mosque') return [{ at, name: 'Mosque' }]
     if (kind === 'palace') return [{ at, name: 'Palace' }]
-    if (id === 'garden-east.0.0') return [{ at, name: 'Shops' }]
+    if (id === clothShop) return [{ at, name: 'Shops' }]
     return []
   })
   const plots = world.gardens.filter(g => g.kind === 'orchard').map((g) => {

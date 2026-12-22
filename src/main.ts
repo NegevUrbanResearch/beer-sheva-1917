@@ -42,16 +42,17 @@ async function start() {
   resize()
   const scene = new T.Scene()
   const loader = new GLTFLoader()
-  const [terrain, annex, gardener, fountain] = await Promise.all([
+  const [terrain, annex, gardener, fountain, cloth] = await Promise.all([
     load(),
     loader.loadAsync('./annex.glb'),
     loader.loadAsync('./gardener.glb'),
     loader.loadAsync('./fountain.glb'),
+    loader.loadAsync('./cloth.glb'),
   ])
   const { height, world } = terrain
   const sky = landscape(scene, terrain)
-  const wall = structures(scene, terrain, annex.scene)
-  const obstacle = planting(scene, terrain, gardener.scene, fountain.scene)
+  const wall = structures(scene, terrain, annex.scene, cloth.scene)
+  const obstacle = planting(scene, terrain, gardener.scene, fountain.scene, cloth.scene.position)
   const listen = gardenSound(camera, terrain)
   const floor = railway(scene, world, height)
   const map = mapView(world, document.querySelector<HTMLCanvasElement>('#map')!, streets)
@@ -238,8 +239,22 @@ async function start() {
   visit(places[0])
   const landing = p.clone(),
     startYaw = yaw
-  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches
-  if (!reduced) intro = 0
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)')
+  if (!reduced.matches) intro = 0
+  const fabric = cloth.scene.children[0]
+  if (!(fabric instanceof T.Mesh) || !fabric.morphTargetInfluences) throw Error('Missing cloth animation')
+  const weights = fabric.morphTargetInfluences
+  const hem = fabric.morphTargetDictionary!.Breeze
+  let gust = 0
+  function breeze(dt: number) {
+    const distance = p.distanceTo(cloth.scene.position)
+    if (distance > 11 || reduced.matches) gust = 0
+    else if (distance < 7 || gust > 0) gust = Math.min(1, gust + dt / 3.4)
+    const amount = gust === 1 ? 0 : Math.sin(gust * Math.PI) ** 2 * (0.69 + 0.31 * Math.sin(21 * gust))
+    if (weights[hem] === amount) return false
+    weights[hem] = amount
+    return true
+  }
   function finish() {
     if (intro === 1) return
     intro = 1
@@ -279,15 +294,17 @@ async function start() {
       if (intro < 1) approach(dt)
       else move(dt)
     }
-    if (resized || !previous.equals(p) || camera.rotation.x !== pitch || camera.rotation.y !== yaw) {
+    const moving = resized || !previous.equals(p) || camera.rotation.x !== pitch || camera.rotation.y !== yaw
+    const flutter = !menu.open && breeze(dt)
+    if (moving) {
       camera.rotation.set(pitch, yaw, 0, 'YXZ')
       listen()
       sky(camera)
-      renderer.render(scene, camera)
       previous.copy(p)
       resized = false
       mapDirty = true
     }
+    if (moving || flutter) renderer.render(scene, camera)
     if (mapDirty && now - lastMap > 80) {
       mapDirty = false
       const agl = p.y - height(p.x, p.z)
