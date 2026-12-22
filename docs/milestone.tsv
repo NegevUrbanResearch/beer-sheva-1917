@@ -6,3 +6,8 @@ ts	phase	decision	why	evidence	result
 2026-12-22T11:46:13.4947567+02:00	roads	Route approaches around the goods sheds and west annex	Initial trace ran through buildings	tools/test_world.py	Five tests passed
 2026-12-22T11:53:42.8189038+02:00	aerial	Add cultivated beds and crossed circular garden paths	The newly located March aerial shows both	docs/aerial.md	Four excluded crossings differ by 1.7 to 12.3 image pixels
 2026-12-22T11:53:42.8257128+02:00	airfield	Omit tentative camp and model two possible arched shelters	Two accounts put the squadron in Ramleh by early March	docs/spring.md	360 volumes remain
+2026-12-22T12:00:16.9562147+02:00	viewer	Use a Three.js scene with terrain and shared local metre coordinates	The survey needs repeated corrections without reauthoring meshes	src/world.ts	TypeScript and production build passed
+2026-12-22T12:00:16.9743566+02:00	render	Read RGB from the survey mask	Chrome rejected the initial GLSL vector size	src/landscape.ts	Verified all nine viewpoints in Chrome
+2026-12-22T12:00:16.9814361+02:00	views	Move the orchard destination into the trees and frame the mosque clear of guards	The first shortcut landed on another road	src/map.ts	Inspected the revised views
+2026-12-22T12:00:16.9864247+02:00	navigation	Separate movement pad release from keyboard and climb state	Changing movement with one thumb cancelled the other thumb	tools/browser.mjs	Two-touch test passed under Chrome emulation
+2026-12-22T12:00:16.9913167+02:00	map	Label wells by location and the market by road distance	A camera shortcut mislabeled distant wells	src/map.ts	Checked five wells and nine road vertices in Chrome

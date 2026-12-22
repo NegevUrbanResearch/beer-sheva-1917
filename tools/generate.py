@@ -4,7 +4,7 @@ import math
 import random
 from pathlib import Path
 
-from shapely import LineString, Point, Polygon, affinity, union_all
+from shapely import LineString, Point, Polygon, affinity, box, union_all
 
 from registration import project
 from terrain import ORIGIN, generate_terrain
@@ -74,8 +74,7 @@ def outline(plot, roads):
                 depth = min(depth * .48, rng.uniform(6.5, 10))
             x = left + (i + .5) * length / count
             y = front - depth / 2 - .15
-            part = Polygon([(x+dx*width, y+dy*depth) for dx, dy in
-                            [(-.5, -.5), (.5, -.5), (.5, .5), (-.5, .5)]])
+            part = box(x-width/2, y-depth/2, x+width/2, y+depth/2)
             clipped = part.intersection(side)
             if clipped.area < 12 or clipped.geom_type != "Polygon":
                 continue
@@ -83,9 +82,7 @@ def outline(plot, roads):
             left_x, back_y, right_x, front_y = clipped.bounds
             width, depth = right_x - left_x, front_y - back_y
             while min(width, depth) > 2.8:
-                from_center = [(x + dx*width, y + dy*depth) for dx, dy in
-                               [(-.5, -.5), (.5, -.5), (.5, .5), (-.5, .5)]]
-                rect = Polygon(from_center)
+                rect = box(x-width/2, y-depth/2, x+width/2, y+depth/2)
                 if side.buffer(.02).covers(rect):
                     break
                 width *= .94
@@ -129,8 +126,12 @@ def compile_world():
             a = math.radians(degrees)
             at = local(u, v)
             b = angle(at, local(u+30*math.cos(a), v+30*math.sin(a)))
-            buildings.append(structure(f"{kind}-{i}", "hangar" if kind == "airfield" and w >= 30 else
-                                       "shed" if kind == "airfield" else kind, at, w, d, b + (math.pi if kind == "station" else 0)))
+            model = kind
+            if kind == "airfield":
+                model = "hangar" if w >= 30 else "shed"
+            if kind == "station":
+                b += math.pi
+            buildings.append(structure(f"{kind}-{i}", model, at, w, d, b))
     world.update(buildings=buildings, gardens=gardens,
                  cultivation=[[local(*p) for p in field] for field in area["cultivation"]])
     return world

@@ -61,6 +61,12 @@ def generate_terrain(tile, world, output):
     for line in world["roads"]:
         pts = [pixel(p) for p in line["points"]]
         draw.line(pts, fill=255, width=round(line["width"]), joint="curve")
+        if line["width"] >= 6:
+            for a, b in zip(line["points"], line["points"][1:]):
+                dx, dz = np.subtract(b, a)
+                normal = np.array([-dz, dx]) / np.hypot(dx, dz)
+                for offset in (-.8, .8):
+                    draw.line([pixel(a+normal*offset), pixel(b+normal*offset)], fill=182, width=1)
     grove = Image.new("L", surface.size)
     for plot in world["gardens"]:
         ImageDraw.Draw(grove).polygon([pixel(p) for p in plot["points"]], fill=255)
@@ -85,5 +91,16 @@ def generate_terrain(tile, world, output):
     area = slice(center - radius, center + radius + 1)
     wash = Image.fromarray(np.uint8(mask[area, area] * 255))
     wash = wash.resize((2 * EXTENT + 8,) * 2, Image.Resampling.BILINEAR).crop((4, 4, 4100, 4100))
-    Image.merge("RGB", (surface.filter(ImageFilter.GaussianBlur(.95)), wash,
-                        grove.filter(ImageFilter.GaussianBlur(.55)))).save(output / "surface.png")
+    shade = Image.new("L", surface.size, 255)
+    shadow = ImageDraw.Draw(shade)
+    for building in world["buildings"]:
+        a = building["bearing"]
+        w, d = building["width"] / 2, building["depth"] / 2
+        basis = np.array([[np.cos(a), np.sin(a)], [-np.sin(a), np.cos(a)]])
+        corners = np.array([[-w,-d], [w,-d], [w,d], [-w,d]]) @ basis + building["at"]
+        height = {"station": 8, "mosque": 7, "residence": 8, "palace": 9, "ruin": 1}.get(building["kind"], 4)
+        for t in np.arange(0, height, .75):
+            shadow.polygon([pixel(p + [t*.92, -t*1.45]) for p in corners], fill=118)
+    shade = shade.filter(ImageFilter.GaussianBlur(1.35))
+    Image.merge("RGBA", (surface.filter(ImageFilter.GaussianBlur(.8)), wash,
+                        grove.filter(ImageFilter.GaussianBlur(.55)), shade)).save(output / "surface.png")

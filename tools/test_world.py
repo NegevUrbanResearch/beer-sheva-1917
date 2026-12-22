@@ -5,6 +5,9 @@ from pathlib import Path
 import numpy as np
 from shapely import LineString, Point, Polygon, affinity, box, union_all
 
+from generate import compile_world
+from registration import DATA, project, target
+
 ROOT = Path(__file__).resolve().parents[1]
 
 
@@ -12,6 +15,15 @@ class WorldTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.world = json.loads((ROOT / "public/world.json").read_text())
+
+    def test_generated_features_match_sources(self):
+        for key, value in compile_world().items():
+            self.assertEqual(self.world[key], value, key)
+
+    def test_holdouts(self):
+        for point in DATA["west_checks"] + DATA["east_checks"]:
+            estimate = complex(*project(*point["pixel"]))
+            self.assertLess(abs(estimate - target(point)), 12, point["name"])
 
     def test_station_and_civic_quarter(self):
         buildings = self.world["buildings"]

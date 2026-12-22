@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <meta name="theme-color" content="#222823" />
+    <title>Beer Sheva · Spring 1917</title>
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="/src/style.css" />
+  </head>
+  <body>
+    <canvas
+      id="scene"
+      tabindex="0"
+      aria-label="Explore Beer Sheva. Use WASD to move and arrow keys to look."
+    ></canvas>
+    <header>
+      <div class="identity">
+        <h1>Beer Sheva</h1>
+        <span>Spring 1917</span>
+      </div>
+      <nav aria-label="Explore">
+        <div class="modes">
+          <button id="walk" aria-pressed="true">Walk</button
+          ><button id="fly" aria-pressed="false">Fly</button>
+        </div>
+        <button id="places" aria-haspopup="dialog">Places</button>
+        <button id="help" aria-label="Controls and sources" aria-haspopup="dialog">?</button>
+      </nav>
+    </header>
+    <div id="location">
+      <canvas id="map" width="288" height="288" aria-label="Local map, north up"></canvas
+      ><span id="near"></span>
+    </div>
+    <div id="hint"></div>
+    <div id="stick" aria-label="Drag to move"><i></i></div>
+    <div id="vertical" hidden>
+      <button aria-label="Rise">↑</button><button aria-label="Descend">↓</button>
+    </div>
+    <dialog id="menu">
+      <form method="dialog"><button aria-label="Close">×</button></form>
+      <section id="destinations">
+        <h2>Places</h2>
+        <div id="list"></div>
+      </section>
+      <section id="about">
+        <h2>Explore Beer Sheva</h2>
+        <p>
+          Walk with WASD. Drag or use the arrow keys to look around. Hold Shift to move faster. Double-click
+          for mouse look. Escape releases the pointer.
+        </p>
+        <p>
+          Press F to switch between walking and flight. Fly with W and S, and use E to rise or Q to descend.
+          Press H to hide or show the controls.
+        </p>
+        <p>
+          On touchscreens, move with the left pad and drag the view to look. Use the arrows to change height
+          in flight.
+        </p>
+        <h3>Spring 1917 under Ottoman rule</h3>
+        <p>
+          The
+          <a
+            href="https://commons.wikimedia.org/wiki/File:Beersheba_1917.JPG"
+            target="_blank"
+            rel="noopener"
+            >map reproduced in June 1917</a
+          >
+          and a
+          <a
+            href="https://storage.nadlancenter.co.il/media/Storage/19566.pdf#page=33"
+            target="_blank"
+            rel="noopener"
+            >March aerial</a
+          >
+          guide this reconstruction. Individual houses, heights, colors and planting are estimates. The
+          eastern routes and airfield are particularly uncertain.
+        </p>
+        <p>
+          Terrain adapted from the modern
+          <a href="https://registry.opendata.aws/copernicus-dem/" target="_blank" rel="noopener"
+            >Copernicus DEM</a
+          >. Reference coordinates ©
+          <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener"
+            >OpenStreetMap contributors</a
+          >
+          and Beer Sheva municipality.
+        </p>
+      </section>
+    </dialog>
+    <p id="loading" role="status">Preparing the town…</p>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

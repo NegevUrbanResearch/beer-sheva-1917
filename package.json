@@ -1,0 +1,23 @@
+{
+  "name": "bir-al-saba",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "generate": "python tools/generate.py",
+    "test": "python -m unittest discover -s tools && tsc --noEmit",
+    "test:browser": "npm run build && node tools/browser.mjs"
+  },
+  "dependencies": {
+    "three": "^0.188.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/three": "^0.188.0",
+    "playwright-core": "^1.66.1",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.5"
+  }
+}

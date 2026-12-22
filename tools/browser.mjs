@@ -1,0 +1,142 @@
+import assert from 'node:assert/strict'
+import { mkdir } from 'node:fs/promises'
+import { chromium } from 'playwright-core'
+import { preview } from 'vite'
+
+const server = await preview({ preview: { host: '127.0.0.1', port: 0 } })
+const url = server.resolvedUrls.local[0]
+const browser = await chromium.launch({ channel: 'chrome' })
+const issues = []
+await mkdir('output/views', { recursive: true })
+async function open(options) {
+  const page = await browser.newPage(options)
+  page.setDefaultTimeout(15000)
+  page.on('pageerror', (e) => issues.push(e.message))
+  page.on('console', (m) => {
+    if (m.type() === 'error' || /INVALID_OPERATION|Shader Error|CONTEXT_LOST/.test(m.text()))
+      issues.push(m.text())
+  })
+  page.on('response', (r) => {
+    if (!r.ok() && r.status() !== 304) issues.push(r.url())
+  })
+  await page.goto(url)
+  await page.waitForSelector('#scene[data-view]')
+  return page
+}
+
+const view = async (page) => JSON.parse(await page.locator('#scene').getAttribute('data-view'))
+const capture = (page, name) => page.screenshot({ path: 'output/views/' + name + '.jpg', quality: 93 })
+async function waitFor(page, axis, value, epsilon = 0.08) {
+  await page.waitForFunction(
+    ([axis, value, epsilon]) =>
+      Math.abs(JSON.parse(document.querySelector('#scene').dataset.view)[axis] - value) < epsilon,
+    [axis, value, epsilon],
+  )
+}
+const travel = async (page, code, ms) => {
+  await page.keyboard.down(code)
+  await page.waitForTimeout(ms)
+  await page.keyboard.up(code)
+  await page.waitForTimeout(350)
+  return view(page)
+}
+const distance = (a, b) => Math.hypot(a[0] - b[0], a[2] - b[2])
+
+try {
+  const page = await open({ viewport: { width: 1440, height: 900 } })
+  assert.ok((await view(page))[5] > 100, 'Opening aerial')
+  await capture(page, 'approach')
+  await waitFor(page, 5, 1.68, 0.015)
+  const home = await view(page)
+  assert.ok(home[4] > 0.16)
+  await capture(page, 'mosque')
+  const walked = await travel(page, 'w', 920)
+  assert.ok(distance(walked, home) > 0.7 && Math.abs(walked[5] - 1.68) < 0.03, 'Walk at eye height')
+  await page.keyboard.down('Shift')
+  const wall = await travel(page, 'w', 6250)
+  await page.keyboard.up('Shift')
+  assert.ok(distance(wall, home) > 20 && distance(wall, home) < 35, 'Stop at prayer hall')
+  const turned = await travel(page, 'ArrowRight', 460)
+  assert.ok(turned[3] < wall[3] - 0.14, 'Keyboard turn')
+  await page.mouse.move(490, 324)
+  await page.mouse.down()
+  await page.mouse.move(710, 420, { steps: 7 })
+  await page.mouse.up()
+  await page.waitForTimeout(220)
+  assert.ok((await view(page))[4] < turned[4] - 0.12, 'Drag to look')
+  await page.keyboard.press('f')
+  const high = await travel(page, 'e', 1450)
+  assert.ok(high[5] > 12, 'Rise')
+  await capture(page, 'flight')
+  const ahead = await travel(page, 'w', 600)
+  assert.ok(distance(high, ahead) > 5, 'Fly forward')
+  assert.ok((await travel(page, 'q', 280))[1] < ahead[1] - 1, 'Descend')
+  await page.locator('#walk').click()
+  await waitFor(page, 5, 1.68)
+  await page.locator('#help').click()
+  assert.ok(await page.locator('#about').isVisible())
+  await page.keyboard.press('Escape')
+  for (const [i, name] of [
+    'mosque',
+    'garden',
+    'market',
+    'orchard',
+    'station',
+    'bridge',
+    'well',
+    'airfield',
+    'overview',
+  ].entries()) {
+    await page.locator('#places').click()
+    await page.locator('#list button').nth(i).click()
+    await page.waitForTimeout(420)
+    assert.ok((await view(page)).every(Number.isFinite))
+    await capture(page, name)
+  }
+  await page.keyboard.press('h')
+  assert.ok(!(await page.locator('#places').isVisible()))
+  await page.close()
+
+  const mobile = await open({
+    viewport: { width: 390, height: 844 },
+    isMobile: true,
+    hasTouch: true,
+    reducedMotion: 'reduce',
+  })
+  const before = await view(mobile)
+  assert.ok(Math.abs(before[5] - 1.68) < 0.02, 'Reduced motion skips descent')
+  await capture(mobile, 'touch')
+  assert.ok(await mobile.locator('#stick').isVisible())
+  const cdp = await mobile.context().newCDPSession(mobile)
+  const touch = (type, x, y) =>
+    cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] })
+  await touch('touchStart', 81, 760)
+  await touch('touchMove', 81, 710)
+  await mobile.waitForTimeout(850)
+  await touch('touchEnd')
+  assert.ok(distance(before, await view(mobile)) > 0.4, 'Touch pad movement')
+  await mobile.locator('#fly').tap()
+  const fingers = (touchPoints) => cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints })
+  const rise = { x: 350, y: 747, id: 1 },
+    pad = { x: 81, y: 760, id: 2 }
+  await fingers([rise])
+  await fingers([rise, pad])
+  await mobile.waitForTimeout(220)
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [pad] })
+  await mobile.waitForTimeout(300)
+  const climbing = await view(mobile)
+  await mobile.waitForTimeout(500)
+  assert.ok((await view(mobile))[1] > climbing[1] + 3, 'Keep climbing after pad release')
+  await touch('touchEnd')
+  await mobile.locator('#places').tap()
+  await capture(mobile, 'touch-places')
+  await mobile.locator('#list button').last().tap()
+  await waitFor(mobile, 5, 497)
+  assert.deepEqual(issues, [])
+  console.log(
+    'Passed descent, walking, collision, drag, turns, flight, landing, places, reduced motion and touch.',
+  )
+} finally {
+  await browser.close()
+  await server.close()
+}
