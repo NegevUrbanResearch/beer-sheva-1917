@@ -1,5 +1,6 @@
 import * as THREE from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
+import { reliefNormal } from './relief'
 
 const plans = {
   mosque: { width: 20, depth: 15, build: mosque },
@@ -92,17 +93,7 @@ export function stoneMaterial() {
       float relief = face.w * (.012 * grainMid + .0025 * grainFine - .011 * joints);
     `,
       )
-    shader.fragmentShader = shader.fragmentShader.replace(
-      '#include <normal_fragment_maps>',
-      `
-      #include <normal_fragment_maps>
-      vec3 dx = dFdx(-vViewPosition);
-      vec3 dy = dFdy(-vViewPosition);
-      vec3 slope = dFdx(relief) * cross(dy, normal) + dFdy(relief) * cross(normal, dx);
-      float area = dot(dx, cross(dy, normal));
-      normal = normalize(normal - slope * sign(area) / max(abs(area), 1e-8));
-    `,
-    )
+    shader.fragmentShader = shader.fragmentShader.replace('#include <normal_fragment_maps>', reliefNormal)
   }
   return material
 }
@@ -266,13 +257,14 @@ function arcade(
   span: number,
   top: number,
   style: 'pointed' | 'round' = 'pointed',
+  endPiers = true,
 ) {
   const r = (span - 0.55) / 2
   const rise = style === 'round' ? r : r * 1.14
   const spring = top - rise - 0.39
   for (let i = 0; i <= count; i++) {
     const x = (i - count / 2) * span
-    if (style === 'pointed' || (i > 0 && i < count)) {
+    if (endPiers || (i > 0 && i < count)) {
       m.box(ashlar, x, 0.3, 0, 0.55, top - 0.3, 0.55)
       m.box(base, x, 0.3, 0, 0.75, 0.33, 0.75)
       m.box(trim, x, 0.63, 0, 0.68, 0.13, 0.68)
@@ -359,8 +351,8 @@ function mosqueEntrance(m: Masonry) {
   m.faceOutward(7.5, 6.55)
   m.box(ashlar, 0, 0.31, -0.26, 5, 6.12, 0.52)
   m.box(stone, 0, 0.31, 0.51, 4.99, 0.08, 1.08)
-  m.box(base, 0, -0.6, 1.47, 3.58, 0.79, 0.57)
-  m.box(trim, 0, 0.19, 1.31, 3.4, 0.15, 0.31)
+  m.box(base, 0, -0.6, 1.64, 3.08, 0.79, 0.78)
+  m.box(trim, 0, 0.19, 1.42, 2.99, 0.15, 0.79)
 
   m.box(glass, 0, 0.39, 0.033, 2.23, 3.53, 0.05)
   const marble = 0xe4decc
@@ -394,6 +386,7 @@ function mosqueEntrance(m: Masonry) {
   surround(m, 0, 0.39, 4.05, 1.64, 1.95, 0.28, 0.29)
   for (const side of [-1, 1]) {
     m.box(ashlar, side * 1.97, 0.39, -0.37, 0.66, 6.1, 1.32)
+    m.box(stone, side * 1.85, -0.41, 0.25, 0.78, 0.8, 0.93)
     m.box(base, side * 1.85, 0.39, 0.25, 0.72, 0.54, 0.86)
     for (const offset of [1.67, 2.01]) {
       const column = side * offset
@@ -655,7 +648,7 @@ function residence(m: Masonry) {
     shutters(m, 0, 1.15, 1.47, 1.12, side === -1)
     m.box(ashlar, side * 1.66, 0.38, -0.17, 0.62, 3.4, 0.67)
     m.faceOutward(side * 8.72, 4.27, (side * pi) / 2)
-    arcade(m, 2, 2.27, 4.12, 'round')
+    arcade(m, 2, 2.27, 4.12, 'round', false)
     m.faceOutward(side * 8.82, 4.43, (side * pi) / 2)
     railing(m, 0, 4.7)
     post(m, 0)
@@ -693,7 +686,7 @@ function palace(m: Masonry) {
   m.box(trim, -4.55, 8.86, 0.15, 4.11, 0.16, 0.42)
   m.block(1.95, 7, 9.1, 3, 4.77, 11.41)
   m.faceOutward(1.95, 8.17)
-  arcade(m, 3, 2.84, 4.81)
+  arcade(m, 3, 2.84, 4.81, 'round')
   m.box(base, 0, -1.2, -1.17, 9.16, 1.56, 3)
   m.box(stone, 0, -0.42, 0.64, 8.92, 0.55, 0.7)
   m.box(trim, 0, 0.13, 0.48, 8.8, 0.13, 0.49)

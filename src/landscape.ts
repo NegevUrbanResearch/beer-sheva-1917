@@ -1,5 +1,6 @@
 import * as T from 'three'
 import { groundUniforms } from './ground'
+import { reliefNormal } from './relief'
 import { random, type Terrain } from './world'
 
 function noiseTexture() {
@@ -96,15 +97,9 @@ export function landscape(scene: T.Scene, { world, heights, surface }: Terrain) 
       s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvGround=position.xz;')
     s.fragmentShader =
       'varying vec2 vGround; uniform sampler2D grain, survey, street, gravel; uniform vec3 town; uniform vec4 garden, mosque; uniform float extent;\n' +
-      s.fragmentShader.replace('#include <map_fragment>', ground).replace(
-        '#include <normal_fragment_maps>',
-        `
-        vec3 dx = dFdx(-vViewPosition), dy = dFdy(-vViewPosition);
-        vec3 slope = dFdx(relief) * cross(dy, normal) + dFdy(relief) * cross(normal, dx);
-        float areaScale = dot(dx, cross(dy, normal));
-        normal = normalize(normal - slope * sign(areaScale) / max(abs(areaScale), 1e-8));
-        `,
-      )
+      s.fragmentShader
+        .replace('#include <map_fragment>', ground)
+        .replace('#include <normal_fragment_maps>', reliefNormal)
   }
   const land = new T.Mesh(mesh, mat)
   land.receiveShadow = true

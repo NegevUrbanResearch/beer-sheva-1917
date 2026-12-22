@@ -238,5 +238,5 @@ export function trees(height: Height) {
     guards.draw(scene)
     return (x: number, z: number) => trunks.some(([a, b]) => (x - a) ** 2 + (z - b) ** 2 < 0.29)
   }
-  return { tree, shrub, contact, draw }
+  return { tree, shrub, tuft, contact, draw }
 }

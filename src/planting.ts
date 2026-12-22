@@ -3,36 +3,6 @@ import { Batch } from './structures'
 import { trees } from './trees'
 import { random, type Point, type Terrain } from './world'
 
-function leaves() {
-  const rng = random(132)
-  const canvas = document.createElement('canvas')
-  canvas.width = canvas.height = 256
-  const ctx = canvas.getContext('2d')!
-  for (let i = 0; i < 71; i++) {
-    const a = rng() * Math.PI * 2,
-      r = Math.sqrt(rng()) * 98
-    const x = 128 + r * Math.cos(a),
-      y = 128 + r * Math.sin(a)
-    for (let j = 0; j < 31; j++) {
-      const light = 48 + rng() * 39 + (128 - y) * 0.1
-      ctx.fillStyle = 'hsl(74 21% ' + light + '%)'
-      ctx.beginPath()
-      ctx.ellipse(
-        x + rng() * 37 - 18,
-        y + rng() * 37 - 18,
-        1 + rng() * 2,
-        3 + rng() * 4,
-        rng() * Math.PI,
-        0,
-        7,
-      )
-      ctx.fill()
-    }
-  }
-  const map = new T.CanvasTexture(canvas)
-  return new T.MeshLambertMaterial({ map, side: T.DoubleSide, alphaTest: 0.39 })
-}
-
 function inside(x: number, z: number, points: Point[]) {
   let inPlot = false
   for (const [i, [a, b]] of points.entries()) {
@@ -45,10 +15,9 @@ function inside(x: number, z: number, points: Point[]) {
 export function planting(scene: T.Scene, { world, height }: Terrain, gardener: T.Group) {
   const rng = random(604)
   const beds = random(884)
-  const wood = new Batch(),
-    foliage = new Batch(new T.PlaneGeometry(), leaves())
+  const wood = new Batch()
   const stones = new Batch(new T.IcosahedronGeometry(0.5))
-  const { tree, shrub, contact, draw } = trees(height)
+  const { tree, shrub, tuft, contact, draw } = trees(height)
   for (const { kind, points } of world.gardens) {
     if (kind === 'orchard') {
       const xs = points.map((p) => p[0]),
@@ -233,12 +202,15 @@ export function planting(scene: T.Scene, { world, height }: Terrain, gardener: T
   const row = Math.atan2(far[1] - corner[1], far[0] - corner[0])
   for (let i = 0; i < 8; i++) {
     for (let j = 0; j < 4; j++) {
-      const u = 3 + i * 4.1 + beds() * 0.7, v = 2 + j * 3.7 + beds() * 0.6
+      const u = 1.7 + i * 3.6 + beds() * 0.7, v = 0.6 + j * 3.4 + beds() * 0.6
       const x = corner[0] + u * Math.cos(row) + v * Math.sin(row)
       const z = corner[1] + u * Math.sin(row) - v * Math.cos(row)
-      tree(x, z, 1.32 + beds() * 1.22)
+      tree(x, z, 2.46 + beds() * 1.82)
     }
   }
+  const palace = world.buildings.find((b) => b.kind === 'palace')!
+  const east = Math.cos(palace.bearing), south = Math.sin(palace.bearing)
+  tree(palace.at[0] + 8.9 * east - 7 * south, palace.at[1] + 8.9 * south + 7 * east, 6.2)
   for (const [a, b, c, d] of world.cultivation) {
     for (let i = 0; i < 24; i++)
       for (let j = 0; j < 108; j++) {
@@ -257,7 +229,7 @@ export function planting(scene: T.Scene, { world, height }: Terrain, gardener: T
         const z = u * a[1] + v * b[1] + r * t * c[1] + (1 - r) * t * d[1]
         const y = height(x, z)
         const color = rng() < 0.5 ? 0x9d9d52 : 0x74823c
-        for (let k = 0; k < 3; k++) foliage.add(color, x, y + 0.16, z, 1.33, 0.53 + rng() * 0.22, 1, k)
+        tuft(new T.Vector3(x, y + 0.16, z), 1.12, 0.65 + rng() * 0.22, color)
       }
   }
   for (const line of world.channels) {
@@ -270,8 +242,7 @@ export function planting(scene: T.Scene, { world, height }: Terrain, gardener: T
           z = b + t * (d - b) + (rng() - 0.5) * w
         const h = 0.04 + rng() ** 3 * 0.41
         stones.add(0x998566, x, height(x, z), z, h * 2.1, h, h * 1.3, rng() * 6)
-        if (rng() < 0.12)
-          for (let k = 0; k < 3; k++) foliage.add(0x9b914a, x, height(x, z) + 0.13, z, 1.2, 0.78, 1, k)
+        if (rng() < 0.12) tuft(new T.Vector3(x, height(x, z) + 0.13, z), 1.2, 0.78, 0x9b914a)
       }
     }
   }
@@ -284,8 +255,7 @@ export function planting(scene: T.Scene, { world, height }: Terrain, gardener: T
     }
     if (beds() < 0.55) {
       const h = 0.09 + beds() * 0.24
-      for (let j = 0; j < 3; j++)
-        foliage.add(0x949246, x, height(x, z) + h * 0.24, z, h * 2, h, 1, j)
+      tuft(new T.Vector3(x, height(x, z) + h * 0.24, z), h * 2, h, 0x949246)
     }
   }
   for (const { id, points, width } of world.roads) {
@@ -310,7 +280,6 @@ export function planting(scene: T.Scene, { world, height }: Terrain, gardener: T
       }
     }
   }
-  foliage.draw(scene)
   wood.draw(scene)
   stones.draw(scene, false)
   const trunk = draw(scene)
