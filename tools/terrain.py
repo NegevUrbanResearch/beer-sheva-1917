@@ -48,6 +48,20 @@ def channel_mask(channels, x, z):
     return mask
 
 
+def shadow_volumes(building):
+    form = building.get("inferredForm")
+    if form == "courtyard":
+        for part in building["court"]["parts"]:
+            u, v = part["u"], part["v"]
+            w, d = part["width"] / 2, part["depth"] / 2
+            yield u-w, v-d, u+w, v+d, 2.25 if part["kind"] == "wall" else 4
+    else:
+        w, d = building["width"] / 2, building["depth"] / 2
+        heights = {"station": 8, "waterTower": 10, "mosque": 7, "residence": 8, "gabled": 8,
+                   "palace": 12, "ruin": 1, "twoStorey": 7.6, "institution": 5.1, "tiled": 5}
+        yield -w, -d, w, d, heights.get(form or building["kind"], 4)
+
+
 def generate_terrain(tile, world, output):
     half = np.r_[np.arange(0, EXTENT, 8), np.arange(EXTENT, 8193, 48)]
     axis = np.r_[-half[:0:-1], half]
@@ -101,13 +115,11 @@ def generate_terrain(tile, world, output):
     offset = -np.array([SUN[0], SUN[2]]) / SUN[1]
     for building in world["buildings"]:
         a = building["bearing"]
-        w, d = building["width"] / 2, building["depth"] / 2
         basis = np.array([[np.cos(a), np.sin(a)], [-np.sin(a), np.cos(a)]])
-        corners = np.array([[-w,-d], [w,-d], [w,d], [-w,d]]) @ basis + building["at"]
-        height = {"station": 8, "waterTower": 10, "mosque": 7, "residence": 8, "gabled": 8,
-                  "palace": 12, "ruin": 1}.get(building["kind"], 4)
-        for t in np.arange(0, height, .75):
-            shadow.polygon([pixel(p + t * offset) for p in corners], fill=118)
+        for u, v, right, front, height in shadow_volumes(building):
+            corners = np.array([[u, v], [right, v], [right, front], [u, front]]) @ basis + building["at"]
+            for t in np.arange(0, height, .75):
+                shadow.polygon([pixel(p + t * offset) for p in corners], fill=118)
     shade = shade.filter(ImageFilter.GaussianBlur(1.35))
     Image.merge("RGBA", (surface.filter(ImageFilter.GaussianBlur(.8)), wash,
                         grove.filter(ImageFilter.GaussianBlur(.55)), shade)).save(output / "surface.png")

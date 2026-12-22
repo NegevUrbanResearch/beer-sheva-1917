@@ -1,0 +1,33 @@
+{
+  "note": "Spring 1917 reconstruction. Species, individual sites and heights are conjectural. Each entry gives species, local x, local z and height in metres.",
+  "trees": [
+    ["tamarisk", -307, 284, 3.6],
+    ["cypress", -271, 295, 6.7],
+    ["cypress", -277, 344, 5.4],
+    ["tamarisk", -212, 375, 3.2],
+    ["palm", -235, 409, 8.6],
+    ["cypress", -182, 163, 7.2],
+    ["cypress", -177, 166, 5.9],
+    ["cypress", -174, 261, 6.5],
+    ["palm", -132, 425, 7.7],
+    ["tamarisk", -164, 419, 3.4],
+    ["palm", -124, 512, 8.9],
+    ["cypress", -321, 431, 6.8],
+    ["tamarisk", -409, 506, 4.5],
+    ["tamarisk", -45, 557, 4.8],
+    ["palm", -221, 504, 8.9],
+    ["palm", -158, 536, 7.5],
+    ["palm", -248, 512, 8.8],
+    ["palm", -248, 544, 8.3],
+    ["palm", -257, 568, 6.7],
+    ["palm", -311, 560, 7.4],
+    ["palm", -320, 568, 8.2],
+    ["palm", -347, 704, 7.9],
+    ["tamarisk", -310, 763, 4.6],
+    ["tamarisk", -294, 765, 3.2],
+    ["tamarisk", -226, 723, 4.1],
+    ["tamarisk", -102, 659, 5.1],
+    ["tamarisk", -110, 662, 3.6],
+    ["tamarisk", 57, 640, 3.3]
+  ]
+}

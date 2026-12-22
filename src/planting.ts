@@ -19,7 +19,8 @@ export function planting(scene: T.Scene, { world, height }: Terrain, gardener: T
   const beds = random(884)
   const wood = new Batch()
   const stones = new Batch(new T.IcosahedronGeometry(0.5))
-  const { tree, shrub, tuft, rosette, contact, draw } = trees(height)
+  const plants = trees(height)
+  const { tree, shrub, tuft, rosette, contact, draw } = plants
   contact(counter.x, height(counter.x, counter.z), counter.z, 2.3)
   const barriers: ((x: number, z: number) => boolean)[] = []
   for (const { kind, points } of world.gardens) {
@@ -356,6 +357,7 @@ export function planting(scene: T.Scene, { world, height }: Terrain, gardener: T
       }
     }
   }
+  for (const [species, x, z, h] of world.inferredTrees) plants[species](x, z, h)
   wood.draw(scene)
   stones.draw(scene, false)
   const trunk = draw(scene)

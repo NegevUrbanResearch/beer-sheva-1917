@@ -273,7 +273,10 @@ export function mapView(world: World, canvas: HTMLCanvasElement, streets: Street
       ctx.translate(...b.at)
       ctx.rotate(b.bearing)
       ctx.fillStyle = '#ffffff45'
-      ctx.fillRect(-b.width / 2, -b.depth / 2, b.width, b.depth)
+      if (b.inferredForm === 'courtyard') {
+        for (const { u, v, width, depth } of b.court.parts)
+          ctx.fillRect(u - width / 2, v - depth / 2, width, depth)
+      } else ctx.fillRect(-b.width / 2, -b.depth / 2, b.width, b.depth)
       ctx.restore()
     }
     ctx.restore()

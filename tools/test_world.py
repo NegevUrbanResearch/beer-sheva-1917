@@ -6,7 +6,7 @@ from pathlib import Path
 import numpy as np
 from shapely import LineString, Point, Polygon, affinity, box, union_all
 
-from generate import compile_world
+from generate import compile_world, preservation_points
 from registration import DATA, project, target
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -85,11 +85,56 @@ class WorldTest(unittest.TestCase):
 
     def test_access(self):
         roads = union_all([LineString(r["points"]).buffer(r["width"] / 2) for r in self.world["roads"]])
+        occupied = []
         for b in self.world["buildings"]:
             x, z = b["at"]
             w, d = b["width"] / 2, b["depth"] / 2
             footprint = affinity.rotate(box(x-w, z-d, x+w, z+d), b["bearing"], use_radians=True)
             self.assertLess(roads.intersection(footprint).area, 1, b["id"])
+            occupied.append(footprint)
+        buildings = union_all(occupied)
+        trees = self.world["inferredTrees"]
+        self.assertEqual({t[0] for t in trees}, {"palm", "cypress", "tamarisk"})
+        for species, x, z, _ in trees:
+            point = Point(x, z)
+            self.assertGreater(point.distance(roads), 2, (species, x, z))
+            self.assertGreater(point.distance(buildings), 2, (species, x, z))
+
+    def test_preservation_dates_and_locations(self):
+        records = json.loads((ROOT / "data/preservation.geojson").read_text("utf8"))["features"]
+        self.assertEqual(len(records), 64)
+        references = preservation_points()
+        self.assertEqual(len(references.geoms), 63)
+        east, north = self.world["origin"]
+        for record in records:
+            p = target({"lonlat": [record["geometry"]["coordinates"]]})
+            local = Point(p.real - east, north - p.imag)
+            self.assertEqual(references.intersects(local), record["properties"]["row"] != 921)
+
+    def test_inferred_forms(self):
+        buildings = self.world["buildings"]
+        forms = {b["id"]: b["inferredForm"] for b in buildings if "inferredForm" in b}
+        self.assertEqual(set(forms.values()), {"tiled", "twoStorey", "institution", "shopfront", "courtyard"})
+        self.assertEqual(forms["shops-east.2.2"], "tiled")
+        self.assertNotIn("shops-east.0.0", forms)
+        for b in buildings:
+            if b["kind"] not in ("block", "house", "hospital", "shop") or b["id"] in (
+                    "garden-house.0.0", "garden-east.0.0"):
+                self.assertNotIn(b["id"], forms)
+
+    def test_open_courtyard_gates(self):
+        for b in self.world["buildings"]:
+            if b.get("inferredForm") != "courtyard":
+                continue
+            corridor = LineString([(0, 0), (0, b["depth"]/2 + 1)])
+            self.assertEqual({part["kind"] for part in b["court"]["parts"]}, {"rear", "wing", "wall"})
+            for part in b["court"]["parts"]:
+                u, v = part["u"], part["v"]
+                w, d = part["width"]/2, part["depth"]/2
+                wall = box(u-w, v-d, u+w, v+d)
+                self.assertGreater(corridor.distance(wall), 1, b["id"])
+                self.assertLessEqual(abs(u) + w, b["width"]/2 + .001, b["id"])
+                self.assertLessEqual(abs(v) + d, b["depth"]/2 + .001, b["id"])
 
     def test_evidence(self):
         plots = json.loads((ROOT / "data/town.json").read_text())["plots"]

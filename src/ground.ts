@@ -82,13 +82,16 @@ function streetDetail(world: World) {
       }
     }
   }
-  for (const {
-    at: [x, z],
-    bearing,
-    kind,
-    width,
-    depth,
-  } of world.buildings) {
+  for (const b of world.buildings) {
+    const { at: [x, z], bearing, kind, width, depth } = b
+    if (b.inferredForm === 'courtyard') {
+      const c = Math.cos(bearing), s = Math.sin(bearing)
+      for (const part of b.court.parts) {
+        const { u, v } = part
+        stamp(x + c * u - s * v, z + s * u + c * v, bearing, part.width / 2, part.depth / 2, 'wall')
+      }
+      continue
+    }
     const [w, d] =
       kind === 'mosque' || kind === 'residence' || kind === 'palace' || kind === 'station'
         ? size(kind, width, depth)

@@ -5,9 +5,22 @@ import { preview } from 'vite'
 
 const args = process.argv.slice(2)
 const edges = args.includes('--edges')
-const [outDir = 'dist', out = edges ? 'output/edges' : 'output/walk'] = args.filter(a => !a.startsWith('--'))
+const town = args.includes('--town')
+const [outDir = 'dist', out = town ? 'output/town' : edges ? 'output/edges' : 'output/walk'] = args.filter(a => !a.startsWith('--'))
 const viewport = { width: 1280, height: 800 }
-const stops = edges ? [
+const stops = town ? [
+  ['arrival', -337.2, 274.1, -276, 331],
+  ['corner', -275.22, 331.29, -266, 311, 0.05],
+  ['gate', -308.27, 360.65, -320.63, 349.24, 0.11],
+  ['yard', -320.63, 349.24, -328, 342, 0.07],
+  ['exit', -308.27, 360.65, -275, 331],
+  ['return', -275.22, 331.29, -226, 377],
+  ['arches', -240, 363.7, -236, 345, 0.09],
+  ['market', -225.99, 376.62, -337, 274, 0.03],
+  ['houses', -177.66, 421.13, -208, 414, 0.1],
+  ['tiles', -131.66, 373.11, -123, 407, 0.07],
+  ['upper-floor', -85.22, 422.19, -75, 457, 0.1],
+] : edges ? [
   ['approach', -360.36, 164.63, -364.2, 174.7],
   ['post', -364.2, 174.7, -377, 189],
   ['inside', -371.66, 182.78, -377, 189],
@@ -62,10 +75,14 @@ try {
   })
   await page.goto(server.resolvedUrls.local[0])
   await page.waitForFunction(() => document.querySelector('#loading').hidden, null, { polling: 100 })
+  if (town) {
+    await page.locator('#places').click()
+    await page.getByRole('button', { name: /^Market street/ }).click()
+  }
   await page.evaluate(() => window.advance(150))
   const captures = []
   for (const [name, x, z, lookX, lookZ, pitch = -0.045] of stops) {
-    const result = await page.evaluate(({ x, z, lookX, lookZ, pitch }) => {
+    const result = await page.evaluate(({ x, z, lookX, lookZ, pitch, town }) => {
       const canvas = document.querySelector('#scene')
       const view = () => JSON.parse(canvas.dataset.view)
       const samples = []
@@ -90,13 +107,15 @@ try {
       const distance = Math.hypot(x - u, z - v)
       if (distance > 0.05) {
         face(x, z)
-        hold('KeyW', distance * 1000 / 2.05)
+        if (town) window.dispatchEvent(new KeyboardEvent('keydown', { code: 'ShiftLeft' }))
+        hold('KeyW', distance * 1000 / (town ? 6.1 : 2.05))
+        if (town) window.dispatchEvent(new KeyboardEvent('keyup', { code: 'ShiftLeft' }))
       }
       face(lookX, lookZ)
       const tilt = pitch - view()[4]
       hold(tilt < 0 ? 'ArrowDown' : 'ArrowUp', Math.abs(tilt) * 1000 / 1.35)
       return { pose: view(), near: document.querySelector('#near').textContent, samples }
-    }, { x, z, lookX, lookZ, pitch })
+    }, { x, z, lookX, lookZ, pitch, town })
     const { pose, near, samples } = result
     console.log(name, near, pose.join(' '))
     await page.screenshot({ path: out + '/' + name + '.jpg', quality: 94 })

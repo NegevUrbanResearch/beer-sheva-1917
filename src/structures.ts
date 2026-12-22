@@ -67,18 +67,59 @@ function local(parts: Batch, x: number, y: number, z: number, a: number) {
 const stone = [0xc1a282, 0xbba084, 0xe0cdae, 0xc9ac85, 0xd7ba97, 0xd3b994]
 const wood = [0x80634a, 0x8d7050, 0x566863, 0x855f47, 0x61513e]
 
-function roof(b: Building, y: number, h: number, color: number, walls: Batch, detail: Batch, rng: () => number) {
+function buildingParts() {
+  const masonry = surface('stone')
+  const solid = (shape: T.Shape) =>
+    new T.ExtrudeGeometry(shape, { depth: 1, bevelEnabled: false }).translate(0, 0, -0.5)
+  const gable = new T.Shape()
+  gable.moveTo(-0.5, 0).lineTo(0, 1).lineTo(0.5, 0)
+  const spandrel = new T.Shape()
+  spandrel.absarc(0, 0, 0.5, Math.PI, 0, true)
+  spandrel.lineTo(0.5, 0.5).lineTo(-0.5, 0.5)
+  return {
+    walls: new Batch(new T.BoxGeometry(), masonry),
+    gables: new Batch(solid(gable).rotateY(Math.PI / 2), masonry),
+    spandrels: new Batch(solid(spandrel), masonry),
+    timber: new Batch(new T.BoxGeometry(), surface('boards')),
+    sacks: new Batch(sackGeometry()),
+    detail: new Batch(),
+  }
+}
+
+type Parts = ReturnType<typeof buildingParts>
+
+function roof(b: Building, y: number, h: number, color: number, parts: Parts, rng: () => number) {
   const { width: w, depth: d, at: [x, z], bearing: a } = b
-  const part = local(detail, x, y + h, z, a)
-  const wall = local(walls, x, y + h, z, a)
+  const part = local(parts.detail, x, y + h, z, a)
+  const wall = local(parts.walls, x, y + h, z, a)
   const lip = rng() < 0.35 ? 0.12 : 0.035
   part(0xcab393, 0, -0.09, 0, w + lip * 2, 0.18, d + lip * 2)
+  if (b.inferredForm === 'tiled') {
+    const rise = Math.min(d * (0.14 + rng() * 0.04), 2.35)
+    const pitch = Math.atan2(rise, d / 2)
+    const run = d / 2 + 0.26
+    const slope = run / Math.cos(pitch)
+    const mid = rise + 0.06 - run * Math.tan(pitch) / 2
+    const tile = rng() < 0.5 ? 0x98593f : 0x8e5038
+    parts.gables.add(color, x, y + h, z, w, rise, d, a)
+    for (const sign of [-1, 1]) {
+      const t = sign * run / 2
+      part(tile, 0, mid, t, w + 0.28, 0.16, slope, 0, sign * pitch)
+      for (let u = -w / 2; u <= w / 2; u += 0.26)
+        part(0xb57150, u, mid + 0.09, t, 0.064, 0.052, slope, 0, sign * pitch)
+      for (let r = 0.36; r < run; r += 0.36)
+        part(0x7e422d, 0, rise + 0.15 - r * Math.tan(pitch), sign * r, w + 0.28, 0.024, 0.046)
+      part(0x614535, 0, -0.08, sign * (run - 0.075), w + 0.24, 0.15, 0.11)
+    }
+    part(0xbd7956, 0, rise + 0.15, 0, w + 0.33, 0.18, 0.21)
+    return
+  }
   if (b.kind === 'shed') {
     for (const sign of [-1, 1])
       part(0x936049, 0, d * 0.063, (sign * d) / 4, w + 0.42, 0.22, d * 0.54, 0, sign * 0.25)
     return
   }
-  const parapet = 0.12 + rng() * 0.56
+  const parapet = b.inferredForm === 'shopfront' ? 0.15 + rng() * 0.07 : 0.12 + rng() * 0.56
   wall(0xae9273, 0, 0, 0, w - 0.32, 0.12, d - 0.32)
   for (const sign of [-1, 1]) {
     wall(color, 0, parapet / 2, sign * (d / 2 - 0.12), w, parapet, 0.24)
@@ -93,7 +134,7 @@ function roof(b: Building, y: number, h: number, color: number, walls: Batch, de
     }
     return
   }
-  if (w > 8 && d > 6 && b.kind !== 'hospital' && rng() < 0.18) {
+  if (!b.inferredForm && w > 8 && d > 6 && b.kind !== 'hospital' && rng() < 0.18) {
     const u = (rng() < 0.5 ? -1 : 1) * (w * 0.29 - 0.34)
     const v = 1.93 - d / 2
     wall(color, u, 1.24, v, w * 0.42, 2.4, 3.2)
@@ -112,7 +153,7 @@ function roof(b: Building, y: number, h: number, color: number, walls: Batch, de
 
 type Face = ReturnType<typeof local>
 
-function arch(face: Face, u: number, top: number, edge: number, opening: number, trim: number) {
+function arch(face: Face, u: number, top: number, edge: number, opening: number, trim: number, depth = 0.15) {
   const radius = opening / 2 + 0.09
   const count = 13
   const span = Math.PI / count
@@ -126,7 +167,7 @@ function arch(face: Face, u: number, top: number, edge: number, opening: number,
       edge + 0.057 + (i % 2) * 0.006,
       key ? 0.29 : 0.19,
       2 * (radius + 0.045) * Math.tan(span / 2),
-      key ? 0.21 : 0.15,
+      key ? depth + 0.06 : depth,
       angle,
     )
   }
@@ -255,7 +296,26 @@ function stall(face: Face, boards: Face, goods: Face, bay: Bay, awning: boolean,
   }
 }
 
-function build(b: Building, y: number, walls: Batch, detail: Batch, sacks: Batch, timber: Batch) {
+function groundOpenings(b: Building, gardenHouse: boolean, rng: () => number) {
+  if (gardenHouse) return {
+    door: { width: 1.28, floor: 0.9, top: 4 },
+    window: { width: 1.12, floor: 1.78, top: 4 },
+  }
+  if (b.inferredForm === 'institution') return {
+    door: { width: 1.84, floor: -0.09, top: 3.03 },
+    window: { width: 1.22, floor: 1.1, top: 3.6 },
+  }
+  const width = 0.78 + rng() * 0.37
+  const floor = 1.02 + rng() * 0.37
+  const shopTop = b.inferredForm === 'shopfront' ? (b.arched ? 2.44 : 2.92) : 2.67
+  return {
+    door: b.kind === 'shop' ? { width: 2.29, floor: -0.09, top: shopTop } : { width: 1.34, floor: -0.09, top: 2.59 },
+    window: { width, floor, top: floor + 1.36 },
+  }
+}
+
+function build(b: Building, y: number, parts: Parts) {
+  const { walls, detail, sacks, timber } = parts
   let seed = 1917
   for (const c of b.id) seed = Math.imul(16777619, seed ^ c.charCodeAt(0))
   const rng = random(seed)
@@ -298,28 +358,46 @@ function build(b: Building, y: number, walls: Batch, detail: Batch, sacks: Batch
     return
   }
   const shop = kind === 'shop'
-  const arched = shop && rng() > 0.56
-  const h = kind === 'hospital' || gardenHouse ? 5.1 : (arched ? 4.21 : 3.55) + rng() * 0.94
-  roof(b, y, h, color, walls, detail, rng)
-  const trim = rng() < 0.36 ? color : 0xe1c9a3
+  const shopfront = b.inferredForm === 'shopfront'
+  const institution = b.inferredForm === 'institution'
+  const levels = b.inferredForm === 'twoStorey' ? 2 : 1
+  const arched = shopfront ? b.arched : shop && rng() > 0.56
+  const h = shopfront ? 3.92 + rng() * 0.2
+    : kind === 'hospital' || gardenHouse ? 5.1
+    : levels === 2 ? 3.55 + rng() * 0.45
+    : (arched ? 4.21 : 3.55) + rng() * 0.94
+  roof(b, y, levels * h, color, parts, rng)
+  const trim = institution || shopfront ? 0xe0cbaa : rng() < 0.36 ? color : 0xe1c9a3
   const shutter = wood[Math.floor(rng() * wood.length)]
-  const windowWidth = gardenHouse ? 1.12 : 0.78 + rng() * 0.37
-  const doorWidth = gardenHouse ? 1.28 : 1.34
-  const sill = gardenHouse ? 1.78 : 1.02 + rng() * 0.37
+  const openings = groundOpenings(b, gardenHouse, rng)
+  const upperWindow = { width: 1.14, floor: 0.86, top: 2.8 }
   const wallDepth = 0.35
   const frontDepth = shop ? 0.79 : wallDepth
   const bottom = 0.41
   const ceiling = h - 0.18
-  const spacing = kind === 'hospital' ? 3.2 : 3.3 + rng() * 1.45
-  for (let side = 0; side < 4; side++) {
+  const spacing = kind === 'hospital' || levels === 2 ? 3.2 : 3.3 + rng() * 1.45
+  for (let level = 0; level < levels; level++) {
+    for (let side = 0; side < 4; side++) facade(level, side)
+  }
+  function facade(level: number, side: number) {
+    const upper = level > 0
+    const baseY = y + level * h
     const angle = a + (side * Math.PI) / 2
     const length = side % 2 ? d : w
     const edge = (side % 2 ? w : d) / 2
-    const face = local(detail, x, y, z, angle)
-    const wall = local(walls, x, y, z, angle)
-    const boards = local(timber, x, y, z, angle)
-    const goods = local(sacks, x, y, z, angle)
+    const face = local(detail, x, baseY, z, angle)
+    const wall = local(walls, x, baseY, z, angle)
+    const boards = local(timber, x, baseY, z, angle)
+    const goods = local(sacks, x, baseY, z, angle)
     const frontage = side === 0 && shop
+    if (upper) {
+      face(0x94765a, 0, -0.22, edge, length + 0.18, 0.09, 0.22)
+      face(trim, 0, -0.08, edge, length + 0.3, 0.22, 0.32)
+    }
+    if (upper || institution || (shopfront && frontage)) {
+      face(trim, 0, h - 0.12, edge, length + 0.17, 0.15, 0.21)
+      face(0xb09373, 0, h - 0.25, edge, length + 0.1, 0.1, 0.14)
+    }
     if (b.id === goodsShed && side === 0) {
       wall(color, 0, 1.25, edge - 0.2, w, 5.5, 0.4)
       for (const bay of [-6.8, 0, 6.8]) {
@@ -332,7 +410,7 @@ function build(b: Building, y: number, walls: Batch, detail: Batch, sacks: Batch
           face(trim, bay + sign * 1.85, 1.8, edge, 0.24, 2.82, 0.34)
         }
       }
-      continue
+      return
     }
     if (gardenHouse) {
       face(trim, 0, h - 0.26, edge, length + 0.18, 0.14, 0.23)
@@ -345,7 +423,10 @@ function build(b: Building, y: number, walls: Batch, detail: Batch, sacks: Batch
     }
     const depth = side === 0 ? frontDepth : wallDepth
     const center = edge - depth / 2
-    const n = gardenHouse ? (side % 2 ? 3 : 5) : Math.max(1, Math.floor(length / (frontage ? 3.5 : spacing)))
+    const n = gardenHouse ? (side % 2 ? 3 : 5)
+      : frontage && shopfront ? Math.round(length / 3.6)
+      : institution && side === 0 ? 2 * Math.floor(length / 6.4) + 1
+      : Math.max(1, Math.floor(length / (frontage ? 3.5 : spacing)))
     const entrance = Math.floor(n / 2)
     const left = -length / 2 + (side === 3 ? frontDepth : side === 1 ? wallDepth : 0)
     const right = length / 2 - (side === 1 ? frontDepth : side === 3 ? wallDepth : 0)
@@ -355,19 +436,27 @@ function build(b: Building, y: number, walls: Batch, detail: Batch, sacks: Batch
       wall(color, u, (ceiling + bottom) / 2, center, end - cursor, ceiling - bottom, depth)
     }
     function base(end: number) {
-      wall(0xaf9575, (end + baseStart) / 2, bottom - 1, center + 0.012, end - baseStart, 2, depth + 0.024)
+      if (upper) wall(color, 0, bottom / 2, center, end - baseStart, bottom, depth)
+      else wall(0xaf9575, (end + baseStart) / 2, bottom - 1, center + 0.012, end - baseStart, 2, depth + 0.024)
     }
     for (let i = 0; i < n; i++) {
-      const door = side === 0 && (shop || i === entrance)
-      if (!gardenHouse && !door && side && rng() < 0.48) continue
+      const door = !upper && side === 0 && (shop || i === entrance)
+      if (!gardenHouse && !institution && !upper && !door && side && rng() < 0.48) continue
       const u = gardenHouse && !side ? (i - entrance) * w * 0.173 : left + (right - left) * ((i + 0.5) / n)
-      const opening = door ? (shop ? 2.29 : doorWidth) : windowWidth
-      const floor = door ? (gardenHouse ? 0.9 : -0.09) : sill
-      const top = gardenHouse ? 4.0 : door ? (shop ? 2.67 : 2.59) : sill + 1.36
+      const { width: opening, floor, top } = upper ? upperWindow : door ? openings.door : openings.window
       const mid = (top + floor) / 2
       pier(u - opening / 2)
       cursor = u + opening / 2
-      wall(color, u, (top + ceiling) / 2, center, opening, ceiling - top, depth)
+      const roundHead = (frontage && shopfront && arched) || (institution && door)
+      const head = roundHead ? top + opening / 2 : top
+      wall(color, u, (head + ceiling) / 2, center, opening, ceiling - head, depth)
+      if (roundHead) {
+        const spandrel = local(parts.spandrels, x, baseY, z, angle)
+        spandrel(color, u, top, center, opening, opening, depth)
+        face(0x282420, u, top + opening / 4, edge - depth + 0.05, opening, opening / 2, 0.05)
+        boards(shutter, u, top, center, opening, 0.14, depth - 0.08)
+        arch(face, u, top, edge, opening, trim)
+      }
       if (door) {
         base(u - opening / 2)
         baseStart = cursor
@@ -388,8 +477,17 @@ function build(b: Building, y: number, walls: Batch, detail: Batch, sacks: Batch
       }
       for (const sign of [-1, 1])
         face(trim, u + sign * (opening / 2 + 0.083), mid, edge - 0.13, 0.18, top - floor, 0.36)
-      if (frontage && arched) arch(face, u, top, edge, opening, trim)
-      face(trim, u, top + 0.105, edge + 0.04, opening + 0.49, 0.21, 0.18)
+      if ((frontage && shopfront) || (institution && door)) {
+        for (const sign of [-1, 1]) {
+          const jamb = u + sign * (opening / 2 + 0.12)
+          wall(0xb89c7e, jamb, 0.12, edge, 0.41, 0.86, 0.31)
+          face(trim, jamb, top - 0.085, edge, 0.42, 0.17, 0.33)
+        }
+      }
+      if (!roundHead) {
+        if (frontage && arched) arch(face, u, top, edge, opening, trim)
+        face(trim, u, top + 0.105, edge + 0.04, opening + 0.49, 0.21, 0.18)
+      }
       face(0xb29977, u, floor - 0.058, center + 0.08, opening + 0.46, 0.16, depth + 0.21)
       if (gardenHouse) {
         for (const sign of [-1, 1])
@@ -409,7 +507,7 @@ function build(b: Building, y: number, walls: Batch, detail: Batch, sacks: Batch
         kind: frontage ? shopKind : door ? 'door' : 'window',
       }
       const openShop = joinery(face, boards, bay, rng)
-      if (!openShop) continue
+      if (!openShop || shopfront) continue
       if (firstShop) shopBrackets(face, bay)
       if (bay.kind === 'cloth') {
         clothShelves(face, boards, edge)
@@ -426,6 +524,41 @@ function build(b: Building, y: number, walls: Batch, detail: Batch, sacks: Batch
     }
     pier(right)
     base(right)
+  }
+}
+
+function courtyard(b: Extract<Building, { inferredForm: 'courtyard' }>, terrain: Terrain['height'], parts: Parts) {
+  const { at: [x, z], bearing, court: { gate, front, parts: rectangles } } = b
+  const c = Math.cos(bearing), s = Math.sin(bearing)
+  const y = terrain(x - s * front, z + c * front)
+  const wall = local(parts.walls, x, y, z, bearing)
+  const trim = local(parts.detail, x, y, z, bearing)
+  for (const { kind, u, v, width, depth } of rectangles) {
+    if (kind === 'wall') {
+      wall(0xc2a57f, u, 0.48, v, width, 3.54, depth)
+      trim(0xe2cbac, u, 2.25, v, width, 0.17, depth + 0.12)
+      const post = Math.sign(u) * (gate / 2 + 0.16)
+      wall(0xdac19c, post, 0.64, v, 0.32, 3.78, 0.61)
+      trim(0xe2cbac, post, 2.45, v, 0.47, 0.17, 0.73)
+      continue
+    }
+    const wing = kind === 'wing'
+    const at: Building['at'] = [x + c * u - s * v, z + s * u + c * v]
+    build({
+      id: b.id + '.' + kind + Math.sign(u),
+      kind: 'house',
+      at,
+      width: wing ? depth : width,
+      depth: wing ? width : depth,
+      bearing: wing ? bearing + Math.sign(u) * Math.PI / 2 : bearing,
+    }, terrain(...at), parts)
+  }
+  arch(trim, 0, 2.53, front - 0.057, gate, 0xd8ba91, 0.63)
+  return (px: number, pz: number) => {
+    const across = (px - x) * c + (pz - z) * s
+    const along = (pz - z) * c - (px - x) * s
+    return rectangles.some(({ u, v, width, depth }) =>
+      Math.abs(across - u) < width / 2 + 0.37 && Math.abs(along - v) < depth / 2 + 0.37)
   }
 }
 
@@ -508,13 +641,15 @@ function enclosure(scene: T.Scene, b: Building, terrain: Terrain['height'], wall
 }
 
 export function structures(scene: T.Scene, { world, height }: Terrain, annex: T.Group, cloth: T.Group) {
-  const walls = new Batch(new T.BoxGeometry(), surface('stone')),
-    compound = new Batch(new T.BoxGeometry(), surface('limestone')),
-    timber = new Batch(new T.BoxGeometry(), surface('boards')),
-    detail = new Batch()
-  const sacks = new Batch(sackGeometry())
+  const parts = buildingParts()
+  const { walls, detail, timber, sacks } = parts
+  const compound = new Batch(new T.BoxGeometry(), surface('limestone'))
   const footprints: ((x: number, z: number) => boolean)[] = []
   for (const b of world.buildings) {
+    if (b.inferredForm === 'courtyard') {
+      footprints.push(courtyard(b, height, parts))
+      continue
+    }
     const [x, z] = b.at,
       y = height(x, z)
     let { width, depth } = b
@@ -539,7 +674,7 @@ export function structures(scene: T.Scene, { world, height }: Terrain, annex: T.
       const footprint = size(kind, width, depth)
       width = footprint[0]
       depth = footprint[1]
-    } else build(b, y, walls, detail, sacks, timber)
+    } else build(b, y, parts)
     const c = Math.cos(b.bearing),
       s = Math.sin(b.bearing)
     if (b.id === clothShop) {
@@ -569,7 +704,7 @@ export function structures(scene: T.Scene, { world, height }: Terrain, annex: T.
       return (
         Math.abs(across) < width / 2 + 0.37 &&
         along > -depth / 2 - 0.37 &&
-        along < depth / 2 + (b.kind === 'shop' ? 1.18 : 0.37)
+        along < depth / 2 + (b.kind === 'shop' && b.inferredForm !== 'shopfront' ? 1.18 : 0.37)
       )
     })
   }
@@ -594,5 +729,7 @@ export function structures(scene: T.Scene, { world, height }: Terrain, annex: T.
   compound.draw(scene)
   walls.draw(scene)
   detail.draw(scene)
+  parts.gables.draw(scene)
+  parts.spandrels.draw(scene)
   return (x: number, z: number) => footprints.some((hit) => hit(x, z))
 }

@@ -105,11 +105,39 @@ function blade() {
   return new Batch(shape, new T.MeshLambertMaterial({ side: T.DoubleSide, vertexColors: true }))
 }
 
+function dateFrond() {
+  const shape = new T.BufferGeometry()
+  const points = [], colors = []
+  const arc = (t: number) => 0.83 * t * (1 - t)
+  const pairs = 45
+  for (let i = 0; i < pairs; i++) {
+    const t = i / pairs, end = (i + 1) / pairs
+    const r = 0.011 - 0.009 * t
+    points.push(-r, arc(t), t, -r, arc(end), end, r, arc(t), t,
+      r, arc(t), t, -r, arc(end), end, r, arc(end), end)
+    for (let j = 0; j < 6; j++) colors.push(1, 0.84, 0.5)
+    if (t < 0.13) continue
+    for (const sign of [-1, 1]) {
+      const span = (0.16 + 0.02 * Math.sin(i * 7 + sign)) * Math.sin(Math.PI * t) ** 0.85
+      const tip = t + span * (0.65 + 0.65 * t)
+      const light = 0.68 + 0.22 * Math.sin(i * 4 + sign)
+      points.push(0, arc(t), t, 0, arc(end), end,
+        sign * span, arc(tip) - span * 0.4, tip)
+      colors.push(light, light, light, light, light, light, 1, 1, 0.9)
+    }
+  }
+  shape.setAttribute('position', new T.Float32BufferAttribute(points, 3))
+  shape.setAttribute('color', new T.Float32BufferAttribute(colors, 3))
+  shape.computeVertexNormals()
+  return new Batch(shape, new T.MeshLambertMaterial({ side: T.DoubleSide, vertexColors: true }))
+}
+
 export function trees(height: Height) {
   const rng = random(847)
   const leaves = random(759)
   const foliage = leafSpray()
   const blades = blade()
+  const fronds = dateFrond()
   const bark = new Batch(new T.CylinderGeometry(0.31, 0.5, 1, 7, 1, true))
   const guards = new Batch()
   const shade = rootShade()
@@ -185,12 +213,63 @@ export function trees(height: Height) {
     }
   }
 
-  function tree(x: number, z: number, h: number, guardAngle?: number) {
+  function trunkBase(x: number, z: number, shadeWidth: number) {
     const y = height(x, z)
     trunks.push([x, z])
+    contact(x, y, z, shadeWidth)
+    return y
+  }
+
+  function palm(x: number, z: number, h: number) {
+    const y = trunkBase(x, z, 2.6)
+    const lean = rng() * turn
+    const dx = 0.4 * Math.cos(lean), dz = 0.4 * Math.sin(lean)
+    const stem = h * 0.72
+    const rings = Math.ceil(stem / 0.14)
+    for (let i = 0; i < rings; i++) {
+      const t = (i + 0.5) / rings
+      const width = 0.4 + 0.15 * (2 * t - 1) ** 4 + rng() * 0.025
+      bark.add(i % 3 ? 0x816044 : 0x705239, x + t * dx, y + t * stem, z + t * dz,
+        width, 0.39, width, i * 2.4)
+    }
+    for (let i = 0; i < 30; i++) {
+      const length = (0.33 + 0.09 * rng()) * h * (1 - 0.28 * (i / 30) ** 3)
+      const tint = i < 4 ? 0x99804b : i < 18 ? 0x65774a : 0x8b9958
+      fronds.add(tint, x + dx, y + stem - 0.27 + 0.012 * i, z + dz, length, length, length,
+        lean + i * 2.4, rng() * 0.46 - 0.23, 0.66 - 0.064 * i)
+    }
+  }
+
+  function cypress(x: number, z: number, h: number) {
+    const y = trunkBase(x, z, h * 0.42)
+    bark.add(0x5d4936, x, y + h * 0.44, z, 0.21, h * 0.92, 0.21)
+    for (let i = 0; i < 56; i++) {
+      const t = i / 56, angle = i * 2.4
+      const r = h * 0.055 * (1 - t ** 1.6) * (0.84 + 0.32 * rng())
+      foliage.add(i % 3 ? 0x465b3a : 0x536942, x + r * Math.cos(angle), y + h * (0.22 + 0.73 * t),
+        z + r * Math.sin(angle), r * 3.6, h * (0.32 - 0.22 * t), r * 2, angle - Math.PI / 2, 0, -0.28)
+    }
+  }
+
+  function tamarisk(x: number, z: number, h: number) {
+    const y = trunkBase(x, z, h * 1.1)
+    const root = new T.Vector3(x, y - 0.08, z)
+    for (let i = 0; i < 7; i++) {
+      const a = i * 2.4 + rng(), r = h * rng() * 0.38
+      const fork = new T.Vector3(x + r * Math.cos(a), y + h * (0.28 + rng() * 0.3), z + r * Math.sin(a))
+      branch(root, fork, h * 0.036, 0x734f3d)
+      for (let j = -1; j <= 1; j++) {
+        const tip = fork.clone().addScaledVector(new T.Vector3(Math.cos(a + j), 0.6 + rng(), Math.sin(a + j)), h * 0.2)
+        branch(fork, tip, h * 0.016, 0x855a41)
+        tuft(tip, h * 0.5, h * 0.39, j ? 0x99a37c : 0x768265)
+      }
+    }
+  }
+
+  function tree(x: number, z: number, h: number, guardAngle?: number) {
     const guarded = guardAngle !== undefined
+    const y = trunkBase(x, z, guarded ? 1.45 : h * 0.53)
     const girth = h * (guarded ? 0.021 : 0.034 + rng() * 0.012)
-    contact(x, y, z, guarded ? 1.45 : h * 0.53)
     const fork = new T.Vector3(
       x + (rng() - 0.5) * girth,
       y + (guarded ? 1.74 + rng() * 0.18 : h * (0.17 + rng() * 0.17)),
@@ -274,10 +353,10 @@ export function trees(height: Height) {
   }
 
   function draw(scene: T.Scene) {
-    for (const batch of [foliage, blades, bark, shade])
+    for (const batch of [foliage, blades, fronds, bark, shade])
       batch.draw(scene, batch !== shade).name = 'vegetation'
     guards.draw(scene)
     return (x: number, z: number) => trunks.some(([a, b]) => (x - a) ** 2 + (z - b) ** 2 < 0.29)
   }
-  return { tree, shrub, tuft, rosette, contact, draw }
+  return { tree, palm, cypress, tamarisk, shrub, tuft, rosette, contact, draw }
 }

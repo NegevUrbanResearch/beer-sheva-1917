@@ -4,9 +4,9 @@ import math
 import random
 from pathlib import Path
 
-from shapely import LineString, Point, Polygon, affinity, box, union_all
+from shapely import LineString, MultiPoint, Point, Polygon, affinity, box, union_all
 
-from registration import project
+from registration import ITM, project
 from terrain import ORIGIN, generate_terrain
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -33,6 +33,46 @@ def angle(a, b):
 def structure(identifier, kind, at, width, depth, bearing):
     return dict(id=identifier, kind=kind, at=[round(p, 2) for p in at],
                 width=round(width, 2), depth=round(depth, 2), bearing=round(bearing, 5))
+
+
+def preservation_points():
+    """Modern location hints only. Even a valid 1900-1918 range extends past spring 1917."""
+    records = json.loads((ROOT / "data/preservation.geojson").read_text("utf8"))
+    points = []
+    for record in records["features"]:
+        date = record["properties"]["raw_date"].partition(" ")[0]
+        if date not in ("1900-1908", "1900-1918"):
+            continue
+        east, north = ITM.transform(*record["geometry"]["coordinates"])
+        points.append((east - ORIGIN[0], ORIGIN[1] - north))
+    return MultiPoint(points)
+
+
+def footprint(b):
+    x, z = b["at"]
+    w, d = b["width"] / 2, b["depth"] / 2
+    return affinity.rotate(box(x-w, z-d, x+w, z+d), b["bearing"], use_radians=True)
+
+
+def courtyard(width, depth):
+    wing = round(min(4.4, .23 * width), 2)
+    rear = round(min(5.8, .34 * depth), 2)
+    yard, gate = round(width - 2 * wing, 2), 2.8
+    panel = round((yard - gate) / 2, 3)
+    front = round(depth / 2 - .24, 3)
+    parts = [dict(kind="rear", u=0, v=round((rear - depth) / 2, 3), width=yard, depth=rear)]
+    for sign in (-1, 1):
+        parts.append(dict(kind="wing", u=round(sign * (width - wing) / 2, 3), v=0, width=wing, depth=depth))
+        parts.append(dict(kind="wall", u=round(sign * (panel + gate) / 2, 4), v=front, width=panel, depth=.48))
+    return dict(gate=gate, front=front, parts=parts)
+
+
+def infer_house(form, buildings, references):
+    candidates = [b for b in buildings if b["width"] >= 9 and b["depth"] >= 6]
+    wing = max(candidates, key=lambda b: (references.intersects(footprint(b)), b["width"] * b["depth"]))
+    wing["inferredForm"] = form
+    if form == "courtyard":
+        wing["court"] = courtyard(wing["width"], wing["depth"])
 
 
 def outline(plot, roads):
@@ -93,7 +133,13 @@ def outline(plot, roads):
             space = space.difference(foot.buffer(.12))
             dx, dy = foot.centroid.x - center[0], foot.centroid.y - center[1]
             at = (center[0] + dx*cos - dy*sin, center[1] + dx*sin + dy*cos)
-            yield structure(f"{plot['id']}.{edge}.{i}", kind, at, width, depth, a + edge*math.pi/2)
+            building = structure(f"{plot['id']}.{edge}.{i}", kind, at, width, depth, a + edge*math.pi/2)
+            if edge == 0 and width >= 9:
+                if kind == "hospital":
+                    building["inferredForm"] = "institution"
+                elif kind == "shop" and plot.get("inferredForm") == "shopfront":
+                    building.update(inferredForm="shopfront", arched=plot["arched"])
+            yield building
 
 
 def routes(area, town):
@@ -114,6 +160,7 @@ def compile_world():
     world = routes(area, town)
     roads = union_all([LineString(r["points"]).buffer(r["width"] / 2) for r in world["roads"]])
     buildings, gardens = [], []
+    references = preservation_points()
     plots = [trace(feature) for feature in town["plots"]]
     gable = next(p for p in plots if p["kind"] == "gabled")
     reserved = roads.union(Polygon(gable["points"]).buffer(.5))
@@ -121,7 +168,10 @@ def compile_world():
         if plot["kind"] in ("garden", "orchard"):
             gardens.append(plot)
         else:
-            buildings.extend(outline(plot, reserved))
+            volumes = list(outline(plot, reserved))
+            if plot["kind"] in ("house", "block") and "inferredForm" in plot:
+                infer_house(plot["inferredForm"], volumes, references)
+            buildings.extend(volumes)
     for kind, entries in [("station", [area["station"]]), ("waterTower", [area["waterTower"]]),
                           ("shed", area["sheds"]),
                           ("airfield", area["hangars"])]:
@@ -136,6 +186,7 @@ def compile_world():
                 b += math.pi
             buildings.append(structure(f"{kind}-{i}", model, at, w, d, b))
     world.update(buildings=buildings, gardens=gardens,
+                 inferredTrees=read_layer("planting")["trees"],
                  cultivation=[[local(*p) for p in field] for field in area["cultivation"]])
     return world
 

@@ -25,12 +25,27 @@ const building = z.object({
   width: positive,
   depth: positive,
   bearing: z.number(),
-})
+}).and(z.discriminatedUnion('inferredForm', [
+  z.object({
+    inferredForm: z.literal('courtyard'),
+    court: z.object({
+      gate: positive,
+      front: positive,
+      parts: z.array(z.object({
+        kind: z.enum(['wing', 'rear', 'wall']),
+        u: z.number(), v: z.number(), width: positive, depth: positive,
+      })),
+    }),
+  }),
+  z.object({ inferredForm: z.literal('shopfront'), arched: z.boolean() }),
+  z.object({ inferredForm: z.enum(['tiled', 'twoStorey', 'institution']).optional() }),
+]))
 const schema = z.object({
   extent: positive,
   sun: z.tuple([z.number(), positive, z.number()]),
   axis: z.array(z.number()).min(2),
   buildings: z.array(building),
+  inferredTrees: z.array(z.tuple([z.enum(['palm', 'cypress', 'tamarisk']), z.number(), z.number(), positive])),
   roads: z.array(z.object({ id: z.string(), width: positive, points: line })),
   tracks: z.object({ main: line, turn: line, loop: line, goods: line, east: line }),
   wells: z.array(point),
