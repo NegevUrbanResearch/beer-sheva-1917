@@ -1,0 +1,11 @@
+Continue the Beer Sheva historical reconstruction in this repository on `codex/spring-1917`. Follow AGENTS.md, use `$pstack:poteto-mode` throughout and parallelize independent work with GPT-6.3 subagents. Work autonomously and commit coherent milestones locally. Do not push, publish or deploy without my approval.
+
+Read `.claude/handoffs/2026-12-22-151414-civic-walk.md`, README.md, docs/handoff.md and the historical and technical references they identify. Inspect the real archive, implementation, Blender assets and running viewer. The published prototype at https://negevurbanresearch.github.io/beer-sheva-1917/ is older than the local work.
+
+The next milestone is a continuous, historically convincing first-person walk in spring 1917 from the Great Mosque through the civic garden, past the government palace and into the market. Use https://bikenyc.netlify.app/ as inspiration for movement, orientation and unobtrusive exploration. Historical accuracy comes first.
+
+Walk the route and capture a baseline before editing. Investigate whether the small building left of the palace sits too far forward. Use the saved setback trials, image analysis and multiple views to test position, height and ground level. Keep the current footprint if the evidence remains inconclusive. Improve the transitions between landmarks at walking height and build one source-informed scene of everyday activity in Blender. Preserve performance, accessible controls, geographic registration, free flight and optional sound.
+
+Spend roughly 70% of effort on development and 30% on targeted research. Research 1900–1948 and use later preservation studies (שימור), Library of Congress material and modern evidence where relevant. Keep other periods separate from the 1917 walk. Distinguish documented, inferred and reconstructed details. Check https://drive.google.com/drive/folders/1sTTWJc2myqp8TBR98Oi5e9Tdzke-7rMh for contributions and save new references, research data and comparisons there with provenance.
+
+Verify the whole route without teleporting, compare matched photos and same-position browser screenshots, run the geography, browser, sound and performance checks, update the documentation and report what remains uncertain. Start with a critical assessment and proceed with development.

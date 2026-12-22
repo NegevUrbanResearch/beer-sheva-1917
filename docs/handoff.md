@@ -1,5 +1,7 @@
 # Spring 1917 civic district
 
+The proposed [next milestone](../.claude/handoffs/2026-12-22-151414-civic-walk.md) follows one continuous walk from the Great Mosque to the market. It includes the results of the temporary palace setback tests. Use the [fresh-thread prompt](next-thread.md) to resume work.
+
 This revision is local on `codex/spring-1917`. The [published viewer](https://negevurbanresearch.github.io/beer-sheva-1917/) still has the earlier district. Keep the four local research photographs out of the public build. Publication needs separate approval.
 
 The [local viewer](../README.md) now covers the Old City, civic district, railway and goods yard, three crossings, dry channels, five well sites, the aerodrome, and approaches. It uses 34 road paths and 360 generated volumes. The latter count includes reconstructed subdivisions and sheds. It does not estimate the number of historical houses.
