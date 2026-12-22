@@ -1,6 +1,6 @@
 # A first walk through Ottoman Beer Sheva
 
-**I recommend spring 1917, before the October capture.** The date is a proposal. The strongest reason is the overlap between the local wartime newspaper, Ottoman photographs, and a town sheet reproduced in June. None gives a complete record of a single day. Use the title "Beer Sheva, circa 1917" until that changes.
+**The approved setting is spring 1917.** The local wartime newspaper, Ottoman photographs, and a town sheet reproduced in June give us overlapping evidence. Depict a representative day before the October capture. The evidence does not resolve a single date.
 
 ## What a visitor could see
 
@@ -14,7 +14,7 @@ For the surrounding landscape, follow the railway through its passenger and good
 
 Try a small number of specific activities first. A worker handles cloth, a merchant receives wool, and someone leads animals toward water. Use quieter stretches between destinations. These are proposed scenes drawn from [regional trade and workshop records](evidence.md#people-and-work). We lack evidence for the exact people, opening hours, clothing colors, or shop addresses.
 
-Wartime operations affected the town. Keep the station and hospital visible. Avoid projecting the ambulances, damage, and near-empty streets photographed around the capture onto a typical spring day. If ordinary prewar commerce matters more than the railway, 1914 is the stronger alternative. That would change both the station and military landscape.
+Wartime operations affected the town. Keep the station and hospital visible. Avoid projecting the ambulances, damage, and near-empty streets photographed around the capture onto a typical spring day.
 
 ## What we can defend
 
@@ -25,10 +25,12 @@ Wartime operations affected the town. Keep the station and hospital visible. Avo
 | Can we recover every house? | No. The available aerial cuts through the grid. The map groups structures, and the scans do not establish every courtyard or height. |
 | Can we populate it? | The sources identify occupations and transport. Exact crowd sizes and daily schedules would be inventions. |
 
-## Decisions before implementation
+## Implementation order
 
-1. Choose the period. I favor a representative spring day with civilian life and visible wartime infrastructure.
-2. Choose the first detailed area. The mosque and garden have better photographic support than a complete station arrival. Keep the full Old City and surrounding approaches in scope.
-3. Choose how to expose uncertainty. I favor an optional source view that identifies the evidence for each feature, with an unobstructed street view by default.
+First establish the geography of the entire town and its approaches at real scale. Use first-person walking to check street widths and sight lines. Use free flight to inspect the grid, railway, wadi, and approach roads together.
 
-Before modelling, obtain the original annotated aerial's source scan and the October B.6 sheet if available. Align the grid, then test it against landmarks excluded from the fit. If the error changes across town, report usable areas separately. Start individual façades only where photographs can be located. See the [GIS procedure](archive.md) and [browser discussion](browser.md).
+Then develop one district in detail. The mosque and garden are the leading candidates because we have street photographs and civic landmarks to compare. Choose the exact area after testing the map alignment. Defer horseback riding until the environment feels convincing on foot.
+
+## Evidence still needed
+
+Seek the original aerial without annotations and the October B.6 sheet alongside implementation. Align the grid, then test it against landmarks excluded from the fit. Report where the alignment is reliable and where it remains uncertain. See the [GIS procedure](archive.md) and [browser discussion](browser.md).

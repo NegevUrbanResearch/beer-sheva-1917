@@ -16,4 +16,4 @@ Modern building sources can help locate surviving landmarks. The 1917 street net
 
 For this compact town, I would first test precomputed street blocks with individually modelled landmarks in Three.js. Precomputation makes it easier to review each block against the sources. Runtime generation becomes attractive if the area grows or we need frequent changes to many buildings.
 
-After approval, compare the same approach and street corner on a desktop and a phone. Check time to first movement, frame times during turns, memory, transitions between detail levels, and collision at doorways. Compare the street view with a period photograph withheld from modelling. No engine, performance target, or riding mode has been selected.
+Once the browser prototype runs, compare the same approach and street corner on a desktop and a phone. Check time to first movement, frame times during turns, memory, transitions between detail levels, and collision at doorways. Compare the street view with a period photograph withheld from modelling. The engine and performance targets remain open. The first version supports walking in first person and free flight. Horseback riding comes later.
