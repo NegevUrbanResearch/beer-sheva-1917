@@ -117,7 +117,7 @@ export function planting(scene: T.Scene, { world, height }: Terrain, gardener: T
       const u = -24 + i * 2.9
       for (let j = 0; j < 9; j++) {
         if (j === 4 || nursery() < 0.14) continue
-        shrub(...garden(u + nursery() * 0.6, 47 + j * 2.25), 0.5 + nursery() * 0.78)
+        shrub(...garden(u + nursery() * 0.6, 47 + j * 2.25), 0.76 + nursery() * 0.95)
       }
     }
     for (const [v, row] of [[25.5, [-20, -14, -8, 8, 14, 20]], [46.6, [-24, -18, -12, -6]]] as const)
@@ -125,14 +125,15 @@ export function planting(scene: T.Scene, { world, height }: Terrain, gardener: T
         tree(...garden(u, v), 2.4 + nursery() * 0.96, angle)
       }
 
-    // Leave the axial paths and the circular walk on the March aerial open.
+    const outerBed = (u: number, v: number) => v > 8 && Math.hypot(u, v) > 16
     for (let i = -4; i <= 4; i++)
       for (let j = -4; j <= 4; j++) {
         if (i === 0 || j === 0 || Math.abs(Math.hypot(i, j) - 3) < 0.55) continue
         const dx = i * 5.1 + rng() - 0.5,
           dz = j * 4.9 + rng() - 0.5
         const h = 1.28 + rng() * 1.96 + (j < -1 && i > 1 ? 1.25 : 0)
-        tree(...garden(dx, dz), Math.hypot(dx, dz) < 12 ? h * 0.78 : h)
+        if (outerBed(dx, dz)) rosette(...garden(dx, dz), 0.32)
+        else tree(...garden(dx, dz), Math.hypot(dx, dz) < 12 ? h * 0.78 : h)
       }
     for (let i = -9; i <= 9; i++)
       for (let j = -9; j <= 9; j++) {
@@ -142,7 +143,12 @@ export function planting(scene: T.Scene, { world, height }: Terrain, gardener: T
         const radius = Math.hypot(dx, dz)
         if (radius < 5.7 || Math.abs(radius - 14.5) < 2.1) continue
         const room = Math.min(Math.abs(dx), Math.abs(dz), Math.abs(radius - 14.5)) - 1.25
-        shrub(...garden(dx, dz), 0.62 + rng() ** 1.42 * 1.25, room)
+        const h = 0.62 + rng() ** 1.42 * 1.25
+        if (outerBed(dx, dz)) {
+          shrub(...garden(dx, dz), h * 0.29, room)
+          continue
+        }
+        shrub(...garden(dx, dz), h, room)
         if (beds() < 0.72) {
           const offset = Math.sign(dx) * (0.64 + beds() * 0.54)
           if (Math.abs(Math.hypot(dx + offset, dz) - 14.5) >= 2)

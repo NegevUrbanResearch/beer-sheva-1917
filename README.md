@@ -2,7 +2,7 @@
 
 [Published prototype](https://negevurbanresearch.github.io/beer-sheva-1917/) · [Published photographs](https://negevurbanresearch.github.io/beer-sheva-1917/?photo=mosque)
 
-The [mosque to market walk](docs/walk.md) is local. The published prototype shows an earlier version.
+[Walk from the mosque to the market](docs/walk.md) or [compare the government palace](https://negevurbanresearch.github.io/beer-sheva-1917/?photo=palace). Open **Photos** for nine paired views. Zoom with **+** and drag either image to move both views.
 
 Explore Ottoman Beer Sheva on foot or in free flight. The browser opens above the railway, descends toward the Great Mosque, and leaves you free to follow the streets or cross the wadi.
 
@@ -37,7 +37,7 @@ Start moving to skip the approach. The viewer also respects reduced motion. Use 
 
 Walk up to the mosque gate, then turn around. Cross toward the [garden entrance](docs/views/entrance.jpg) with two pale posts. The dots on the small map mark openings in the fence. Follow the path to the basin and take the southwest path toward the palace. Cross the street and approach the arches. Turn back down the [broad street](docs/views/market-turn.jpg) and look left at the first [row of shops](docs/views/shops.jpg). Walk up to the striped cloth and watch the seller check its edge.
 
-The label beside the map shows the historical location and [a nearby modern street](docs/streets.md) in English and Hebrew. The [photo notes](docs/photographs.md) explain how to reproduce the camera checks and enable four extra local archive comparisons.
+The label beside the map shows the historical location and [a nearby modern street](docs/streets.md) in English and Hebrew. The [photo notes](docs/photographs.md) explain how to reproduce the camera checks and identify each photograph.
 
 ## What the prototype represents
 
@@ -55,4 +55,4 @@ The [registration report](docs/registration.md) explains the 9.6 m root mean squ
 - After building, run `node tools/sound.mjs` to check the audio controls and `node tools/turn.mjs` to [measure a turn in the garden](docs/browser.md).
 - [Install the Python dependencies and rebuild the map](docs/geography.md). Run `npm test` for the geographic checks and TypeScript.
 - Read the [handoff and screenshots](docs/handoff.md), [decision log](docs/milestone.tsv), and [browser notes](docs/browser.md).
-- Review the [archive and reuse terms](docs/archive.md), [manifest](data/manifest.tsv), [original evidence](docs/evidence.md), and [additional spring evidence](docs/spring.md). The full archive stays outside Git. The public build includes two public-domain previews.
+- Review the [archive and reuse terms](docs/archive.md), [manifest](data/manifest.tsv), [original evidence](docs/evidence.md), and [additional spring evidence](docs/spring.md). The full archive stays outside Git. The public build includes nine photographs for comparison.

@@ -1,26 +1,25 @@
-"""Prepare the local research views for the Vite development server."""
+"""Export full-size archive scans in browser formats and verify the decoded pixels."""
 
-import json
-import shutil
-
-import pymupdf
+from PIL import Image
 
 from aerial import ROOT, photograph
 
 
+def export(scan, filename):
+    path = ROOT / 'public' / 'photographs' / filename
+    scan.save(path, lossless=True, method=4)
+    with Image.open(path) as result:
+        if scan.size != result.size or scan.tobytes() != result.tobytes():
+            raise ValueError(f'Pixel mismatch in {filename}')
+
+
 def main():
-    output = ROOT / "output" / "album"
-    output.mkdir(exist_ok=True, parents=True)
-    photograph(ROOT / "archives" / "19566.pdf").save(output / "march.png")
-    with pymupdf.open(ROOT / "archives" / "ottoman.pdf") as book:
-        # Photo rectangle on printed page 166. Retain its aspect and omit adjacent text.
-        crop = pymupdf.Rect(111, 298.5, 480, 547.5)
-        book[165].get_pixmap(matrix=pymupdf.Matrix(2, 2), clip=crop).save(output / "garden.png")
-    scans = ["Beersheba_in_1917_03.jpg", "LOC-13709-00136v.jpg"]
-    for image in scans:
-        shutil.copyfile(ROOT / "archives" / image, output / image)
-    (output / "local.json").write_text(json.dumps(["march.png", "garden.png", *scans]), encoding="utf-8")
+    for number in range(135, 139):
+        name = f'LOC-13709-{number:05}u'
+        with Image.open(ROOT / 'archives' / f'{name}.tif') as scan:
+            export(scan, f'{name}.webp')
+    export(photograph(ROOT / 'archives' / '19566.pdf'), 'march.png')
 
 
-if __name__ == "__main__":
+if __name__ == '__main__':
     main()

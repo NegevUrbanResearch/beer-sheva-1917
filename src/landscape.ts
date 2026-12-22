@@ -56,10 +56,14 @@ const ground = `
                     (1.-smoothstep(.84,1.65,axis+drift.x*.26));
   float worn = max(threshold,insideBed*(1.-planted));
   vec3 earth = mix(vec3(.157,.109,.068),vec3(.119,.151,.056),smoothstep(.26,.81,patches+.32*drift.y));
+  float sparse = smoothstep(7.,11.,plot.y) * smoothstep(15.,18.,radius);
+  earth = mix(earth,vec3(.351,.258,.165),sparse*(.64+.25*dust));
+  worn *= 1.-.55*sparse;
   sand = mix(sand,earth,insideBed);
   vec2 nursery = abs(plot - vec2(-15.5,56.25));
   float soil = 1.-smoothstep(-.4,.36,max(nursery.x-10.,nursery.y-10.75)+drift.x*.23);
-  sand = mix(sand,earth,soil*smoothstep(.65,1.5,nursery.y)*(.79+.08*cos(plot.x*2.17)));
+  float bedRow = smoothstep(.65,1.5,nursery.y);
+  sand = mix(sand,mix(vec3(.57,.45,.32),vec3(.154,.129,.068),bedRow),soil*(.91+.07*cos(plot.x*2.17)));
   vec2 court = mat2(mosque.z, -mosque.w, mosque.w, mosque.z) * (p - mosque.xy);
   float border = max(abs(court.y-11.3)-3.1,min(abs(court.x+3.),abs(court.x-16.))-6.);
   float gate = abs(court.x - 7.45 + .13*(court.y-8.) + drift.x*.76);

@@ -83,17 +83,27 @@
         <div id="list"></div>
       </section>
       <section id="album" hidden>
-        <h2 id="subject"></h2>
+        <div class="album-heading">
+          <h2 id="subject"></h2>
+          <div class="magnification" role="group" aria-label="Zoom both views">
+            <button id="smaller" aria-label="Zoom out">−</button>
+            <button id="fit" aria-label="Reset zoom" title="Reset zoom">1×</button>
+            <button id="larger" aria-label="Zoom in">+</button>
+          </div>
+        </div>
         <div class="pair">
           <figure>
             <figcaption id="date"></figcaption>
-            <img id="archive" alt="" />
+            <div class="frame">
+              <img id="archive" alt="" draggable="false" />
+              <span id="photo-status" role="status"></span>
+            </div>
             <a id="credit" target="_blank" rel="noopener"></a>
           </figure>
           <figure>
             <figcaption>Spring 1917 · Reconstruction</figcaption>
-            <canvas id="reproduction" role="img"></canvas>
-            <span>Estimated camera position and lens</span>
+            <div class="frame"><canvas id="reproduction" role="img"></canvas></div>
+            <span id="lens">Estimated camera position and lens</span>
           </figure>
         </div>
         <p id="comparison"></p>

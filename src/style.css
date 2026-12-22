@@ -384,17 +384,60 @@ figcaption {
   font-weight: 600;
   color: #fffaf0;
 }
-figure img,
-figure canvas {
+.frame {
+  position: relative;
+  overflow: hidden;
+  margin: 7px 0;
+  cursor: zoom-in;
+  background: #28312c;
+}
+.magnified .frame {
+  cursor: grab;
+  touch-action: none;
+}
+.magnified .frame:active {
+  cursor: grabbing;
+}
+#photo-status {
+  position: absolute;
+  inset: 45% 10% auto;
+  text-align: center;
+}
+.frame img, .frame canvas {
   display: block;
   width: 100%;
   height: auto;
-  margin: 7px 0;
-  background: #28312c;
+  transform-origin: 0 0;
+}
+.album-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 0 42px 14px 0;
 }
 #album h2 {
-  margin-right: 42px;
+  margin: 0;
   font-size: clamp(22px, 2.6vw, 35px);
+}
+.magnification {
+  display: flex;
+  border-radius: 12px;
+  background: #33423b;
+}
+.magnification button {
+  background: transparent;
+  min-width: 44px;
+  padding: 0 9px;
+  font-size: 18px;
+}
+.magnification button:disabled {
+  opacity: .45;
+  cursor: default;
+}
+.magnification button:enabled:hover {
+  background: #ffffff20;
 }
 #comparison {
   max-width: 90ch;

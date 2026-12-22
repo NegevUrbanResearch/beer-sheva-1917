@@ -21,7 +21,7 @@ try {
   await page.goto(server.resolvedUrls.local[0] + '?photo=mosque')
   await page.waitForSelector('#album:visible')
   for (const { id, width, height, caption } of views) {
-    assert.equal(new URL(page.url()).searchParams.get('photo'), id, 'Run python tools/local_photos.py first')
+    assert.equal(new URL(page.url()).searchParams.get('photo'), id)
     const size = await page.locator('#archive').evaluate(async (img) => {
       await img.decode()
       return [img.naturalWidth, img.naturalHeight]

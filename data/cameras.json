@@ -16,35 +16,59 @@
     "note":"Follow the row of tree guards towards the two gables. The archive identifies the main street. The building’s identity and the camera position are inferred."
   },
   {
-    "id":"garden", "title":"Civic garden", "image":"garden.png",
-    "credit":"Ottoman archives · Palestine, p. 166", "date":"1917",
-    "source":"https://www.devletarsivleri.gov.tr/varliklar/dosyalar/eskisiteden/yayinlar/osmanli-arsivi-yayinlar/OSMANLI%20BELGELER%C4%B0NDE%20FILISTIN.pdf#page=166",
-    "width":738, "height":498, "caption":0,
-    "position":[-434.768,22.546,189.125], "yaw":-1.402, "pitch":0.0203, "roll":0, "fov":45.46,
-    "note":"The building across the paths may be the governor’s residence. The near corner, circular walk and distant skyline differ. The paths follow the March aerial. Plant heights and spacing are estimates."
+    "id":"garden", "title":"Civic garden", "image":"LOC-13709-00135u.webp", "public":true,
+    "credit":"Library of Congress · American Colony, 134", "date":"1917",
+    "source":"https://www.loc.gov/resource/ppmsca.13709/?sp=134",
+    "width":2520, "height":1784, "caption":117,
+    "position":[-434.768,22.546,189.125], "yaw":-1.402, "pitch":0.0203, "roll":0, "fov":50.29339,
+    "note":"The fountain stands inside the circular walk. The near corner has low, widely spaced plants. Across the road at upper right, a second plot has planted rows. The far skyline and path edges differ."
   },
   {
-    "id":"aerial", "title":"Above the Old City", "image":"march.png",
-    "credit":"Gershon Street dossier · p. 33", "date":"1 March 1917",
+    "id":"garden-mosque", "title":"Mosque across the garden", "image":"LOC-13709-00137u.webp", "public":true,
+    "credit":"Library of Congress · American Colony, 136", "date":"Wartime, exact date uncertain",
+    "source":"https://www.loc.gov/resource/ppmsca.13709/?sp=136",
+    "width":2520, "height":1747, "caption":129,
+    "position":[-374.835,19.2216,245.615], "yaw":-0.17794, "pitch":-0.047, "roll":0, "fov":28.26484,
+    "note":"Follow the garden fence toward the mosque gate. The minaret and court roof differ. The building on the right has a different roof from the gabled house in the model. Its identity is uncertain."
+  },
+  {
+    "id":"palace", "title":"Government palace", "image":"LOC-13709-00138u.webp", "public":true,
+    "credit":"Library of Congress · American Colony, 137", "date":"Wartime, exact date uncertain",
+    "source":"https://www.loc.gov/resource/ppmsca.13709/?sp=137",
+    "width":2475, "height":1750, "caption":138,
+    "position":[-346.2398,22.3267,225.2781], "yaw":1.192811, "pitch":-0.04443, "roll":0, "fov":25.10239,
+    "note":"There are beds and paths on the left and low planting on the right. In the model, the right corner belongs to the civic garden. The fountain lies beyond the right edge. The street edges and camera position are uncertain."
+  },
+  {
+    "id":"fountain", "title":"Garden fountain", "image":"LOC-13709-00136u.webp", "public":true,
+    "credit":"Library of Congress · American Colony, 135", "date":"Wartime, exact date uncertain",
+    "source":"https://www.loc.gov/resource/ppmsca.13709/?sp=135",
+    "width":2519, "height":1707, "caption":156,
+    "position":[-347.01,18.55,217.5], "yaw":0.733, "pitch":-0.139, "roll":0, "fov":32.3,
+    "note":"Look past the column toward the palace on the left and the mosque on the right. The arcade falls farther left in the model. The building beyond the garden is unresolved."
+  },
+  {
+    "id":"market", "title":"Market street", "image":"H12489.jpg", "public":true,
+    "credit":"Australian War Memorial · H12489 · IWM Q37983", "date":"30 October 1917, AWM catalogue",
+    "source":"https://www.awm.gov.au/collection/C330709",
+    "width":640, "height":411, "caption":13,
+    "position":[-223.3609,9.75126,384.92064], "yaw":0.6498779, "pitch":0.0304922, "roll":-0.004, "fov":48.612472,
+    "note":"Follow the low curb on the left and the shop openings on the right. The archive identifies the main street. The viewpoint and the arrangement of the shops are estimates."
+  },
+  {
+    "id":"bridge", "title":"Railway bridge", "image":"A01993C.jpg", "public":true,
+    "credit":"Australian War Memorial · A01993C", "date":"March 1919",
+    "source":"https://www.awm.gov.au/collection/C1004000",
+    "width":640, "height":381, "caption":14,
+    "position":[942.3203,-5.59714,974.85584], "yaw":-1.9476488, "pitch":0.1270374, "roll":0.005, "fov":40.240228,
+    "note":"Follow the arches to the embankment. Five piers helped set the camera. The bank slopes differently in the model. The photograph dates from two years after the reconstruction."
+  },
+  {
+    "id":"aerial", "title":"Above the Old City", "image":"march.png", "public":true,
+    "credit":"David Tuvyahu Archive · Gershon dossier, p. 33", "date":"1 March 1917",
     "source":"https://storage.nadlancenter.co.il/media/Storage/19566.pdf#page=33",
     "width":1371, "height":928, "caption":0,
     "position":[-1422.4968,646.91874,-1031.76156], "yaw":-2.4208844, "pitch":-0.2954235, "roll":-0.0164944, "fov":13.64903,
     "note":"Look for the garden near the bottom centre and the wadi beyond town. Thirteen road junctions set the camera. Four other junctions missed by a median of six pixels on the original."
-  },
-  {
-    "id":"palace", "title":"Government palace", "image":"Beersheba_in_1917_03.jpg",
-    "credit":"American Colony album · Library of Congress, Serai", "date":"Wartime, exact date uncertain",
-    "source":"https://cdn.loc.gov/service/pnp/ppmsca/13700/13709/00138v.jpg",
-    "width":953, "height":644, "caption":0,
-    "position":[-346.2398,22.3267,225.2781], "yaw":1.192811, "pitch":-0.04443, "roll":0, "fov":22.40294,
-    "note":"The arcade faces down the road between two planted plots. The right wing is partly in shadow. Its depth, the garden edges and the camera height remain estimates."
-  },
-  {
-    "id":"fountain", "title":"Garden fountain", "image":"LOC-13709-00136v.jpg",
-    "credit":"American Colony album · Library of Congress, Beersheba Gardens", "date":"Wartime, exact date uncertain",
-    "source":"https://cdn.loc.gov/service/pnp/ppmsca/13700/13709/00136v.jpg",
-    "width":1024, "height":694, "caption":63,
-    "position":[-347.01,18.55,217.5], "yaw":0.733, "pitch":-0.139, "roll":0, "fov":32.3,
-    "note":"Look along the path to the column, with the palace on the left and the mosque on the right. The basin profile, fittings and water level are estimates."
   }
 ]
