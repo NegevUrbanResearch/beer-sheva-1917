@@ -71,6 +71,7 @@ try {
         frames = []
         for (const frame of queue) frame(time)
       }
+      return frames.length
     }
   })
   await page.goto(server.resolvedUrls.local[0])
@@ -128,7 +129,7 @@ try {
     else if (name !== 'post') assert.ok(Math.hypot(pose[0] - x, pose[2] - z) < 0.25, 'Blocked before ' + name)
   }
   if (args.includes('--breeze')) {
-    const still = () => page.screenshot({ type: 'png' })
+    const still = () => page.screenshot({ clip: { x: 535, y: 290, width: 222, height: 335 } })
     const rest = await still()
     await page.evaluate(() => window.advance(1200))
     assert.ok(rest.equals(await still()), 'Cloth moved with reduced motion')
@@ -144,6 +145,29 @@ try {
     await writeFile(out + '/breeze.png', gust)
     await writeFile(out + '/lifted.png', lifted)
     await writeFile(out + '/rest.png', rest)
+    await page.locator('#places').click()
+    assert.equal(await page.evaluate(() => window.advance(1000)), 0, 'Modal left an animation loop running')
+    await page.getByRole('button', { name: /^Railway station/ }).click()
+    await page.waitForFunction(() => window.advance(50) > 0, null, { polling: 100 })
+    const station = () => page.screenshot({ clip: { x: 300, y: 180, width: 700, height: 400 } })
+    const arriving = await station()
+    const pending = await page.evaluate(() => {
+      Object.defineProperty(document, 'hidden', { configurable: true, value: true })
+      document.dispatchEvent(new Event('visibilitychange'))
+      return window.advance(2000)
+    })
+    assert.equal(pending, 0, 'Hidden tab left an animation loop running')
+    assert.ok(arriving.equals(await station()), 'Hidden train moved')
+    await page.evaluate(() => {
+      delete document.hidden
+      document.dispatchEvent(new Event('visibilitychange'))
+      window.advance(900)
+    })
+    assert.ok(!arriving.equals(await station()), 'Train did not resume')
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    const frozen = await station()
+    await page.evaluate(() => window.advance(1700))
+    assert.ok(frozen.equals(await station()), 'Changing motion preference did not freeze the train')
   }
   await writeFile(out + '/walk.json', JSON.stringify({ viewport, captures }))
   assert.deepEqual(errors, [])

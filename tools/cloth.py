@@ -18,7 +18,7 @@ rust = (0.327, 0.065, 0.029)
 ochre = (0.59, 0.294, 0.078)
 walnut = (0.236, 0.111, 0.052)
 trousers = (0.055, 0.066, 0.072)
-vest = (0.155, 0.069, 0.034)
+vest = (0.23, 0.092, 0.039)
 
 
 def tint(color, scale):
@@ -64,7 +64,7 @@ def rod(a, b, radius, color, sides=7):
 def head():
     origin = Vector((18, 17, 157))
     across = Vector((0.95, -0.312, 0)).normalized()
-    crown = Vector((-0.17, -0.51, 0.845)).normalized()
+    crown = Vector((-0.17, -0.37, 0.913)).normalized()
     front = across.cross(crown)
 
     def at(x, y, z):
@@ -317,7 +317,8 @@ def export(boards_end, head_vertices, forearm, elbow, lift, offsets):
     obj = bpy.data.objects.new("Handling cloth", mesh)
     bpy.context.collection.objects.link(obj)
     obj.shape_key_add(name="Basis")
-    rotated_pose(obj, "Look", head_vertices, Vector((18, 21, 151)), Matrix.Rotation(0.46, 3, 'Z'))
+    nod = Matrix.Rotation(-0.24, 3, 'X') @ Matrix.Rotation(0.54, 3, 'Z')
+    rotated_pose(obj, "Look", head_vertices, Vector((18, 21, 151)), nod)
     raised = rotated_pose(obj, "Lift", forearm, elbow, lift)
     breeze = obj.shape_key_add(name="Breeze", from_mix=False)
     breeze.value = 0
@@ -326,7 +327,7 @@ def export(boards_end, head_vertices, forearm, elbow, lift, offsets):
         p = points[i]
         if p.z < 77.7:
             t = min(1, (77.7-p.z)/34)
-            rise = t*t*(2.14 + 0.74*sin(p.x*0.116))
+            rise = t*t*(6.8 + 1.9*sin(p.x*0.116))
             breeze.data[i].co += Vector((0.48*rise, -rise, 0.18*rise))/100
     material = bpy.data.materials.new("Wool, clothes and timber")
     material.node_tree.nodes["Principled BSDF"].inputs["Roughness"].default_value = 0.94
@@ -348,7 +349,7 @@ right = Vector((56, -14, 115))
 arm(Vector((1, 25, 138)), Vector((-12, 19, 113)), left, -1)
 elbow = Vector((53, 18, 109))
 forearm = arm(Vector((39, 30, 135)), elbow, right, 1)
-lift = Matrix.Rotation(-0.16, 3, 'X')
+lift = Matrix.Rotation(-0.55, 3, 'X')
 pull = lift @ (right-elbow) - (right-elbow)
 offsets = drape(left, right, pull)
 export(boards_end, head_vertices, forearm, elbow, lift, offsets)

@@ -1,13 +1,8 @@
 import * as T from 'three'
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
+import { town } from './scene'
 import { streets } from '../data/streets.json'
 import streetUrl from '../data/streets.json?url'
 import { album } from './album'
-import { load } from './world'
-import { landscape } from './landscape'
-import { structures } from './structures'
-import { planting } from './planting'
-import { railPaths, railway } from './railway'
 import { destinations, mapView } from './map'
 import { civicGarden } from './garden'
 import { gardenSound } from './sound'
@@ -20,15 +15,11 @@ const $ = (id: string) => document.getElementById(id)!
 
 async function start() {
   $('street-data').setAttribute('href', streetUrl)
-  const renderer = new T.WebGLRenderer({
-    canvas,
-    antialias: true,
-    logarithmicDepthBuffer: true,
-    powerPreference: 'high-performance',
-  })
-  renderer.shadowMap.enabled = true
-  renderer.shadowMap.type = T.PCFShadowMap
-  const camera = new T.PerspectiveCamera(65, 1, 0.14, 9700)
+  const structural = new URLSearchParams(location.search).has('structural')
+  const { renderer, camera, scene, daily, terrain, sky, solid, floor, animate, showTrain } = await town(canvas, structural)
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)')
+  const { height, world } = terrain
+  const listen = gardenSound(camera, terrain)
   let resized = true
   function resize() {
     resized = true
@@ -40,34 +31,6 @@ async function start() {
   }
   addEventListener('resize', resize)
   resize()
-  const scene = new T.Scene()
-  const loader = new GLTFLoader()
-  const [terrain, annex, gardener, fountain, cloth] = await Promise.all([
-    load(),
-    loader.loadAsync('./annex.glb'),
-    loader.loadAsync('./gardener.glb'),
-    loader.loadAsync('./fountain.glb'),
-    loader.loadAsync('./cloth.glb'),
-  ])
-  const { height, world } = terrain
-  world.tracks = railPaths(world.tracks)
-  const { sky, groundMaterial } = landscape(scene, terrain)
-  const wall = structures(scene, terrain, annex.scene, cloth.scene)
-  const obstacle = planting(scene, terrain, gardener.scene, fountain.scene, cloth.scene.position)
-  const listen = gardenSound(camera, terrain)
-  const floor = railway(scene, world, height, groundMaterial)
-  if (new URLSearchParams(location.search).has('structural')) {
-    renderer.shadowMap.enabled = false
-    scene.background = new T.Color(0xf4f7fa)
-    scene.fog = null
-    gardener.scene.visible = cloth.scene.visible = false
-    const plain = new T.MeshLambertMaterial({ side: T.DoubleSide, color: 0xcccccc })
-    const colored = new T.MeshLambertMaterial({ side: T.DoubleSide, vertexColors: true })
-    scene.traverse(object => {
-      if (object.name === 'sky' || object.name === 'vegetation') object.visible = false
-      if (object instanceof T.Mesh) object.material = object.geometry.hasAttribute('color') ? colored : plain
-    })
-  }
   const map = mapView(world, document.querySelector<HTMLCanvasElement>('#map')!, streets)
   const places = destinations(world)
   const garden = civicGarden(world)
@@ -81,7 +44,6 @@ async function start() {
     flying = false,
     intro = 1,
     hideAt = 0
-  const solid = (x: number, z: number) => wall(x, z) || obstacle(x, z)
   function mode(fly: boolean) {
     intro = 1
     flying = fly
@@ -113,6 +75,7 @@ async function start() {
   }
   function visit(place: (typeof places)[number]) {
     const { at, target, altitude, tilt } = place
+    if (place.train) showTrain(place.train, reduced.matches)
     p.set(at[0], height(...at) + (altitude ?? eye), at[1])
     yaw = Math.atan2(at[0] - target[0], at[1] - target[1])
     pitch = tilt
@@ -252,25 +215,9 @@ async function start() {
   visit(places[0])
   const landing = p.clone(),
     startYaw = yaw
-  const reduced = matchMedia('(prefers-reduced-motion: reduce)')
   if (!reduced.matches) intro = 0
-  const fabric = cloth.scene.children[0]
-  if (!(fabric instanceof T.Mesh) || !fabric.morphTargetInfluences) throw Error('Missing cloth animation')
-  const weights = fabric.morphTargetInfluences
-  const { Breeze, Look, Lift } = fabric.morphTargetDictionary!
-  let elapsed = 0
-  function inspectCloth(dt: number) {
-    const distance = p.distanceTo(cloth.scene.position)
-    const previous = elapsed
-    if (distance > 11 || reduced.matches) elapsed = 0
-    else if (distance < 7 || elapsed > 0) elapsed = Math.min(6, elapsed + dt)
-    if (previous === elapsed) return false
-    const gust = Math.min(1, elapsed / 3.4)
-    const ease = (start: number, end: number) => T.MathUtils.smoothstep(elapsed, start, end)
-    weights[Breeze] = gust === 1 ? 0 : Math.sin(gust * Math.PI) ** 2 * (0.69 + 0.31 * Math.sin(21 * gust))
-    weights[Look] = ease(1.4, 2.6) - ease(4.9, 6)
-    weights[Lift] = ease(2.1, 3.5) - ease(4.2, 5.7)
-    return true
+  reduced.onchange = () => {
+    if (reduced.matches) finish()
   }
   function finish() {
     if (intro === 1) return
@@ -288,6 +235,7 @@ async function start() {
   album(
     renderer,
     scene,
+    daily,
     sky,
     resize,
     () => open('album'),
@@ -304,15 +252,25 @@ async function start() {
   let last = performance.now(),
     lastMap = 0,
     mapDirty = true
+  let scheduled = false
+  function wake() {
+    last = performance.now()
+    if (scheduled || document.hidden || menu.open) return
+    scheduled = true
+    requestAnimationFrame(frame)
+  }
+  menu.addEventListener('close', wake)
+  document.addEventListener('visibilitychange', wake)
   function frame(now: number) {
+    if (document.hidden || menu.open) {
+      scheduled = false
+      return
+    }
     const dt = T.MathUtils.clamp((now - last) / 1000, 0, 0.08)
     last = now
-    if (!menu.open) {
-      if (intro < 1) approach(dt)
-      else move(dt)
-    }
+    if (intro < 1) approach(dt)
+    else move(dt)
     const moving = resized || !previous.equals(p) || camera.rotation.x !== pitch || camera.rotation.y !== yaw
-    const handlingCloth = !menu.open && inspectCloth(dt)
     if (moving) {
       camera.rotation.set(pitch, yaw, 0, 'YXZ')
       listen()
@@ -321,7 +279,8 @@ async function start() {
       resized = false
       mapDirty = true
     }
-    if (moving || handlingCloth) renderer.render(scene, camera)
+    const animated = !reduced.matches && !structural && animate(dt)
+    if (moving || animated) renderer.render(scene, camera)
     if (mapDirty && now - lastMap > 80) {
       mapDirty = false
       const agl = p.y - height(p.x, p.z)
@@ -333,7 +292,7 @@ async function start() {
     requestAnimationFrame(frame)
   }
   loading.hidden = true
-  requestAnimationFrame(frame)
+  wake()
 }
 
 start().catch((error) => {

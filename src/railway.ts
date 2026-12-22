@@ -323,7 +323,7 @@ function trestle(parts: Parts, at: Position, bridge: Crossing, height: Height) {
   }
 }
 
-type Line = ReturnType<typeof alignment>
+export type Line = ReturnType<typeof alignment>
 
 function levelCrossings(scene: T.Scene, material: T.Material, parts: Parts, line: Line, roads: World['roads'], height: Height) {
   const crossings: { center: number; skew: number; half: number }[] = []
@@ -474,11 +474,12 @@ function trackside(parts: Parts, line: Line, building: Building, height: Height)
       parts.beam(post, post.clone().setY(height(post.x, post.z) - 0.1), 0.17, 0.18, 0x604734)
     }
   }
-  return (s: number, cross: number, ground: number) => {
+  function surface(s: number, cross: number, ground: number) {
     const side = cross * sign
     if (Math.abs(s - center) > half || side < near - 0.16 || side > back) return ground
     return level(s, Math.max(near, side)).y
   }
+  return { center, surface }
 }
 
 export function railway(scene: T.Scene, world: World, height: Height, groundMaterial: T.Material) {
@@ -524,7 +525,7 @@ export function railway(scene: T.Scene, world: World, height: Height, groundMate
     }
   }
   parts.add(scene)
-  return (x: number, z: number, currentFootHeight: number) => {
+  function floor(x: number, z: number, currentFootHeight: number) {
     const ground = height(x, z)
     let y = ground
     for (const line of routes) {
@@ -543,11 +544,12 @@ export function railway(scene: T.Scene, world: World, height: Height, groundMate
         const t = distance / runout(at(edge), height)
         if (t <= 1) y = Math.max(y, lerp(p.y + 0.1, ground, t))
         if (line === lines.main) {
-          y = Math.max(y, lerp(ground, p.y + 0.2, ramp(s, cross)), station(s, cross, ground))
+          y = Math.max(y, lerp(ground, p.y + 0.2, ramp(s, cross)), station.surface(s, cross, ground))
         }
-        if (line === lines.goods) y = Math.max(y, loading(s, cross, ground))
+        if (line === lines.goods) y = Math.max(y, loading.surface(s, cross, ground))
       }
     }
     return y
   }
+  return { floor, main: lines.main, station: station.center }
 }

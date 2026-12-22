@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { readFile, writeFile } from 'node:fs/promises'
 import * as T from 'three'
 import { railPaths, railway } from '../src/railway.ts'
+import { crossingTime, train } from '../src/train.ts'
 import { terrainHeight } from '../src/world.ts'
 
 const world = JSON.parse(await readFile('public/world.json', 'utf8'))
@@ -10,7 +11,7 @@ world.tracks = railPaths(survey)
 const data = await readFile('public/ground.bin')
 const height = terrainHeight(world.axis, new Int16Array(data.buffer, data.byteOffset, data.length / 2))
 const scene = new T.Scene()
-const floor = railway(scene, world, height, new T.MeshBasicMaterial())
+const { floor, main, station } = railway(scene, world, height, new T.MeshBasicMaterial())
 
 const tiles = new Map()
 const cell = x => Math.floor(x / 3)
@@ -98,6 +99,52 @@ for (const { at, id } of world.crossings) {
   assert.equal(floor(...at, ground), ground, id + ' below')
   assert.ok(floor(...at, 20) > ground + 3, id + ' above')
 }
+
+const rollingStock = new T.Group()
+const { update, locomotive } = train(rollingStock, main, station)
+const wheels = rollingStock.getObjectByName('wheelsets')
+const boxcars = rollingStock.getObjectByName('boxcars')
+function instance(mesh, index) {
+  const matrix = new T.Matrix4()
+  mesh.getMatrixAt(index, matrix)
+  return matrix
+}
+const approach = locomotive.position.clone()
+update(7)
+const stopped = locomotive.position.clone()
+const parked = instance(wheels, 0)
+assert.ok(approach.distanceTo(stopped) > 15, 'Train approaches the station')
+assert.ok(stopped.distanceTo(main.at(station)) < 15, 'Stop beside passenger platform')
+update(16)
+assert.ok(stopped.equals(locomotive.position) && parked.equals(instance(wheels, 0)), 'Station dwell')
+update(18)
+assert.ok(stopped.distanceTo(locomotive.position) > 0.4, 'Departure from rest')
+assert.ok(new T.Vector3().setFromMatrixColumn(parked, 0)
+  .angleTo(new T.Vector3().setFromMatrixColumn(instance(wheels, 0), 0)) > 1, 'Driving wheels turn')
+assert.ok(boxcars.count >= 3 && boxcars.count <= 4)
+for (const { id, offset, at } of world.crossings) {
+  const t = crossingTime(station, offset)
+  update(t)
+  assert.ok(Math.hypot(locomotive.position.x - at[0], locomotive.position.z - at[1]) < 0.1, id + ' center')
+  for (let i = 0; i < boxcars.count; ++i) {
+    const car = new T.Vector3().setFromMatrixPosition(instance(boxcars, i))
+    assert.ok(car.distanceTo(main.at(offset - 7.5 * (i + 1), 0, 0.221)) < 0.05, id + ' trailing car on rails')
+  }
+  console.log(id, 'train crossing (s)', t.toFixed(2))
+}
+
+const previousTrain = approach.clone()
+let reversed = false
+for (let t = 0.25; t <= 780; t += 0.25) {
+  update(t)
+  const nearestCar = new T.Vector3().setFromMatrixPosition(instance(boxcars, 0))
+  const coupling = locomotive.worldToLocal(nearestCar)
+  assert.ok(Math.abs(coupling.x + 7.5) < 0.45, 'Boxcars stay at the chimney end at ' + t)
+  assert.ok(previousTrain.distanceTo(locomotive.position) < 3, 'Continuous route at ' + t)
+  if (locomotive.position.z < previousTrain.z) reversed = true
+  previousTrain.copy(locomotive.position)
+}
+assert.ok(reversed, 'Train makes the return trip')
 
 for (const [name, x, z] of [['station gravel', -670, -332], ['loading dock', -278, -60]]) {
   const ground = height(x, z)

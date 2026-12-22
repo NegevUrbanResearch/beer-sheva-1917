@@ -1,10 +1,10 @@
 """Blender 5.3. Staged garden work, with the bent figure in Matson 06871 as a pose reference."""
 
-from math import cos, sin, tau
+from math import cos, sin, sqrt, tau
 from pathlib import Path
 
 import bpy
-from mathutils import Vector
+from mathutils import Matrix, Vector
 from mathutils.bvhtree import BVHTree
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -107,6 +107,7 @@ for side, ankle, knee in stance:
                     (6, 11.8, 5.1, 5, 0), (7, 9, 4.8, 2.6, 0),
                     (10, 6, 4.5, 0, 0), (14, 5, 4, 0, 0)], leather, outward)
 
+torso_start = len(vertices)
 loft(hip, spine, [
     (10, 11, 15, 0, 0), (16, 11.5, 15, 0, 0), (18, 13, 17, 0, 0),
     (21, 14.4, 18, 0, 0), (23, 13, 17, 0, 0), (27, 13.6, 17, 0, 0),
@@ -152,6 +153,8 @@ for i, tilt in enumerate((0.13, -0.1, 0.08)):
         (2.6, 10.8, 9, 0, 0)
     ], linen, sides=28, folds=0.032)
 
+torso = range(torso_start, len(vertices))
+tool_start = len(vertices)
 grip = Vector((36, -19, 87))
 shaft = Vector((23, 24, -27)).normalized()
 across = UP.cross(shaft).normalized()
@@ -165,6 +168,8 @@ loft(socket, blade, [
     (length, 0.24, 7.2, 0, 0)
 ], iron, across)
 
+tool = range(tool_start, len(vertices))
+arms = []
 for side, shoulder, elbow, hand in [
     (-1, (29, -18, 119), (7, -29, 98), grip),
     (1, (41, 18, 114), (49, 23, 85), grip + shaft*43)
@@ -174,12 +179,14 @@ for side, shoulder, elbow, hand in [
     upper = elbow - shoulder
     forearm = (hand - elbow).normalized()
     d = upper.length
+    sleeve_start = len(vertices)
     loft(shoulder, upper, [
         (-7, 3, 3, 0, 0), (-4, 7, 7, 0, 0), (0, 8, 8, 0, 0),
         (6, 8.6, 8, 0, 0), (12, 8, 7.4, 0, 0), (18, 7, 7, 0, 0),
         (21, 7.8, 7.6, 0, 0), (24, 7, 7, 0, 0), (d-3, 7.3, 7.6, 0, 0),
         (d+1, 7.4, 7, 0, 0), (d+4, 5.4, 5, 0, 0), (d+6, 3, 3, 0, 0)
     ], shirt, sides=24, folds=0.085)
+    wrist_start = len(vertices)
     loft(elbow, forearm, [
         (-4, 4, 4, 0, 0), (0, 6, 6, 0, 0), (4, 7, 7, 0, 0),
         (7, 6.4, 6.5, 0, 0), (8, 7.2, 7.3, 0, 0), (11, 7, 7, 0, 0),
@@ -190,6 +197,7 @@ for side, shoulder, elbow, hand in [
         (20, 3.4, 3.8, 0, 0), ((hand-elbow).length-6, 2.6, 3.2, 0, 0),
         ((hand-elbow).length-1, 3, 3.4, 0, 0)
     ], skin)
+    palm_start = len(vertices)
     palm = (shaft*forearm.dot(shaft) - forearm).normalized()
     knuckles = shaft.cross(palm)
     oval(hand + palm*2.3 - forearm*1.6, (2.7, 4, 5.4), skin, shaft, knuckles)
@@ -198,6 +206,35 @@ for side, shoulder, elbow, hand in [
         oval(center + knuckles*2.21, (3.35, 1.6, 1.15), skin, shaft, knuckles)
         oval(center - palm*2, (1.4, 2.25, 1.08), skin, shaft, knuckles)
     oval(hand - knuckles*2.5 + shaft*side*2.1, (3.5, 1.5, 1.7), skin, shaft, knuckles)
+    arms.append((shoulder, elbow, hand, range(sleeve_start, wrist_start),
+                 range(wrist_start, palm_start), range(palm_start, len(vertices))))
+
+
+def stroke(obj, name, lean, shift, tilt):
+    pose = obj.shape_key_add(name=name, from_mix=False)
+    back = Matrix.Rotation(lean, 3, LEFT)
+    blade = Matrix.Rotation(tilt, 3, across)
+    handle = grip + Vector(shift)
+
+    def move(indices, origin, target, rotation):
+        for i in indices:
+            pose.data[i].co = (target + rotation @ (vertices[i] - origin)) / 100
+
+    move(torso, hip, hip, back)
+    move(tool, grip, handle, blade)
+    for shoulder, elbow, hand, sleeve, wrist, fingers in arms:
+        start = hip + back @ (shoulder - hip)
+        end = handle + blade @ (hand - grip)
+        axis = (end - start).normalized()
+        upper = elbow - shoulder
+        lower = hand - elbow
+        distance = (end - start).length
+        along = (upper.length_squared - lower.length_squared + distance**2) / (2 * distance)
+        bend = (upper - axis * upper.dot(axis)).normalized()
+        joint = start + axis * along + bend * sqrt(upper.length_squared - along**2)
+        move(sleeve, shoulder, start, upper.rotation_difference(joint - start))
+        move(wrist, elbow, joint, lower.rotation_difference(end - joint))
+        move(fingers, grip, handle, blade)
 
 mesh = bpy.data.meshes.new("Gardener and hoe")
 mesh.from_pydata([v/100 for v in vertices], [], faces)
@@ -222,8 +259,11 @@ for vertex, point, color, entry in zip(mesh.vertices, vertices, colors, attr.dat
 
 obj = bpy.data.objects.new("Gardener", mesh)
 bpy.context.collection.objects.link(obj)
+obj.shape_key_add(name="Basis")
+stroke(obj, "Draw", -0.07, (-10, -8, 0), 0)
+stroke(obj, "Raise", -0.15, (-4, -3, 9), -0.08)
 material = bpy.data.materials.new("Work clothes and tool")
 material.node_tree.nodes["Principled BSDF"].inputs["Roughness"].default_value = 0.92
 mesh.materials.append(material)
 bpy.ops.export_scene.gltf(filepath=str(ROOT / "public/gardener.glb"), export_vertex_color="ACTIVE",
-                          export_yup=True, export_cameras=False)
+                          export_yup=True, export_cameras=False, export_morph_normal=False)

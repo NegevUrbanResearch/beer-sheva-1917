@@ -66,6 +66,7 @@ function local(parts: Batch, x: number, y: number, z: number, a: number) {
 
 const stone = [0xc1a282, 0xbba084, 0xe0cdae, 0xc9ac85, 0xd7ba97, 0xd3b994]
 const wood = [0x80634a, 0x8d7050, 0x566863, 0x855f47, 0x61513e]
+const counterOffset = 1.41
 
 function buildingParts() {
   const masonry = surface('stone')
@@ -553,7 +554,14 @@ function courtyard(b: Extract<Building, { inferredForm: 'courtyard' }>, terrain:
       bearing: wing ? bearing + Math.sign(u) * Math.PI / 2 : bearing,
     }, terrain(...at), parts)
   }
-  arch(trim, 0, 2.53, front - 0.057, gate, 0xd8ba91, 0.63)
+  const spring = 2.53, crown = spring + gate / 2
+  const fill = local(parts.spandrels, x, y, z, bearing)
+  fill(0xc2a57f, 0, spring, front, gate, gate, 0.49)
+  for (const side of [-1, 1])
+    wall(0xc2a57f, side * (gate / 2 + 0.16), (spring + crown) / 2, front, 0.32, gate / 2, 0.49)
+  wall(0xc2a57f, 0, crown + 0.14, front, gate + 0.64, 0.28, 0.49)
+  arch(trim, 0, spring, front - 0.057, gate, 0xd8ba91, 0.63)
+  trim(0xe2cbac, 0, crown + 0.37, front, gate + 0.82, 0.18, 0.73)
   return (px: number, pz: number) => {
     const across = (px - x) * c + (pz - z) * s
     const along = (pz - z) * c - (px - x) * s
@@ -678,7 +686,7 @@ export function structures(scene: T.Scene, { world, height }: Terrain, annex: T.
     const c = Math.cos(b.bearing),
       s = Math.sin(b.bearing)
     if (b.id === clothShop) {
-      const inset = depth / 2 + 0.85
+      const inset = depth / 2 + counterOffset
       const a = x - inset * s, e = z + inset * c
       cloth.position.set(a, height(a, e) - 0.016, e)
       cloth.rotation.y = -b.bearing
@@ -696,7 +704,7 @@ export function structures(scene: T.Scene, { world, height }: Terrain, annex: T.
           Math.abs(along - plan.z) > plan.depth / 2 - plan.wallDepth - 0.37)
       )
         return true
-      if (b.id === clothShop && Math.abs(across) < 1.18 && along > 0 && along < depth / 2 + 2)
+      if (b.id === clothShop && Math.abs(across) < 1.18 && along > 0 && along < depth / 2 + counterOffset + 1.15)
         return true
       if (b.id === 'garden-house.0.0' && Math.abs(across) < 1.2 && along > 0 && along < depth / 2 + 2.05)
         return true

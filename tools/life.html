@@ -1,0 +1,48 @@
+<!doctype html>
+<base href="/">
+<link rel="icon" href="data:,">
+<canvas></canvas>
+<script type="module">
+  import * as T from 'three'
+  import { town } from '/src/scene.ts'
+
+  const canvas = document.querySelector('canvas')
+  const { scene, terrain, renderer, camera, sky, solid, animate, showTrain } = await town(canvas)
+  renderer.setSize(1280, 800)
+  camera.aspect = 1.6
+  camera.fov = 43
+  camera.updateProjectionMatrix()
+  const point = ([x, z, y]) => [x, terrain.height(x, z) + y, z]
+  window.capture = (eye, target, dt = 0, train) => {
+    camera.position.set(...point(eye))
+    camera.lookAt(...point(target))
+    sky(camera)
+    if (train) showTrain(train, true)
+    while (dt > 0) {
+      const step = Math.min(dt, 0.05)
+      animate(step)
+      dt -= step
+    }
+    renderer.render(scene, camera)
+    renderer.render(scene, camera)
+    return { png: canvas.toDataURL(), calls: renderer.info.render.calls }
+  }
+
+  window.gates = () => {
+    const masonry = scene.children.filter(mesh => mesh.isInstancedMesh && mesh.name !== 'vegetation')
+    const courts = terrain.world.buildings.filter(b => b.court)
+    for (const { id, at: [x, z], bearing, court: { front } } of courts) {
+      const s = Math.sin(bearing), c = Math.cos(bearing)
+      const a = x - s * front, b = z + c * front
+      const base = terrain.height(a, b)
+      const ray = new T.Raycaster(new T.Vector3(), new T.Vector3(s, 0, -c), 0, 1.4)
+      function hit(u, y) {
+        ray.ray.origin.set(a + u*c - 0.7*s, base + y, b + u*s + 0.7*c)
+        return ray.intersectObjects(masonry, false).length > 0
+      }
+      if (solid(a, b) || hit(0, 1.68) || hit(0, 3.6)) throw Error(id + ' blocked arch')
+      if (!hit(-1.2, 3.8) || !hit(1.2, 3.8) || !hit(0, 4.3)) throw Error(id + ' incomplete arch')
+    }
+    return courts.length
+  }
+</script>

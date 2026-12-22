@@ -7,6 +7,7 @@ type View = (typeof photographs)[number]
 export function album(
   renderer: T.WebGLRenderer,
   scene: T.Scene,
+  daily: T.Group,
   sky: (camera: T.Camera) => void,
   resize: () => void,
   open: () => void,
@@ -101,13 +102,16 @@ export function album(
     lens.rotation.set(pitch, yaw, roll, 'YXZ')
     lens.setViewOffset(width, height, 0, 0, width, height + caption)
     renderer.setDrawingBufferSize(width, height + caption, Math.max(1, 2048 / width))
+    const visible = daily.visible
     try {
+      if (view.id === 'arrival') daily.visible = false
       sky(lens)
       renderer.render(scene, lens)
       canvas.width = renderer.domElement.width
       canvas.height = renderer.domElement.height
       canvas.getContext('2d')!.drawImage(renderer.domElement, 0, 0)
     } finally {
+      daily.visible = visible
       resize()
     }
     query.searchParams.set('photo', view.id)

@@ -4,19 +4,31 @@ Entry points: [AGENTS.md](../AGENTS.md) (guardrails & thread-stop rules) · [roa
 
 ## Current State Summary
 
-Milestone 2A is complete locally on `codex/spring-1917`. Commit `002302e` adds the town comparison crops. Commit `8399552` adds five building forms, three tree species, and the market walk. **Milestone 2B is next.**
-
-The local viewer has 16 synchronized photo pairs. It keeps the 4 km square terrain, the 34 roads, the surveyed building locations, and the two existing figures. The mosque faces south. The Serai retains the 15 m garden cut based on the May 1918 aerial. The Governor's Residence and the gabled house across the garden are separate buildings.
+Milestone 2B is complete locally on `codex/spring-1917`. **Milestone 2C is next.** The local viewer has 16 synchronized photo pairs, a moving train, a two-horse carriage and 14 animated townspeople. It retains the 4 km square terrain, 34 roads and surveyed building locations. The mosque faces south. The Serai retains the 15 m garden cut based on the May 1918 aerial. The Governor's Residence and the gabled house across the garden are separate buildings.
 
 The [published viewer](https://negevurbanresearch.github.io/beer-sheva-1917/) remains at the earlier nine-photo build. Keep all work local unless the user approves publishing.
 
 ## Immediate Next Steps
 
-Start **Milestone 2B** with the [kickoff prompt](next-thread.md): animate the frozen gardener and make the cloth seller clearer, add ~10–14 uncrowded animated pedestrians plus Market Street vignettes, build 1–2 authentic 1917 horse-drawn carriages from `archives/LOC-13709-00139v.jpg`, add a moving Ottoman steam locomotive with wooden carriages from `archives/LOC-13709-00142v.jpg`, and fold in courtyard gate arch spandrels + tall gate/Residence trees from `LOC-13709-00137v.jpg`. Keep draw calls lean and pause rendering when hidden or a modal is open. Keep the procession in `arrival` separate from everyday spring activity.
+Start **Milestone 2C** with the [kickoff prompt](next-thread.md). Compare the wadi, bridge and aerial views before changing the ground. Use the [roadmap](roadmap.md) for terrain materials, DEM detail and transitions at fills and piers. Preserve the rail profile, moving train, road crossings and walkable entrances. Leave horseback riding and the interface for 2D and multi-era work for Phase 3.
 
 ## Important Context
 
 The survey controls the railway. No independent eastern control emerged. The existing 200 m east-west registration gap remains.
+
+### Milestone 2B evidence
+
+**Everyday activity.** The gardener draws and lifts the tool with both feet planted. The cloth seller stands 0.56 m farther forward and raises the striped cloth when approached. Six walkers and three conversing pairs leave the main routes open. The grain sacks, café stools and teapot, and fruit and pottery stall on Market Street are inferred. The `arrival` comparison hides everyday activity. The military procession appears only in the photograph.
+
+**Carriage and trees.** LOC 13709-00139 shows an open carriage with two light horses, large rear wheels, smaller front wheels and a folded hood. LOC 13709-00138 and 00135 inform the garden lane setting. Use Places → Palace street view. The driver, colors and exact parking spot are inferred. LOC 13709-00137 and the earlier Bain view `ggbain.08968` (1900–1915) support the dark canopy. Three cypresses and four tamarisks approximate it. Their species, heights and locations are estimates.
+
+**Railway.** LOC 13709-00142 shows a side-tank engine with the chimney end coupled to braced wooden cars. The photo does not establish the direction of travel or a spring timetable. The model pulls three boxcars cab-first, then pushes them on the return without changing ends. It stops for 10 seconds at the station and 12 seconds at each end of the modeled line. Wheel rotation follows distance along the existing graded rails. Use Places → Railway station or Railway bridge to see an approach. The exhaust forms distinct gray puffs, darker on departure. [Wartime fuel records](https://www.cambridge.org/core/journals/international-journal-of-middle-east-studies/article/war-on-the-desert-the-militarization-of-the-sinai-and-its-greater-syrian-sacrificial-frontier-during-world-war-i/72D37E6B2437DD1C61DE4470C9087428) describe wood use on the Sinai supply route in 1915–16. The fuel for this train remains unknown.
+
+**Rendering.** The gardener and seller retain 7,138 and 9,296 base vertices. The carriage uses one merged mesh with 14,140 vertices. Two skinned meshes animate the pedestrians. Market props share a mesh, boxcars and wheelsets use instances, and the puffs share one draw call. Continuous rendering pauses while hidden or under a dialog. Reduced motion holds still poses. The browser checks simulated a visibility change and exercised dialogs, resume and live changes to reduced motion.
+
+**Verification.** Both npm suites, the breeze and town walks, and `node tools/life.mjs` passed. Close-ups cover the figures, carriage, train in both directions, stalls, trees and masonry. Rays checked all 15 gate openings, spandrels and caps. The railway checks cover stopping, wheel rotation, fixed couplings and all three crossings.
+
+**Structural comparison.** Compare `output/2b-before` (local baseline `d950a67`) with `output/2b-after`. The structural frames for `garden-mosque`, `palace`, `gateway`, `station`, `market`, `bridge` and `arrival` were pixel-identical. All changed pixels in `garden` (1,408) and `aerial` (488) fell inside projected courtyard gate bounds with 2 px padding. These checks isolate the masonry changes. They do not establish historical accuracy. Only `inferredTrees` changed in `public/world.json`.
 
 ### Milestone 2A evidence
 
@@ -122,7 +134,7 @@ The linked gallery predates Milestone 1A. For current views, use the live album 
 - **Bridge.** The bank still differs from A01993C. At x = 65, 123, 175 and 221 the first deck edge remains 2 to 4 pixels low.
 - **Goods siding.** In the March aerial crop x = 125..234, y = 790..915, `line_angles` with a 35 px minimum found long edges near −79° in the scan and −67° in the render. Keep the survey trace. The number of parallel tracks remains uncertain.
 - **Town details.** Individual yards, upper floors, and plant species remain uncertain. No local evidence established a prickly-pear hedge. Tower record 123 comes from the separate full inventory.
-- **Street life & quick 2A polish (Milestone 2B).** Frozen gardener, subtle cloth seller, ~10–14 pedestrians, carriages (`LOC-13709-00139v.jpg`), moving steam train (`LOC-13709-00142v.jpg`), courtyard gate arch spandrels/coping (`src/structures.ts`), and tall dark trees behind the ceremonial gate / Residence (`LOC-13709-00137v.jpg`, `ggbain.08968.jpg`).
+- **Railway and street life.** The locomotive class, fuel, colors, dimensions, service pattern, civilian activity and exact carriage location remain inferred or unknown.
 - **Negev ground & embankment seams (Milestone 2C).** Terrain currently uses 512² white-noise Lambert shading (`src/landscape.ts`, `src/relief.ts`) without matte PBR roughness/normals, DEM-derived slope/gully/erosion baking, or rough scree/scrub transitions where raised railway bridge embankments and wadi banks meet natural ground (compare `B02020`, `aerial`, `A01993C`, `H12284`).
 - **Exploration UX, riding & timeline-ready HUD (Milestone 2D).** Add `Ride` mode (`Walk` · `Ride` · `Fly`), photo overlay/split-wipe in `src/album.ts`, clickable fullscreen map with landmark pins and GTA-style fly-to transitions, thumbnail Places cards, era timeline bar shell (`1917` active), mobile/perf polish, and refreshed `docs/views/` gallery renders.
 - **Unresolved historical/GIS items (do not tunnel-vision):**
@@ -133,10 +145,11 @@ The linked gallery predates Milestone 1A. For current views, use the live album 
 
 ## Verification Commands
 
-- `npm test` runs the Python tests, TypeScript checks and railway geometry checks.
+- `npm test` runs the Python tests, TypeScript checks and railway geometry and train motion checks.
 - `npm run build` — production static build into `dist/`.
 - `npm run test:browser` — Playwright Chrome suite (navigation, 14 places, 16 photo pairs, touch layout, screenshots to `output/views/`).
-- `node tools/walk.mjs --breeze` / `node tools/walk.mjs --edges` — continuous civic walk, collision sliding, and cloth animation checks.
+- `node tools/walk.mjs --breeze` checks the civic walk, cloth motion, pause and resume, and reduced motion. `node tools/walk.mjs --edges` checks collision sliding.
+- `node tools/life.mjs` captures normal close-ups in `output/life/` and checks motion and the 15 courtyard gates.
 - `node tools/walk.mjs --town` checks the market, courtyard, and eastern streets. Screenshots and poses go to `output/town/`.
 - `node tools/sound.mjs` — opt-in wind audio checks.
 - Install the Python packages with `python -m pip install -r requirements.txt`. The capture uses the project's Playwright, Vite, and local Chrome.

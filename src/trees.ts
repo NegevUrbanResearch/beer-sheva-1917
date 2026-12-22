@@ -253,6 +253,8 @@ export function trees(height: Height) {
 
   function tamarisk(x: number, z: number, h: number) {
     const y = trunkBase(x, z, h * 1.1)
+    const outer = h > 6 ? 0x536442 : 0x99a37c
+    const inner = h > 6 ? 0x3c5035 : 0x768265
     const root = new T.Vector3(x, y - 0.08, z)
     for (let i = 0; i < 7; i++) {
       const a = i * 2.4 + rng(), r = h * rng() * 0.38
@@ -261,7 +263,7 @@ export function trees(height: Height) {
       for (let j = -1; j <= 1; j++) {
         const tip = fork.clone().addScaledVector(new T.Vector3(Math.cos(a + j), 0.6 + rng(), Math.sin(a + j)), h * 0.2)
         branch(fork, tip, h * 0.016, 0x855a41)
-        tuft(tip, h * 0.5, h * 0.39, j ? 0x99a37c : 0x768265)
+        tuft(tip, h * 0.5, h * 0.39, j ? outer : inner)
       }
     }
   }
