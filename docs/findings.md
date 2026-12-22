@@ -20,9 +20,9 @@ Wartime operations affected the town. Keep the station and hospital visible. Avo
 
 | Question | Current answer |
 | --- | --- |
-| Where did the town end? | The town sheet and partial aerial show the grid giving way to open ground and tracks. The exact boundary remains unregistered. |
+| Where did the town end? | The town sheet and partial aerial show the grid giving way to open ground and tracks. The [first alignment](registration.md) has limited control outside town. |
 | Which buildings stood there? | Several landmarks have named records. A modern preservation point alone cannot date a particular wall. |
-| Can we recover every house? | No. The available aerial cuts through the grid. The map groups structures, and the scans do not establish every courtyard or height. |
+| Can we recover every house? | No. The March aerial is oblique. The map groups structures, and the scans do not establish every courtyard or height. |
 | Can we populate it? | The sources identify occupations and transport. Exact crowd sizes and daily schedules would be inventions. |
 
 ## Implementation order
@@ -33,4 +33,4 @@ Then develop one district in detail. The mosque and garden are the leading candi
 
 ## Evidence still needed
 
-Seek the original aerial without annotations and the October B.6 sheet alongside implementation. Align the grid, then test it against landmarks excluded from the fit. Report where the alignment is reliable and where it remains uncertain. See the [GIS procedure](archive.md) and [browser discussion](browser.md).
+The [March aerial comparison](aerial.md) uses an unmarked reproduction. Seek the original archive image and the October B.6 sheet. Check more points east of the fold and near the airfield. See the [GIS procedure](archive.md) and [browser discussion](browser.md).

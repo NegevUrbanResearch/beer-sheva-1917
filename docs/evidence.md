@@ -2,6 +2,8 @@
 
 Local filenames refer to the [download manifest](../data/manifest.tsv). A catalogue entry describes an item. It doesn't establish the camera position, precision, or capture date beyond what the record says.
 
+The [implementation research](spring.md) adds a [March aerial comparison](aerial.md), revised airfield evidence, and a warning about conflicting dates on one aerial frame.
+
 ## Town and approaches
 
 | Source | What it supports | Limit |

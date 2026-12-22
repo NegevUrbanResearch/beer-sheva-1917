@@ -16,7 +16,7 @@ The local origin is E 180200, N 572400 on EPSG:2039. X increases east, Z south, 
 
 The modern Copernicus surface includes roofs and trees. A local lower quintile over five by five source samples and three smoothing passes approximate broad relief. They can retain modern biases and suppress smaller hills. The generator lowers the beds along [survey-based channels](../data/approaches.json) by up to 4.8 m. The bank profiles, widths, secondary branches, and dry conditions are interpretations. Channel lines store local width in metres after each pixel pair. Near the railway, the inferred channels pass through the proposed spans. Those crossings cannot independently verify the terrain.
 
-The red, green, and blue channels of `surface.png` mark road, wadi, and garden cover. Each texel represents one metre. The outlying terrain extends about 8 km each way to supply the horizon. Historical coverage ends at the edges of the source traces. The March aerial guides the divided beds near the civic garden. The proposed bed corners live in approaches.json. Roads take precedence at their edges. No modern road or building layer fills the gaps.
+The red, green, and blue channels of `surface.png` mark road, wadi, and garden cover. Each texel represents one metre. The alpha channel stores estimated building shadows for distant views. Near the camera, Three.js renders shadows from the models. The outlying terrain extends about 8 km each way to supply the horizon. Historical coverage ends at the edges of the source traces. The [March aerial](aerial.md) guides the divided beds near the civic garden. The proposed bed corners live in `approaches.json`. Roads take precedence at their edges. No modern road or building layer fills the gaps.
 
 ## What the model assumes
 

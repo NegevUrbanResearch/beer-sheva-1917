@@ -10,10 +10,10 @@ A continuous approach lets people see the relationship between town, railway, an
 
 Modern building sources can help locate surviving landmarks. The 1917 street network and evidence for occupied plots must come from historical material. Use an unlabelled shop where its business is unknown. Keep invented activity separate from documented events.
 
-## Technical options for discussion
+## Browser implementation
 
 [Streets GL](https://github.com/StrandedKitty/streets-gl) generates geometry from vector tiles. [3D OSM Model for QGIS](https://github.com/YusufEminoglu/osm_3d_model) illustrates an export workflow with pedestrian views. Neither establishes what stood here in 1917.
 
-For this compact town, I would first test precomputed street blocks with individually modelled landmarks in Three.js. Precomputation makes it easier to review each block against the sources. Runtime generation becomes attractive if the area grows or we need frequent changes to many buildings.
+The prototype uses a Python build step for the terrain, road coverage and block subdivisions. Three.js renders those data and the four custom landmark models. The height function uses the same triangle split as the visible ground. Instanced meshes group repeated objects. The renderer skips unchanged views. Blender 5.3 ran a Python command in background mode on the development machine. This milestone has no Blender dependency.
 
-Once the browser prototype runs, compare the same approach and street corner on a desktop and a phone. Check time to first movement, frame times during turns, memory, transitions between detail levels, and collision at doorways. Compare the street view with a period photograph withheld from modelling. The engine and performance targets remain open. The first version supports walking in first person and free flight. Horseback riding comes later.
+The [Chrome checks](../tools/browser.mjs) cover navigation and touch emulation. The desktop build produced one JavaScript bundle above Vite’s default 500 kB warning threshold. Before adding heavier assets, compare load time, memory and turning on a physical phone and desktop. Compare a street view with a period photograph withheld from modelling.

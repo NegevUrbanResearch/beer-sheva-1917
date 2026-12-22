@@ -11,3 +11,6 @@ ts	phase	decision	why	evidence	result
 2026-12-22T12:00:16.9814361+02:00	views	Move the orchard destination into the trees and frame the mosque clear of guards	The first shortcut landed on another road	src/map.ts	Inspected the revised views
 2026-12-22T12:00:16.9864247+02:00	navigation	Separate movement pad release from keyboard and climb state	Changing movement with one thumb cancelled the other thumb	tools/browser.mjs	Two-touch test passed under Chrome emulation
 2026-12-22T12:00:16.9913167+02:00	map	Label wells by location and the market by road distance	A camera shortcut mislabeled distant wells	src/map.ts	Checked five wells and nine road vertices in Chrome
+2026-12-22T12:02:44.0514643+02:00	rebuild	Repeat the hash comparison after revising the surface map	The original comparison preceded changes to fields and distant shadows	public/	All three generated files matched on this Windows setup
+2026-12-22T12:02:44.0702518+02:00	verification	Include five well labels and nine market vertices in the repeatable checks	The initial check ran separately	tools/browser.mjs	Passed with Chrome navigation and seven geography tests
+2026-12-22T12:02:44.0772216+02:00	district	Prioritize the mosque and civic garden for further modelling	The March photograph and street views cover the same district	docs/handoff.md	Saved five Chrome views

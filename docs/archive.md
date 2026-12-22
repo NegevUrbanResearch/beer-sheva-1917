@@ -5,7 +5,7 @@
 1. Load [preservation.geojson](../data/preservation.geojson) and [landmarks.geojson](../data/landmarks.geojson) as vector layers. Both use WGS 84 longitude and latitude. Set the project to Israel 1993 / Israeli TM Grid, EPSG:2039, for distances in metres.
 2. Group preservation points by `category`. Read the original `raw_date` and card number before interpreting a point. The [municipal preservation catalogue](https://data.gov.il/api/3/action/package_show?id=buildings-preservation-br7) includes records outside the Old City.
 3. Load the Copernicus GeoTIFF from `archives` as a raster. The N31 E034 tile supplies regional relief. It measures modern surface elevations, including buildings and vegetation. Use historical contours and photographs for the old wadi, embankments, and ground beneath buildings.
-4. Open `archives/survey.jpg` in the QGIS Georeferencer. It has a north arrow and metre scale but no verified transformation. Keep the original unchanged.
+4. Open `archives/survey.jpg` in the QGIS Georeferencer. It has a north arrow and metre scale. Keep the original unchanged. The [registration report](registration.md) gives the current transform and residuals.
 
 ## Interpret the point layers
 
@@ -18,7 +18,7 @@ The [manifest](../data/manifest.tsv) gives the exact municipal API queries. Each
 
 The preservation file contains 609 blank date fields. The selected 64 records include repeated card numbers and extend through 1918. They cannot count surviving Ottoman buildings. Both [modern building](https://data.gov.il/api/3/action/package_show?id=buildings-br7) and preservation polygon requests returned HTTP 403. The [road records](https://data.gov.il/api/3/action/datastore_search?resource_id=a50b5e05-970c-4847-a18b-ec446f2c9642&limit=1) describe the modern network.
 
-## Check a future alignment
+## Check a revised alignment
 
 Use the station and museum points to find the structures. Identify stable physical corners on source imagery before assigning control points. Spread controls around the sheet. Reserve independent features on both sides of the fold for checking the result. Record the pixel coordinates, target coordinates, source dates, transformation, and errors in metres. Never fit the map to all the same points used to evaluate it.
 
