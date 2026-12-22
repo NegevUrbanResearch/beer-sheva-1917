@@ -3,6 +3,8 @@ import { mkdir, writeFile } from 'node:fs/promises'
 import { chromium } from 'playwright-core'
 import { preview } from 'vite'
 
+const market = process.env.TURN_AT === 'market'
+const stop = market ? 'Market street' : 'Civic garden'
 const builds = process.argv.slice(2)
 if (!builds.length) builds.push('dist')
 const browser = await chromium.launch({ channel: 'chrome' })
@@ -36,10 +38,10 @@ async function measure(url) {
   await page.waitForSelector('#scene[data-view]')
   async function turn(length) {
     await page.locator('#places').click()
-    await page.getByRole('button', { name: /^Civic garden/ }).click()
-    await page.waitForFunction(() => document.querySelector('#near').textContent === 'Civic garden')
+    await page.getByRole('button', { name: new RegExp('^' + stop) }).click()
+    await page.waitForFunction(name => document.querySelector('#near').textContent === name, stop)
     await page.waitForTimeout(350)
-    return page.evaluate(async (length) => {
+    return page.evaluate(async ({ length, code }) => {
       const canvas = document.querySelector('#scene')
       const gl = canvas.getContext('webgl2')
       const info = gl.getExtension('WEBGL_debug_renderer_info')
@@ -47,7 +49,7 @@ async function measure(url) {
       const begin = JSON.parse(canvas.dataset.view)
       const samples = []
       let counts
-      window.dispatchEvent(new KeyboardEvent('keydown', { code: 'ArrowRight' }))
+      window.dispatchEvent(new KeyboardEvent('keydown', { code }))
       let last = await new Promise(requestAnimationFrame)
       for (let j = 0; j < length; j++) {
         window.frame = { draws: 0, triangles: 0 }
@@ -57,13 +59,13 @@ async function measure(url) {
         samples.push(next - last)
         last = next
       }
-      window.dispatchEvent(new KeyboardEvent('keyup', { code: 'ArrowRight' }))
+      window.dispatchEvent(new KeyboardEvent('keyup', { code }))
       const end = JSON.parse(canvas.dataset.view)
       const sorted = samples.toSorted((a, b) => a - b)
       return { renderer, begin, end, ...counts, samples,
         median: (sorted[length / 2 - 1] + sorted[length / 2]) / 2,
         p95: sorted[Math.ceil(length * 0.95) - 1] }
-    }, length)
+    }, { length, code: market ? 'ArrowLeft' : 'ArrowRight' })
   }
   await turn(12)
   const result = await turn(42)
@@ -87,7 +89,7 @@ try {
     }
   }
   await mkdir('output', { recursive: true })
-  await writeFile('output/turn.json', JSON.stringify(results, null, 2))
+  await writeFile(market ? 'output/turn-market.json' : 'output/turn.json', JSON.stringify(results, null, 2))
 } finally {
   await browser.close()
   for (const server of servers) await server.close()

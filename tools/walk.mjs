@@ -1,0 +1,101 @@
+import assert from 'node:assert/strict'
+import { mkdir, writeFile } from 'node:fs/promises'
+import { chromium } from 'playwright-core'
+import { preview } from 'vite'
+
+const [outDir = 'dist', out = 'output/walk'] = process.argv.slice(2)
+const viewport = { width: 1280, height: 800 }
+const stops = [
+  ['landing', -374.93, 135.48, -379.43, 99.58, 0.17],
+  ['gate', -376, 115, -377, 107, 0.16],
+  ['turn', -376, 115, -396, 171],
+  ['crossing', -390, 150, -396, 171],
+  ['entrance', -399.2, 168.3, -377, 189],
+  ['garden', -386.5, 180, -377, 189, 0.11],
+  ['basin', -380.9, 185.2, -377, 189, 0.18],
+  ['arc', -381.9, 189, -377, 189, 0.15],
+  ['exit', -380.6, 192.4, -401, 215],
+  ['verge', -396, 209.3, -439, 178, 0.06],
+  ['palace', -415, 202.5, -439, 178, 0.12],
+  ['arcade', -426, 191, -439, 178, 0.16],
+  ['market-turn', -426, 191, -360, 253],
+  ['avenue', -399, 217, -355, 244],
+  ['junction', -376, 238, -357, 242],
+  ['shops', -365, 245, -354, 239],
+  ['cloth', -359.6, 244.8, -354, 239, -0.14],
+]
+await mkdir(out, { recursive: true })
+const server = await preview({ build: { outDir }, preview: { host: '127.0.0.1', port: 0 } })
+const browser = await chromium.launch({ channel: 'chrome' })
+try {
+  const page = await browser.newPage({ viewport, reducedMotion: 'reduce' })
+  const errors = []
+  page.on('pageerror', error => errors.push(error.message))
+  page.on('console', m => { if (m.type() === 'error') errors.push(m.text()) })
+  page.on('response', r => { if (!r.ok() && r.status() !== 304) errors.push(r.url()) })
+  await page.addInitScript(() => {
+    let time
+    let frames = []
+    window.requestAnimationFrame = callback => frames.push(callback)
+    window.advance = (duration) => {
+      time ??= performance.now()
+      while (duration > 0) {
+        const dt = Math.min(duration, 50)
+        time += dt
+        duration -= dt
+        const queue = frames
+        frames = []
+        for (const frame of queue) frame(time)
+      }
+    }
+  })
+  await page.goto(server.resolvedUrls.local[0])
+  await page.waitForFunction(() => document.querySelector('#loading').hidden, null, { polling: 100 })
+  await page.evaluate(() => window.advance(150))
+  const captures = []
+  for (const [name, x, z, lookX, lookZ, pitch = -0.045] of stops) {
+    const result = await page.evaluate(({ x, z, lookX, lookZ, pitch }) => {
+      const canvas = document.querySelector('#scene')
+      const view = () => JSON.parse(canvas.dataset.view)
+      const samples = []
+      function hold(code, ms) {
+        window.dispatchEvent(new KeyboardEvent('keydown', { code }))
+        while (ms > 0) {
+          const dt = Math.min(ms, 100)
+          window.advance(dt)
+          samples.push(view())
+          ms -= dt
+        }
+        window.dispatchEvent(new KeyboardEvent('keyup', { code }))
+        window.advance(900)
+      }
+      function face(a, b) {
+        const [u, , v, yaw] = view()
+        const delta = Math.atan2(u - a, v - b) - yaw
+        const turn = Math.atan2(Math.sin(delta), Math.cos(delta))
+        hold(turn < 0 ? 'ArrowRight' : 'ArrowLeft', Math.abs(turn) * 1000 / 1.68)
+      }
+      const [u, , v] = view()
+      const distance = Math.hypot(x - u, z - v)
+      if (distance > 0.05) {
+        face(x, z)
+        hold('KeyW', distance * 1000 / 2.05)
+      }
+      face(lookX, lookZ)
+      const tilt = pitch - view()[4]
+      hold(tilt < 0 ? 'ArrowDown' : 'ArrowUp', Math.abs(tilt) * 1000 / 1.35)
+      return { pose: view(), near: document.querySelector('#near').textContent, samples }
+    }, { x, z, lookX, lookZ, pitch })
+    const { pose, near, samples } = result
+    console.log(name, near, pose.join(' '))
+    await page.screenshot({ path: out + '/' + name + '.jpg', quality: 94 })
+    assert.ok(samples.length && samples.every(p => p[5] === 1.68), 'Left walking height')
+    captures.push({ name, ...result })
+    assert.ok(Math.hypot(pose[0] - x, pose[2] - z) < 0.25, 'Blocked before ' + name)
+  }
+  await writeFile(out + '/walk.json', JSON.stringify({ viewport, captures }))
+  assert.deepEqual(errors, [])
+} finally {
+  await browser.close()
+  await server.close()
+}
