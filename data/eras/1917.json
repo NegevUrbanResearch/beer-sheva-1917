@@ -548,8 +548,8 @@
           {"clip": "talk", "outfit": "brick", "at": [-362.9, 189.8], "facing": [-363.1, 188.6]},
           {"clip": "walk", "outfit": "sand", "at": [-408.35, 174.2], "to": [-407.8, 191.8]},
           {"clip": "walk", "outfit": "porter", "at": [-404.2, 203.3], "to": [-377.7, 227.7]},
-          {"clip": "talk", "outfit": "linen", "at": [-397.3, 156.1], "facing": [-396.3, 156.7]},
-          {"clip": "talk", "outfit": "dark", "at": [-396.3, 156.7], "facing": [-397.3, 156.1]},
+          {"clip": "walk", "outfit": "porter", "at": [-387.9, 144.2], "to": [-400.4, 157.5]},
+          {"clip": "idle", "outfit": "water", "at": [-412.45, 189.6], "yaw": 1.89},
           {"clip": "walk", "outfit": "umber", "at": [-388, 133.7], "to": [-408, 115.25]},
           {"clip": "idle", "outfit": "olive", "at": [-373, 140.2], "yaw": -2.45},
           {"clip": "walk", "outfit": "clerk", "at": [-342, 104], "to": [-366, 130]}

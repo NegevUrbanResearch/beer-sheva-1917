@@ -73,7 +73,7 @@ Chronological plan for Beer Sheva Old City reconstruction. Work one milestone pe
 ## Phase 3 (complete locally) · Multi-era architecture
 
 - [x] Convert survey pixels in `tools/survey_1917.py`. Compile each era from local meters relative to the ITM origin.
-- [x] Configure the civic shader, scene references, roads, garden, pedestrians, stalls, map labels, Places, and wind in `data/eras/1917.json`. Share distance calculations through `src/spatial.ts`.
+- [x] Configure the civic shader, scene references, roads, garden, pedestrians, stalls, map labels, Places, and garden audio in `data/eras/1917.json`. Share distance calculations through `src/spatial.ts`.
 - [x] Load each era's world, elevation grid, and ground textures through the timeline. Dispose of the previous `EraLayer`, including models, instanced and skinned meshes, textures, and audio.
 - [x] Replace Places, thumbnails, pins, and cameras on each switch. Read `hideActivity` and `stageTrain` from camera metadata. Hide train controls when the bundle omits `config.train`.
 - [x] Test repeated switches with a local train-free fixture. Only spring 1917 is available publicly. See the [Phase 3 checks](handoff.md#phase-3-evidence).
@@ -84,7 +84,8 @@ Chronological plan for Beer Sheva Old City reconstruction. Work one milestone pe
 - [x] Configure 12 outfits, routes, stalls and animal placements in [1917.json](../data/eras/1917.json). Mask covered skin, fit headgear to the skull, and weight the sleeves and robe hems to moving joints. See [photo evidence and limits](handoff.md#phase-3b-evidence).
 - [x] Place 54 people across four districts, nine market displays in one mesh, a loaded donkey and a two-horse carriage. Cull the rigged crowd outside the camera view or beyond 140 m. Retain the first-person Ride view.
 - [x] Add opt-in spatial sound for the moving train, Ride, market and garden. Dispose of the audio graph, skins, instances and textures on era changes.
-- [x] Repair overlapping arch stones, lintels, courtyard walls, market boards and coach parts. Check 45 views for depth ties, 16 native photo pairs, both npm suites, three walks, crowd motion, wardrobe fit, drawing and memory, audio and train-free switches on desktop and touch. The local baseline is `output/phase3b-final`.
+- [x] Repair overlapping arch stones, lintels, courtyard walls, market boards and coach parts. Check 45 views for depth ties, 16 native photo pairs, both npm suites, three walks, crowd motion, wardrobe fit, drawing and memory, audio and train-free switches on desktop and touch.
+- [x] Replace synthesis with five [licensed field recordings](../public/THIRD_PARTY.txt). Leave silence between garden bird calls. Replace the repeated foreground conversation in Mosque and court with a passing porter. The updated local baseline is `output/phase3b-listening`.
 
 ## Phase 4 — Chronological Era Rollout (v1 Each, Then Iterate)
 

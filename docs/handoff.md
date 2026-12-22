@@ -10,7 +10,7 @@ The [published viewer](https://negevurbanresearch.github.io/beer-sheva-1917/) re
 
 ## Immediate Next Steps
 
-Use the [Phase 4 kickoff](next-thread.md) and the [roadmap](roadmap.md). Start with the 1928 and 1930 plans. Date later evidence separately. Keep the local spring baseline in `output/phase3b-final` intact and use a new directory for comparisons.
+The 1917 sound revision is ready for local listening. When the user wants to proceed, use the [Phase 4 kickoff](next-thread.md) and the [roadmap](roadmap.md). Start with the 1928 and 1930 plans. Date later evidence separately. Keep the spring baseline in `output/phase3b-listening` intact and use a new directory for comparisons.
 
 ## Important Context
 
@@ -18,13 +18,17 @@ The survey controls the main line. The 200 m east-west registration gap remains.
 
 ### Phase 3B evidence
 
+**Listening revision.** The speaker loads five mono MP3s on demand, 630,201 bytes total. Modern recordings of a Gaza market in 2016, a horse, house sparrows and steam trains suggest period activities. The garden has no wind loop. It falls silent between calls. [Credits](../public/THIRD_PARTY.txt) link the CC0 and CC BY 4.0 source pages and HQ MP3s. Save each original as `archives/sounds/<id>.mp3` and run `python tools/recordings.py` with NumPy and FFmpeg to verify hashes and rebuild the clips.
+
+**Mosque and court.** In photo 11 a porter crosses the foreground. A person with a jug waits farther along Palace Lane. The conversation at the entrance remains. The life check covers the route and the crowd count stays at 54. Against `output/phase3b-final`, only mosque-front, fountain and palace changed beyond a single color level. All 16 structural PNGs, overlays and scores match. See `output/sounds/people.log` and `output/phase3b-listening`.
+
 **People and props.** [1917.json](../data/eras/1917.json) assigns 22 rigged figures to Market Street, 12 to the civic district, 10 to the railway and 7 to the wells, orchard and side streets. The cloth seller, gardener and seated coach driver bring those counts to 23, 14, 10 and 7. The first two retain their task animations. The driver sits still. Nine displays share one mesh. The donkey and horses flick their ears and tails. Ride keeps its existing ears, reins and mane.
 
 **Photographs.** LOC 13709-00132 shows contrasting robes, fezzes and headcloths. Frames 00135 and 00138 guide spacing in the garden and near the Serai. Frame 00142 shows groups at the station. Frame 00151 shows a ceremonial arrival, so that comparison still hides everyday activity. AWM H12489 (30 October 1917) shows the open market roadway and shop bays. AWM P01668.004 (November 1917) shows the mosque frontage after capture. These are references for scale and dress. They do not document a spring census, stall inventory, exact colors, identities, routes or sounds. All seven scans already have cameras. The carriage follows LOC 13709-00139.
 
 **Assets.** [Source links and hashes](../public/THIRD_PARTY.txt) identify the CC0 originals. Save the human ZIP as `archives/animated-human.zip` and the two animal GLBs under `archives/equids/`. Run Blender 5.3 twice with `-b --factory-startup --disable-autoexec --python-exit-code 1 -P` followed by `tools/normalize_human.py` or `tools/normalize_equids.py`. The latter uses `tools/carriage.py`. Dressed humans have 2,712–2,946 triangles, each harnessed horse 3,278 and the loaded donkey 3,212. Covered body faces are omitted. The sash and vest share the torso surface. Arm, ankle and torso weights move sleeves, hems and headcloths. The 12 outfits share the same five clips.
 
-**Checks.** Both npm suites passed. Chrome also passed the breeze, edges and town walks, life, wardrobe, sound and exploration checks. At 1440 × 900 and emulated 390 × 844, five round trips per viewport to a train-free fixture and a further empty album check retained no old scene textures, buffers or vertex arrays. A switch closed the old audio context. After opt-in, 1917 used 12 sources and panners with 7,938,000 sample bytes. The fixture kept only Ride with 88,200 bytes. Sound starts off. The speaker and Help checkbox control the same graph. Arrival mutes it.
+**Checks.** Both npm suites passed. Chrome also passed the breeze, edges and town walks, life, wardrobe, sound and exploration checks. At 1440 × 900 and emulated 390 × 844, five round trips per viewport to a train-free fixture and a further empty album check retained no old scene textures, buffers or vertex arrays. Switching during audio decoding closed the old context without starting late sources. After opt-in, 1917 used eight sources and panners sharing five buffers with 13,948,800 decoded sample bytes. The fixture kept only Ride with 515,520 bytes. Sound starts off. The speaker and Help checkbox control the same graph. Arrival mutes it.
 
 **Cost.** The 140 m and frustum tests animated 15 rigged figures in the market view, 9 in the civic view, 6 at the station, 2 at a well and none remotely. Counts depend on gaze. Five returns to the mosque after warm-up held at 82 draws and 62,872,588 buffer bytes on desktop and 64 draws and 55,263,600 bytes on touch. Both held 37 textures. Collected JS heaps were about 47–48 MiB. Ride added one draw versus Fly at the same height. These are WebGL buffer counts and browser heap samples, not total GPU memory.
 
@@ -258,12 +262,12 @@ The photo overlays and station views show the local 2F baseline preserved in Pha
 - `npm run test:browser` — Playwright Chrome suite (riding, 15 places, seven pins, train tracking, 16 photo comparisons, touch layout, screenshots to `output/views/`).
 - After building, run `node tools/exploration.mjs` for draw calls and memory. Run `node tools/thumbnails.mjs 1917` to refresh `public/places/1917/` after visual changes, then rebuild.
 - `node tools/eras.mjs` reruns the production timeline and disposal checks included in `npm run test:browser`.
-- `python tools/photo_diff.py --era 1917 --out output/phase3b-repeat --baseline output/phase3b-final` checks unchanged views. It requires identical structural PNGs, overlays, and scores and allows one color level of normal render variation. Add `--activity` only for intentional activity changes. It writes difference masks while still requiring identical structural renders, overlays and scores.
+- `python tools/photo_diff.py --era 1917 --out output/listening-repeat --baseline output/phase3b-listening` checks unchanged views. It requires identical structural PNGs, overlays, and scores and allows one color level of normal render variation. Add `--activity` only for intentional activity changes. It writes difference masks while still requiring identical structural renders, overlays and scores.
 - `node tools/walk.mjs --breeze` checks the civic walk, cloth motion, pause and resume, and reduced motion. `node tools/walk.mjs --edges` checks collision sliding.
 - `node tools/life.mjs` captures normal close-ups of the terrain, railway and street life in `output/life/` and checks motion and the 15 courtyard gates.
 - `python tools/photo_diff.py wadi aerial bridge trestle --out output/2c-after` refreshes the four 2C pairs. Use `python tools/photo_report.py output/2c-before output/2c-after --views bridge trestle wadi aerial` for fixed crops.
 - `node tools/walk.mjs --town` checks the market, courtyard, and eastern streets. Screenshots and poses go to `output/town/`.
-- `node tools/sound.mjs` checks opt-in, spatial sources, Ride, train motion, station whistle, market and garden levels, photo behavior and mute.
+- `node tools/sound.mjs` checks opt-in downloads, spatial sources, Ride, train motion, station whistle, market and garden levels, quiet gaps between birds, photo behavior, mute and retry after a bad clip.
 - `node tools/wardrobe.mjs` renders faces and full outfits from three angles under `output/wardrobe/`. Inspect `output/life/cafe.png`, `pair.png`, `walker.png`, `coach.png` and `donkey.png` in scene.
 - `node tools/depth.mjs output/depth` highlights equal-depth color differences in magenta. Use separate directories before and after a change.
 - Install the Python packages with `python -m pip install -r requirements.txt`. The capture uses the project's Playwright, Vite, and local Chrome.
