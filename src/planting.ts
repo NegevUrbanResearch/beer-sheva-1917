@@ -42,13 +42,13 @@ function inside(x: number, z: number, points: Point[]) {
   return inPlot
 }
 
-export function planting(scene: T.Scene, { world, height }: Terrain) {
+export function planting(scene: T.Scene, { world, height }: Terrain, gardener: T.Group) {
   const rng = random(604)
   const beds = random(884)
   const wood = new Batch(),
     foliage = new Batch(new T.PlaneGeometry(), leaves())
   const stones = new Batch(new T.IcosahedronGeometry(0.5))
-  const { tree, shrub, draw } = trees(height)
+  const { tree, shrub, contact, draw } = trees(height)
   for (const { kind, points } of world.gardens) {
     if (kind === 'orchard') {
       const xs = points.map((p) => p[0]),
@@ -69,6 +69,15 @@ export function planting(scene: T.Scene, { world, height }: Terrain) {
     function garden(dx: number, dz: number): Point {
       return [x + dx * cos - dz * sin, z + dx * sin + dz * cos]
     }
+    const [footX, footZ] = garden(1.9, -15.9)
+    const ground = height(footX, footZ)
+    gardener.position.set(footX, ground, footZ)
+    gardener.rotation.y = -angle
+    gardener.traverse((mesh) => {
+      mesh.castShadow = mesh.receiveShadow = true
+    })
+    contact(footX, ground, footZ, 1.15)
+    scene.add(gardener)
     function fence(edge: (distance: number) => Point, bearing: number) {
       for (let i = 2; i <= 24; i++) {
         const [a, b] = edge(i)
@@ -101,7 +110,6 @@ export function planting(scene: T.Scene, { world, height }: Terrain) {
         }
       }
     }
-    // J02503 suggests a light fence. Stop each run short of the corners and paths.
     for (const sign of [-1, 1]) {
       for (const direction of [-1, 1]) {
         const bearing = direction === 1 ? angle : angle + Math.PI
@@ -216,7 +224,6 @@ export function planting(scene: T.Scene, { world, height }: Terrain) {
       }
     }
   }
-  // P01668.004 shows low beds along the court.
   for (const u of [-7.8, -5.5, -3.2, -0.9, 1.4, 11.7, 14.1, 16.5, 18.8, 20.9]) {
     shrub(...court(u, 10.4 + rng()), 0.79 + rng() * 0.88)
     shrub(...court(u - 0.45, 12.5 + rng()), 0.51 + rng() * 0.5)
@@ -306,5 +313,7 @@ export function planting(scene: T.Scene, { world, height }: Terrain) {
   foliage.draw(scene)
   wood.draw(scene)
   stones.draw(scene, false)
-  return draw(scene)
+  const trunk = draw(scene)
+  const person = gardener.position
+  return (x: number, z: number) => trunk(x, z) || Math.hypot(x - person.x, z - person.z) < 0.78
 }

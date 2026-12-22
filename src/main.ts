@@ -40,11 +40,16 @@ async function start() {
   addEventListener('resize', resize)
   resize()
   const scene = new T.Scene()
-  const [terrain, annex] = await Promise.all([load(), new GLTFLoader().loadAsync('./annex.glb')])
+  const loader = new GLTFLoader()
+  const [terrain, annex, gardener] = await Promise.all([
+    load(),
+    loader.loadAsync('./annex.glb'),
+    loader.loadAsync('./gardener.glb'),
+  ])
   const { height, world } = terrain
   const sky = landscape(scene, terrain)
   const wall = structures(scene, terrain, annex.scene)
-  const tree = planting(scene, terrain)
+  const obstacle = planting(scene, terrain, gardener.scene)
   const listen = gardenSound(camera, terrain)
   const floor = railway(scene, world, height)
   const map = mapView(world, document.querySelector<HTMLCanvasElement>('#map')!, streets)
@@ -59,7 +64,7 @@ async function start() {
     flying = false,
     intro = 1,
     hideAt = 0
-  const solid = (x: number, z: number) => wall(x, z) || tree(x, z)
+  const solid = (x: number, z: number) => wall(x, z) || obstacle(x, z)
   function mode(fly: boolean) {
     intro = 1
     flying = fly

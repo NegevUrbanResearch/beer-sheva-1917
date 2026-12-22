@@ -21,7 +21,7 @@ export function destinations(world: World) {
     },
     {
       name: 'Civic garden',
-      description: 'Crossed paths by the likely site of the governor’s residence.',
+      description: 'The March aerial shows the paths. The gardener is an imagined scene.',
       at: offset(governor, -42, 39),
       target: governor,
       tilt: 0.085,
