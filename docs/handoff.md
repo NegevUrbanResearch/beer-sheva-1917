@@ -16,7 +16,7 @@ Use the [Phase 3B kickoff](next-thread.md). Keep spring 1917 as the only public 
 
 - [ ] Adopt strictly CC0/MIT rigged humanoid, horse, and donkey base models with shared `idle`, `walk`, `talk`, `sit`, and `work` clips, logged in `public/THIRD_PARTY.txt`. Normalize all external assets via a Blender script in `tools/` for matching low-poly density, matte desaturated Negev vertex colors or shared palette (`roughness ~0.85–0.92`), real-world meter scale, and bone sockets (`head`, `face`, `torso`, `hand_r`/`hand_l`).
 - [ ] Layer photo-grounded, era-configured modular attachments on top of `EraLayer` (for 1917 from `LOC-13709-00132/00135/00138/00142/00151`, `H12489`, `P01668.004`: fez/tarboosh, wrapped turbans, Bedouin keffiyeh and agal, mustaches, beards, robes/kaftans/abayas, vests, sashes, and hand/market props), upgrading carriage and `Ride` horses where helpful.
-- [ ] Expand 1917 to about 30 to 35 people across the market, garden, mosque court, and station, plus 8 to 10 merged prop groups and a donkey or cart. Add optional `.dispose()`-safe positional sound for the train (omitted when absent), riding, market, and garden.
+- [ ] Expand 1917 to about 45 to 60 people clustered by district (Market Street/shuk ~20–25, Civic Garden/Mosque/Serai ~12–15, Railway Station/Goods Yard ~8–12, Wells/Orange Garden/side streets ~5–8; frustum and 140 m culling keep only ~15–25 animating at once), plus 8 to 10 merged prop groups and a donkey or cart. Add optional `.dispose()`-safe positional sound for the train (omitted when absent), riding, market, and garden.
 - [ ] Verify visual cohesion, draw calls, memory, audio and mesh disposal across switches, and browser, walk, life, and sound checks.
 
 ## Important Context
