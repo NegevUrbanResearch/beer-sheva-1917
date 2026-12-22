@@ -4,23 +4,15 @@ Entry points: [AGENTS.md](../AGENTS.md) (guardrails & thread-stop rules) · [roa
 
 ## Current State Summary
 
-Milestone 2F is complete locally on `codex/spring-1917`. **Phase 3 is next**. The spring 1917 viewer now overlays 16 complete scans on the live scene. The train uses the inner station track and stops beside the facade. The scene retains the dry wadi, railway fills, two-horse carriage, and 14 animated townspeople. The 4 km square terrain, 34 roads and surveyed building locations remain fixed. The mosque faces south. The Serai retains the 15 m garden cut based on the May 1918 aerial. The Governor's Residence and the gabled house across the garden are separate buildings.
+Phase 3 is complete locally on `codex/spring-1917`. **Phase 3B is next**. The spring 1917 viewer now overlays 16 complete scans on the live scene. The train uses the inner station track and stops beside the facade. The scene retains the dry wadi, railway fills, two-horse carriage, and 14 animated townspeople. The 4 km square terrain, 34 roads and surveyed building locations remain fixed. The mosque faces south. The Serai retains the 15 m garden cut based on the May 1918 aerial. The Governor's Residence and the gabled house across the garden are separate buildings.
 
 The [published viewer](https://negevurbanresearch.github.io/beer-sheva-1917/) remains at the earlier nine-photo build. Keep all work local unless the user approves publishing.
 
 ## Immediate Next Steps
 
-Use the [Phase 3 kickoff](next-thread.md). Follow the [roadmap](roadmap.md) for the file list and acceptance checks. Keep spring 1917 as the only public era until Phase 4.
+Use the [Phase 3B kickoff](next-thread.md). Keep spring 1917 as the only public era until Phase 4. The [roadmap](roadmap.md) lists the asset, crowd, and audio requirements.
 
-### Phase 3 checklist
-
-- [ ] Use local world meters relative to the ITM origin. Keep survey pixels in the 1917 importer.
-- [ ] Move 1917 geometry, shaders, IDs, roads, pedestrian routes, stalls, and sound zones into era configuration. Remove the dependency on `map.ts` in `banks.ts`.
-- [ ] Build per-era world and surface bundles. Dispose of each `EraLayer`, including textures, GLBs, skinned and instanced buffers, audio sources, and the audio context.
-- [ ] Replace map pins and Places on each switch. Use per-era thumbnails, camera metadata, and `hideActivity`. Hide train controls when an era has no train.
-- [ ] Test the timeline with a local train-free fixture. Check repeated switches, console errors, retained resources, and 1917 photo and travel behavior.
-
-### Phase 3B checklist (deferred)
+### Phase 3B checklist
 
 - [ ] Adopt strictly CC0/MIT rigged humanoid, horse, and donkey base models with shared `idle`, `walk`, `talk`, `sit`, and `work` clips, logged in `public/THIRD_PARTY.txt`. Normalize all external assets via a Blender script in `tools/` for matching low-poly density, matte desaturated Negev vertex colors or shared palette (`roughness ~0.85–0.92`), real-world meter scale, and bone sockets (`head`, `face`, `torso`, `hand_r`/`hand_l`).
 - [ ] Layer photo-grounded, era-configured modular attachments on top of `EraLayer` (for 1917 from `LOC-13709-00132/00135/00138/00142/00151`, `H12489`, `P01668.004`: fez/tarboosh, wrapped turbans, Bedouin keffiyeh and agal, mustaches, beards, robes/kaftans/abayas, vests, sashes, and hand/market props), upgrading carriage and `Ride` horses where helpful.
@@ -30,6 +22,20 @@ Use the [Phase 3 kickoff](next-thread.md). Follow the [roadmap](roadmap.md) for 
 ## Important Context
 
 The survey controls the main line. The 200 m east-west registration gap remains.
+
+### Phase 3 evidence
+
+**Data.** `tools/survey_1917.py` converts the 1917 sheet to local meters. X is ITM easting minus 180200. Z is 572400 minus ITM northing. `tools/generate.py` compiles local coordinates and the era configuration. Only cameras tagged for that era and marked public enter its bundle. A camera's era identifies the reconstruction it compares with. The date on the scan remains independent.
+
+**Runtime.** `public/eras/index.json` controls availability. Each `public/eras/<era>/` folder contains `world.json`, `ground.bin`, `surface.png`, and `landforms.png`. The channel cuts affect elevation and the road and garden masks affect landforms. The 1917 grid and both masks match `381b552` byte for byte. All 14 original world fields match. Edit [the configuration](../data/eras/1917.json) and [camera records](../data/cameras.json), then run `npm run generate`. The 15 thumbnails now live in `public/places/1917/`.
+
+**Switching.** The WebGL renderer persists. `createEraLayer` builds a scene and camera for each bundle. The viewer blocks input while loading, disposes of the old layer, resets travel to the first Place, and starts with sound off. Omitting `config.train` removes the service and its controls. The local fixture keeps the fixed railway and civic layout. It changes buildings, activity, ground masks, labels, Places, and cameras. It supplies no historical evidence for a later era.
+
+**Checks.** Both npm suites, all three walks, life, exploration, sound, and civic checks passed. In production Chrome, `tools/eras.mjs` exercised five round trips at 1440 × 900 and five at 390 × 844 with touch emulation. A delayed response tested input during a switch. An extra switch tested an empty album. The fixture exists only in Playwright request handlers.
+
+**Resources.** At each viewport, live WebGL counts repeated for the same sequence in each era. The previous layer retained no buffers, vertex arrays, or scene textures. The renderer kept its placeholder textures, shared lighting lookup, framebuffers, and shader programs. Leaving 1917 stopped all four wind sources and closed the audio context. These checks count browser resources, not total GPU memory. See `output/phase3-suites.log`.
+
+**Photo parity.** Compare `output/phase3-verified` with `output/2f-final`. All 16 structural captures, overlays, and score files match byte for byte. Fourteen normal captures match exactly, including photo 12 at the station. Two pixels in `garden` and four in `garden-mosque` differ by one color level. The first run varied at 21 pixels across three views. The station loop, timetable restoration, and historical uncertainties remain unchanged.
 
 ### Milestone 2F evidence
 
@@ -189,7 +195,7 @@ All 11 cameras passed capture and dimension checks. The 3×3 tiles reassembled e
 
 ## What to Inspect
 
-The photo overlays and station views show the local 2F build. The separate depth and earlier Serai studies retain their original images.
+The photo overlays and station views show the local 2F baseline preserved in Phase 3. The separate depth and earlier Serai studies retain their original images.
 
 | View | Notes |
 | --- | --- |
@@ -232,8 +238,9 @@ The photo overlays and station views show the local 2F build. The separate depth
 - `npm test` runs the Python tests, TypeScript checks and railway geometry and train motion checks.
 - `npm run build` — production static build into `dist/`.
 - `npm run test:browser` — Playwright Chrome suite (riding, 15 places, seven pins, train tracking, 16 photo comparisons, touch layout, screenshots to `output/views/`).
-- After building, run `node tools/exploration.mjs` for draw calls and memory. Run `node tools/thumbnails.mjs` to refresh `public/places/` after visual changes, then rebuild.
-- `python tools/photo_diff.py --out output/2f-final` captures all 16 normal and structural views. Use a new output folder for Phase 3.
+- After building, run `node tools/exploration.mjs` for draw calls and memory. Run `node tools/thumbnails.mjs 1917` to refresh `public/places/1917/` after visual changes, then rebuild.
+- `node tools/eras.mjs` reruns the production timeline and disposal checks included in `npm run test:browser`.
+- `python tools/photo_diff.py --era 1917 --out output/phase3-repeat --baseline output/2f-final` checks unchanged views. It requires identical structural PNGs, overlays, and scores and allows one color level of normal render variation. For deliberate Phase 3B changes, use a new folder without `--baseline` and compare with `output/phase3-verified`.
 - `node tools/walk.mjs --breeze` checks the civic walk, cloth motion, pause and resume, and reduced motion. `node tools/walk.mjs --edges` checks collision sliding.
 - `node tools/life.mjs` captures normal close-ups of the terrain, railway and street life in `output/life/` and checks motion and the 15 courtyard gates.
 - `python tools/photo_diff.py wadi aerial bridge trestle --out output/2c-after` refreshes the four 2C pairs. Use `python tools/photo_report.py output/2c-before output/2c-after --views bridge trestle wadi aerial` for fixed crops.

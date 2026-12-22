@@ -1,11 +1,14 @@
 import assert from 'node:assert/strict'
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
+import { parseArgs } from 'node:util'
 import { chromium } from 'playwright-core'
 import { createServer } from 'vite'
 
-const [out, ...ids] = process.argv.slice(2)
-const cameras = JSON.parse(await readFile('data/cameras.json', 'utf8')).filter(c => c.public)
+const { values: { era }, positionals: [out, ...ids] } = parseArgs({
+  options: { era: { type: 'string', default: '1917' } }, allowPositionals: true,
+})
+const cameras = JSON.parse(await readFile(`public/eras/${era}/world.json`, 'utf8')).cameras
 const selected = cameras.filter(c => !ids.length || ids.includes(c.id))
 assert.ok(out && selected.length, 'Expected output folder and optional camera IDs')
 
@@ -23,7 +26,7 @@ try {
 
   async function capture(structural) {
     const file = structural ? 'structural.png' : 'canvas.png'
-    await page.goto(server.resolvedUrls.local[0] + '?capture&photo=' + selected[0].id + (structural ? '&structural' : ''))
+    await page.goto(server.resolvedUrls.local[0] + '?capture&era=' + era + '&photo=' + selected[0].id + (structural ? '&structural' : ''))
     await page.waitForSelector('#album:visible')
     for (const camera of cameras.slice(cameras.indexOf(selected[0]))) {
       const { id, image, width, height, caption } = camera

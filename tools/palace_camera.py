@@ -9,9 +9,9 @@ from aerial_camera import ground_points, project
 CENTER = np.array([953, 644]) / 2
 CORNERS = np.array([[514, 187], [655, 184], [514, 379], [655, 381],
                     [782, 228], [782, 355], [469, 217], [469, 374]])
-WORLD = json.loads((ROOT / 'public/world.json').read_text())
+WORLD = json.loads((ROOT / 'public/eras/1917/world.json').read_text('utf8'))
 AXIS = np.array(WORLD['axis'])
-HEIGHTS = np.fromfile(ROOT / 'public/ground.bin', '<i2').reshape(len(AXIS), -1) / 100
+HEIGHTS = np.fromfile(ROOT / 'public/eras/1917/ground.bin', '<i2').reshape(len(AXIS), -1) / 100
 A, B, _, D = np.array(next(g['points'] for g in WORLD['gardens'] if g['kind'] == 'garden'))
 ALONG = (B - A) / np.linalg.norm(B - A)
 ACROSS = np.array([-ALONG[1], ALONG[0]])
@@ -24,7 +24,7 @@ def ground(points):
 
 def march():
     image = np.asarray(photograph(ROOT / 'archives/19566.pdf').convert('L'))
-    view = next(v for v in json.loads((ROOT / 'data/cameras.json').read_text('utf8')) if v['id'] == 'aerial')
+    view = next(v for v in WORLD['cameras'] if v['id'] == 'aerial')
     focal = 464 / np.tan(np.radians(view['fov']) / 2)
     camera = np.array([*view['position'], view['yaw'], view['pitch'], focal, view['roll']])
     offsets = np.arange(15, 55, .1)

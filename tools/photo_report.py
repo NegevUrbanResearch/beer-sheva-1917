@@ -81,8 +81,10 @@ def main():
     parser.add_argument('after', type=Path)
     parser.add_argument('--views', nargs='+', choices=REGIONS,
                         default=['garden-mosque', 'gateway', 'station', 'trestle'])
+    parser.add_argument('--era', default='1917')
     args = parser.parse_args()
-    views = {v['id']: v for v in json.loads((ROOT / 'data/cameras.json').read_text('utf8'))}
+    cameras = json.loads((ROOT / 'data/cameras.json').read_text('utf8'))
+    views = {v['id']: v for v in cameras if v['era'] == args.era and v['public']}
     metric = 'Symmetric Chamfer distance at native scan scale. Lower is closer. Crops resized for display.'
     crops(args.before, args.after, views, args.views, 'render.png', metric)
     crops(args.before, args.after, views, args.views, 'overlay.png', metric + '   Magenta = scan. Cyan = model. White = overlap.')

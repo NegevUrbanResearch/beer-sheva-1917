@@ -1,11 +1,11 @@
 import * as T from 'three'
-import { town } from './scene'
+import { createRenderer, createEraLayer, type EraLayer } from './scene'
+import { eras, type View } from './world'
 import { streets } from '../data/streets.json'
 import streetUrl from '../data/streets.json?url'
-import { album, type View } from './album'
+import { album } from './album'
 import { destinations, mapView, townMap, type Place } from './map'
 import { civicGarden } from './garden'
-import { gardenSound } from './sound'
 import { mount } from './mount'
 
 const canvas = document.querySelector<HTMLCanvasElement>('#scene')!
@@ -21,18 +21,17 @@ const modes = {
 }
 type Mode = keyof typeof modes
 
-async function start() {
-  $('street-data').setAttribute('href', streetUrl)
-  const params = new URLSearchParams(location.search)
-  const structural = params.has('structural')
-  const capture = params.has('capture')
-  const {
-    renderer, camera, scene, daily, terrain, sky, solid, floor,
-    animate, showTrain, stageStation, advanceTrain, locomotive,
-  } = await town(canvas, structural, capture)
+const params = new URLSearchParams(location.search)
+const structural = params.has('structural')
+const capture = params.has('capture')
+
+function explore(renderer: T.WebGLRenderer, layer: EraLayer, descend: boolean) {
+  const { camera, scene, daily, terrain, sky, solid, floor, animate, trains, sound, signal } = layer
   const reduced = matchMedia('(prefers-reduced-motion: reduce)')
   const { height, world } = terrain
-  const listen = gardenSound(camera, terrain)
+  const toggle = document.querySelector<HTMLInputElement>('#sound')!
+  sound.connect(toggle)
+  $('train-help').hidden = !trains
   let photo: View | undefined
   let viewDirty = true
   function projectPhoto(view: View) {
@@ -59,11 +58,11 @@ async function start() {
     camera.fov = T.MathUtils.clamp(65 / Math.sqrt(camera.aspect), 65, 76)
     camera.updateProjectionMatrix()
   }
-  addEventListener('resize', resize)
+  addEventListener('resize', resize, { signal })
   resize()
-  const map = mapView(world, document.querySelector<HTMLCanvasElement>('#map')!, streets, locomotive.position)
+  const map = mapView(world, document.querySelector<HTMLCanvasElement>('#map')!, streets, trains?.locomotive.position)
   const places = destinations(world)
-  const drawMap = townMap(world, places, locomotive.position, flyTo)
+  const drawMap = townMap(world, places, trains?.locomotive.position, flyTo)
   let trackTrain: (() => void) | undefined
   const unfollow = $('unfollow')
   const orbit = new T.Vector2()
@@ -118,7 +117,7 @@ async function start() {
   }
   function visit(place: Place) {
     const { at, altitude, tilt } = place
-    if (place.train) showTrain(place.train, reduced.matches)
+    if (place.train) trains?.show(place.train, reduced.matches)
     const next = altitude ? 'fly' : mode === 'ride' ? 'ride' : 'walk'
     eye = modes[next].eye
     p.set(at[0], height(...at) + (altitude ?? eye), at[1])
@@ -146,12 +145,14 @@ async function start() {
   }
   $('open-map').onclick = () => open('atlas')
   addEventListener('resize', () => {
-    if (menu.open && trackTrain) trackTrain = drawMap(p.x, p.z, yaw)
-  })
+    if (menu.open && !$('atlas').hidden) trackTrain = drawMap(p.x, p.z, yaw)
+  }, { signal })
   function trainView(dt: number) {
     orbit.x += dt * 1.68 * (down('ArrowLeft') - down('ArrowRight') - stick.x)
     orbit.y += dt * 1.35 * (down('ArrowDown') - down('ArrowUp') + stick.y)
     orbit.y = T.MathUtils.clamp(orbit.y, -0.14, 1.37)
+    if (!trains) return
+    const { locomotive } = trains
     const engine = locomotive.position
     const distance = camera.aspect < 1 ? 24 : 16
     const radius = distance * Math.cos(orbit.y)
@@ -162,6 +163,7 @@ async function start() {
     pitch = Math.atan2(engine.y + 1.6 - p.y, Math.hypot(p.x - engine.x, p.z - engine.z))
   }
   function follow(active: boolean) {
+    if (active && !trains) return
     if (active) setMode('fly')
     unfollow.hidden = !active
     $('follow').querySelector('span')!.textContent = active ? 'Stop following' : 'Follow train'
@@ -204,9 +206,9 @@ async function start() {
     stick.set(0, 0)
     $('stick').firstElementChild?.removeAttribute('style')
   }
-  addEventListener('blur', stop)
+  addEventListener('blur', stop, { signal })
   addEventListener('keydown', (e) => {
-    if (e.ctrlKey || e.metaKey || e.altKey) return
+    if (document.body.inert || e.ctrlKey || e.metaKey || e.altKey) return
     if (photo) {
       if (e.code !== 'Escape' && !/^Key[WASD]$/.test(e.code)) return
       e.preventDefault()
@@ -227,8 +229,8 @@ async function start() {
     if (e.code === 'KeyF' && !e.repeat) setMode(mode === 'fly' ? 'walk' : 'fly')
     if (e.code === 'KeyR' && !e.repeat) setMode(mode === 'ride' ? 'walk' : 'ride', true)
     keys.add(e.code)
-  })
-  addEventListener('keyup', (e) => keys.delete(e.code))
+  }, { signal })
+  addEventListener('keyup', (e) => keys.delete(e.code), { signal })
   canvas.ontouchstart = e => e.preventDefault()
   canvas.onpointerdown = (e) => {
     if (photo) return
@@ -385,13 +387,14 @@ async function start() {
   function finish() {
     transition?.(Infinity)
   }
-  reduced.onchange = () => {
+  reduced.addEventListener('change', () => {
     viewDirty = true
     if (reduced.matches) finish()
     else wake()
-  }
+  }, { signal })
+  follow(false)
   visit(places[0])
-  if (!reduced.matches) {
+  if (descend && !reduced.matches) {
     const landing = p.clone(), startYaw = yaw
     travel(places[0], 5.4, progress => {
       const t = (1 + Math.cos(Math.PI * progress)) * 0.5
@@ -409,9 +412,9 @@ async function start() {
 
   function setPhoto(view?: View) {
     if (!structural) {
-      if (view?.id === 'station') stageStation()
-      else if (photo?.id === 'station') advanceTrain(0)
-      daily.visible = view?.id !== 'arrival'
+      if (view?.stageTrain) trains?.stageStation()
+      else if (photo?.stageTrain) trains?.advance(0)
+      daily.visible = !view?.hideActivity
     }
     photo = view
   }
@@ -444,48 +447,51 @@ async function start() {
     camera.clearViewOffset()
     resize()
   }
-  const photos = album(canvas, pauseTravel, lockPhoto, releasePhoto)
+  const photos = album(canvas, world.cameras, signal, pauseTravel, lockPhoto, releasePhoto)
   let last = performance.now(),
     lastMap = 0,
     mapDirty = true
-  let scheduled = false
+  let scheduled = 0
+  signal.addEventListener('abort', () => {
+    cancelAnimationFrame(scheduled)
+    stop()
+  }, { once: true })
   function paused() {
     return document.hidden || (menu.open && (!trackTrain || reduced.matches || structural))
   }
   function wake() {
     last = performance.now()
     if (scheduled || paused()) return
-    scheduled = true
-    requestAnimationFrame(frame)
+    scheduled = requestAnimationFrame(frame)
   }
   menu.addEventListener('close', () => {
-    if (trackTrain && (!menu.open || $('atlas').hidden)) {
+    if (!menu.open || $('atlas').hidden) {
       trackTrain = undefined
       document.querySelector<HTMLCanvasElement>('#plan canvas')!.width = 0
       viewDirty = true
     }
     wake()
-  })
-  document.addEventListener('visibilitychange', wake)
+  }, { signal })
+  document.addEventListener('visibilitychange', wake, { signal })
   function frame(now: number) {
     if (paused()) {
-      scheduled = false
+      scheduled = 0
       return
     }
     const dt = T.MathUtils.clamp((now - last) / 1000, 0, 0.08)
     last = now
     const live = !reduced.matches && !structural && !capture
-    if (live && photo?.id !== 'station') advanceTrain(dt)
+    if (live && !photo?.stageTrain) trains?.advance(dt)
     if (photo) {
       if (viewDirty) sky(camera)
       if (viewDirty || (live && daily.visible && animate(dt))) renderer.render(scene, camera)
       viewDirty = false
-      requestAnimationFrame(frame)
+      scheduled = requestAnimationFrame(frame)
       return
     }
     if (menu.open) {
       trackTrain?.()
-      requestAnimationFrame(frame)
+      scheduled = requestAnimationFrame(frame)
       return
     }
     if (transition) transition(dt)
@@ -496,7 +502,7 @@ async function start() {
     if (moving) {
       camera.position.copy(p)
       camera.rotation.set(pitch, yaw, 0, 'YXZ')
-      listen()
+      sound.listen()
       sky(camera)
       viewDirty = false
       mapDirty = true
@@ -523,10 +529,65 @@ async function start() {
       lastMap = now
     }
     if (now > hideAt && hint.style.opacity !== '0') hint.style.opacity = '0'
-    requestAnimationFrame(frame)
+    scheduled = requestAnimationFrame(frame)
   }
-  loading.hidden = true
   wake()
+}
+
+async function start() {
+  $('street-data').setAttribute('href', streetUrl)
+  const renderer = createRenderer(canvas, structural, capture)
+  const catalog = await eras()
+  const available = catalog.filter(item => item.available)
+  const initial = available.find(item => item.id === params.get('era')) ?? available[0]
+  if (!initial) throw Error('No available town')
+  const timeline = $('timeline')
+  let current: EraLayer | undefined
+
+  async function select(era: typeof initial) {
+    if (document.body.inert || current?.terrain.world.era === era.id) return
+    document.body.inert = true
+    loading.hidden = false
+    loading.textContent = 'Preparing the town…'
+    let next: EraLayer
+    try {
+      next = await createEraLayer(renderer, era.id)
+    } catch (error) {
+      document.body.inert = false
+      if (!current) throw error
+      loading.textContent = 'Unable to switch eras. Try again.'
+      console.error(error)
+      return
+    }
+    const first = !current
+    await current?.dispose()
+    current = next
+    document.body.inert = false
+    const url = new URL(location.href)
+    if (!first) url.searchParams.delete('photo')
+    if (era === available[0]) url.searchParams.delete('era')
+    else url.searchParams.set('era', era.id)
+    history.replaceState(null, '', url)
+    document.title = 'Beer Sheva · ' + era.label
+    document.querySelector('#plan canvas')?.setAttribute('aria-label', 'Beer Sheva in ' + era.label + ', north up')
+    timeline.replaceChildren(...catalog.map(item => {
+      const li = document.createElement('li')
+      if (item.available && item !== era) {
+        const button = document.createElement('button')
+        button.textContent = item.label
+        button.onclick = () => select(item)
+        li.append(button)
+      } else {
+        li.textContent = item.label
+        if (item === era) li.setAttribute('aria-current', 'date')
+        else li.setAttribute('aria-disabled', 'true')
+      }
+      return li
+    }))
+    explore(renderer, next, first)
+    loading.hidden = true
+  }
+  await select(initial)
 }
 
 start().catch((error) => {

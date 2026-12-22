@@ -6,16 +6,23 @@ import { Euler, Matrix4, Vector3 } from 'three'
 
 import { modernStreet, nearby, destinations } from '../src/map.ts'
 
-const cameras = JSON.parse(await readFile('data/cameras.json', 'utf8'))
+const catalog = JSON.parse(await readFile('dist/eras/index.json', 'utf8'))
+const available = catalog.filter(era => era.available)
+assert.deepEqual(available.map(era => era.id), ['1917'])
+const [spring] = available
+const root = 'eras/' + spring.id + '/'
+const cameras = JSON.parse(await readFile('data/cameras.json', 'utf8')).filter(c => c.era === spring.id)
 const album = cameras.filter(c => c.public)
 const files = await readdir('dist', { recursive: true })
 const publicPhotos = album.map(c => 'photographs/' + c.image)
 assert.equal(new Set(publicPhotos).size, 16)
-const world = JSON.parse(await readFile('dist/world.json', 'utf8'))
+const world = JSON.parse(await readFile('dist/' + root + 'world.json', 'utf8'))
+assert.deepEqual(world.cameras, album)
+assert.equal(world.era, spring.id)
 const places = destinations(world)
-const thumbnails = places.map(place => 'places/' + place.id + '.jpg')
+const thumbnails = places.map(place => 'places/' + spring.id + '/' + place.id + '.jpg')
 const images = files.filter((file) => /\.(png|jpe?g|webp|avif)$/i.test(file)).map((file) => file.replaceAll('\\', '/'))
-assert.deepEqual(images.sort(), ['preview.jpg', 'surface.png', 'landforms.png', ...publicPhotos, ...thumbnails].sort(), 'Research images stay local')
+assert.deepEqual(images.sort(), ['preview.jpg', root + 'surface.png', root + 'landforms.png', ...publicPhotos, ...thumbnails].sort(), 'Research images stay local')
 const locate = nearby(world)
 const { streets } = JSON.parse(await readFile('data/streets.json', 'utf8'))
 const nearbyStreets = places.map(({ at }) => modernStreet(streets, ...at)?.name)
@@ -180,8 +187,8 @@ try {
   await capture(page, 'preview')
   await page.setViewportSize({ width: 1440, height: 900 })
   await page.keyboard.press('h')
-  assert.equal(await page.locator('.timeline [aria-current]').textContent(), 'Spring 1917')
-  assert.equal(await page.locator('.timeline [aria-disabled=true]').count(), 3)
+  assert.equal(await page.locator('.timeline [aria-current]').textContent(), spring.label)
+  assert.equal(await page.locator('.timeline [aria-disabled=true]').count(), catalog.length - available.length)
   await page.keyboard.press('r')
   await waitFor(page, 5, 2.25, 0.002)
   await capture(page, 'ride')

@@ -1,11 +1,11 @@
 import * as T from 'three'
 import { noise, reliefNormal } from './relief.ts'
-import { goodsShed, type Building, type Height, type Point, type World } from './world.ts'
+import { byId } from './scenery.ts'
+import { type Building, type Height, type Point, type World } from './world.ts'
 
 type Crossing = World['crossings'][number]
 type Position = (distance: number, side?: number, up?: number) => T.Vector3
 const sides = [-1, 1]
-const stationPhoto = { along: 53.3, bed: 14.62 }
 const limestone = 0xd5bb90
 const shoulder = 1.42
 const deckHalf = 2.08
@@ -46,7 +46,7 @@ export function railPaths({ main, platform, turn, loop, goods, east }: World['tr
   return { main, platform: curve(platform), turn: curve(turn), loop: curve(loop), goods: curve(goods), east: curve(east) }
 }
 
-function alignment(points: Point[], bridges: Crossing[], height: Height, vertices: Map<string, Bed>) {
+function alignment(points: Point[], bridges: Crossing[], height: Height, vertices: Map<string, Bed>, trestleId?: string) {
   const distances = [0]
   for (const [i, [x, z]] of points.entries()) {
     if (i) distances.push(distances[i - 1] + Math.hypot(x - points[i - 1][0], z - points[i - 1][1]))
@@ -59,7 +59,7 @@ function alignment(points: Point[], bridges: Crossing[], height: Height, vertice
   const levels = bridges.map((b) => ({
     start: b.offset - b.length / 2,
     end: b.offset + b.length / 2,
-    level: b.id === 'north' ? 9.6 : 4.6,
+    level: b.id === trestleId ? 9.6 : 4.6,
   }))
   const breaks = [...distances, ...levels.flatMap((b) => [b.start, b.end])].sort((a, b) => a - b)
   const cuts = [0]
@@ -466,7 +466,7 @@ function project(line: Line, x: number, z: number) {
   return { center, distance, sign }
 }
 
-function passengerRoute(main: Line, platform: Line, center: number) {
+function passengerRoute(main: Line, platform: Line, center: number, photoOffset: number) {
   const first = platform.at(0), last = platform.at(platform.length)
   const entry = project(main, first.x, first.z).center
   const exit = project(main, last.x, last.z).center
@@ -477,7 +477,7 @@ function passengerRoute(main: Line, platform: Line, center: number) {
     return platform.at(s - entry, side, up)
   }
   const station = entry + center
-  return { at, station, photo: station + stationPhoto.along, length: main.length + extra, extra }
+  return { at, station, photo: station + photoOffset, length: main.length + extra, extra }
 }
 
 export type PassengerRoute = ReturnType<typeof passengerRoute>
@@ -549,17 +549,18 @@ function trackside(parts: Parts, line: Line, building: Building, height: Height,
 
 export function railway(scene: T.Scene, world: World, height: Height, groundMaterial: T.Material) {
   const parts = new Parts()
+  const { scenery, railway: { station: stationId, photo: stationPhoto } } = world.config
   const vertices = new Map<string, Bed>()
   const { main, platform, turn, loop, goods, east } = world.tracks
   const lines = {
-    main: alignment(main, world.crossings, height, vertices),
+    main: alignment(main, world.crossings, height, vertices, scenery.trestle),
     platform: alignment(platform, [], height, vertices),
     turn: alignment(turn, [], height, vertices),
     loop: alignment(loop, [], height, vertices),
     goods: alignment(goods, [], height, vertices),
     east: alignment(east, [], height, vertices),
   }
-  const stationBuilding = world.buildings.find(b => b.kind === 'station')!
+  const stationBuilding = byId(world.buildings, stationId)
   const platformCenter = project(lines.platform, ...stationBuilding.at).center
   const start = lines.platform.at(platformCenter).y
   for (const [i, sample] of lines.platform.samples.entries()) {
@@ -575,11 +576,11 @@ export function railway(scene: T.Scene, world: World, height: Height, groundMate
   scene.add(fills)
   const ramp = levelCrossings(scene, groundMaterial, parts, lines.main, world.roads, height)
   const station = trackside(parts, lines.platform, stationBuilding, height, lines.main)
-  const loading = trackside(parts, lines.goods, world.buildings.find(b => b.id === goodsShed)!, height)
+  const loading = trackside(parts, lines.goods, byId(world.buildings, scenery.goodsShed), height)
   for (const line of routes) {
     const { at, cuts, length, bridges } = line
     for (const bridge of bridges) {
-      if (bridge.id === 'north') trestle(parts, at, bridge, height)
+      if (bridge.id === scenery.trestle) trestle(parts, at, bridge, height)
       else viaduct(parts, at, bridge)
     }
     for (let i = 1; i < cuts.length; i++) {
@@ -592,7 +593,7 @@ export function railway(scene: T.Scene, world: World, height: Height, groundMate
         parts.beam(at(a, rail, 0.147), at(b, rail, 0.147), 0.07, 0.134, 0x51463d)
         parts.beam(at(a, rail, 0.21), at(b, rail, 0.21), 0.073, 0.022, 0x968977)
         if (!bridge) continue
-        const wood = bridge.id === 'north'
+        const wood = bridge.id === scenery.trestle
         parts.beam(at(a, side * 1.04, -0.155), at(b, side * 1.04, -0.155), 2.08, 0.3, wood ? 0x836a51 : limestone)
         if (wood) parts.beam(at(a, side * 1.4, -0.54), at(b, side * 1.4, -0.54), 0.38, 0.6, 0x54483c)
       }
@@ -627,5 +628,5 @@ export function railway(scene: T.Scene, world: World, height: Height, groundMate
     }
     return y
   }
-  return { floor, main: lines.main, route: passengerRoute(lines.main, lines.platform, station.center) }
+  return { floor, main: lines.main, route: passengerRoute(lines.main, lines.platform, station.center, stationPhoto.along) }
 }

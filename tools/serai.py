@@ -1,6 +1,5 @@
 """Check the civic cameras at native resolution. Run node tools/civic.mjs first."""
 
-import json
 import sys
 from pathlib import Path
 
@@ -9,7 +8,7 @@ from PIL import Image, ImageFilter
 
 from palace_camera import ACROSS, ALONG, GARDEN, ROOT, WORLD, ground, project
 
-VIEWS = {v['id']: v for v in json.loads((ROOT / 'data/cameras.json').read_text('utf8'))}
+VIEWS = {v['id']: v for v in WORLD['cameras']}
 BUILDINGS = {b['id']: b for b in WORLD['buildings']}
 
 

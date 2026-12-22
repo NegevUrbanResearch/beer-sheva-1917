@@ -6,7 +6,7 @@ from PIL import Image
 
 from terrain import runoff
 
-PUBLIC = Path(__file__).resolve().parents[1] / "public"
+BUNDLE = Path(__file__).resolve().parents[1] / "public/eras/1917"
 
 
 class TerrainTest(unittest.TestCase):
@@ -23,10 +23,10 @@ class TerrainTest(unittest.TestCase):
                 self.assertLess(center, flow.mean())
 
     def test_landforms_follow_the_wadi_and_clear_roads_and_gardens(self):
-        with Image.open(PUBLIC / "landforms.png") as image:
+        with Image.open(BUNDLE / "landforms.png") as image:
             self.assertEqual(image.size, (2048, 2048))
             exposure, drainage, tone = map(np.asarray, image.split())
-        with Image.open(PUBLIC / "surface.png") as cover:
+        with Image.open(BUNDLE / "surface.png") as cover:
             road, wash, garden = map(np.asarray, cover.convert("RGB").resize(image.size).split())
         bank = (wash > 64) & (wash < 192)
         bed = wash == 255

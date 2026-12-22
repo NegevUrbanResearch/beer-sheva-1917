@@ -4,8 +4,9 @@ import { chromium } from 'playwright-core'
 import { createServer } from 'vite'
 import { destinations } from '../src/map.ts'
 
-const views = JSON.parse(await readFile('data/cameras.json', 'utf8')).filter(c => c.public)
-const places = destinations(JSON.parse(await readFile('public/world.json', 'utf8')))
+const world = JSON.parse(await readFile('public/eras/1917/world.json', 'utf8'))
+const views = world.cameras
+const places = destinations(world)
 const out = 'output/civic'
 await mkdir(out, { recursive: true })
 const server = await createServer({ server: { host: '127.0.0.1', port: 0 } })

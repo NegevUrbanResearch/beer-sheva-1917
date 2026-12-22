@@ -85,6 +85,17 @@ h1 {
   text-shadow: none;
   font-variant-numeric: tabular-nums;
 }
+.timeline button {
+  pointer-events: auto;
+  background: transparent;
+  color: #fffdf4;
+  font: inherit;
+  padding: 0 3px;
+  min-height: 36px;
+  margin-block: -6px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
 .timeline [aria-current] {
   color: var(--gold);
   font-weight: 700;
@@ -397,6 +408,12 @@ dialog.atlas form {
   outline: 2px solid #172420;
   pointer-events: none;
 }
+#atlas:has(#follow[hidden]) h2 {
+  grid-column: 1 / -1;
+}
+#follow[hidden], #photos[hidden] {
+  display: none;
+}
 #follow {
   grid-area: 1 / 2;
   justify-self: end;
@@ -525,6 +542,9 @@ body.clean #vertical {
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: auto minmax(300px, 51%) auto minmax(130px, 1fr);
     gap: 8px;
+  }
+  #atlas:not([hidden]):has(#follow[hidden]) {
+    grid-template-rows: auto minmax(300px, 51%) minmax(130px, 1fr);
   }
   #atlas h2 {
     margin-inline-end: 44px;

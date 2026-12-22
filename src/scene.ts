@@ -1,10 +1,12 @@
 import * as T from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
-import { load } from './world'
+import { load, type World } from './world'
+import { byId } from './scenery'
+import { gardenSound } from './sound'
 import { landscape } from './landscape'
 import { structures } from './structures'
 import { planting } from './planting'
-import { railPaths, railway } from './railway'
+import { railPaths, railway, type PassengerRoute } from './railway'
 import { carriage } from './carriage'
 import { street } from './street'
 import { train } from './train'
@@ -41,7 +43,23 @@ function clothShop(group: T.Group) {
   }
 }
 
-export async function town(canvas: HTMLCanvasElement, structural = false, capture = false) {
+function service(parent: T.Group, route: PassengerRoute, world: World) {
+  if (!world.config.train) return
+  const bridge = byId(world.crossings, world.config.train.bridge)
+  const { locomotive, update, crossingTime, stageStation } = train(parent, route)
+  let time = 0
+  function show(place: 'station' | 'bridge', still: boolean) {
+    time = place === 'station' ? (still ? 10 : 0) : crossingTime(bridge.offset) - (still ? 0 : 3)
+    update(time)
+  }
+  function advance(dt: number) {
+    time += dt
+    update(time)
+  }
+  return { locomotive, show, advance, stageStation }
+}
+
+export function createRenderer(canvas: HTMLCanvasElement, structural = false, capture = false) {
   const renderer = new T.WebGLRenderer({
     canvas,
     antialias: true,
@@ -49,39 +67,53 @@ export async function town(canvas: HTMLCanvasElement, structural = false, captur
     logarithmicDepthBuffer: true,
     powerPreference: 'high-performance',
   })
-  renderer.shadowMap.enabled = true
+  renderer.shadowMap.enabled = !structural
   renderer.shadowMap.type = T.PCFShadowMap
+  return renderer
+}
+
+export type EraLayer = Awaited<ReturnType<typeof createEraLayer>>
+
+export async function createEraLayer(renderer: T.WebGLRenderer, era: string) {
   const camera = new T.PerspectiveCamera(65, 1, 0.14, 9700)
   const scene = new T.Scene()
   const loader = new GLTFLoader()
-  const [terrain, annex, gardener, fountain, cloth, coach] = await Promise.all([
-    load(),
-    loader.loadAsync('./annex.glb'),
-    loader.loadAsync('./gardener.glb'),
-    loader.loadAsync('./fountain.glb'),
-    loader.loadAsync('./cloth.glb'),
-    loader.loadAsync('./carriage.glb'),
-  ])
+  const terrain = await load(era)
   const { height, world } = terrain
+  const { models } = world.config
+  const model = (path: string) => loader.loadAsync('./' + path)
+  const [annex, gardener, fountain, cloth, coach] = await Promise.all([
+    model(models.annex), model(models.gardener), model(models.fountain), model(models.cloth),
+    world.config.scenery.carriage ? model(models.carriage) : undefined,
+  ])
+  const materials = new Set<T.Material>()
+  function collect(material: T.Material | T.Material[]) {
+    if (Array.isArray(material)) material.forEach(m => materials.add(m))
+    else materials.add(material)
+  }
+  for (const glb of [annex, gardener, fountain, cloth, coach]) {
+    glb?.scene.traverse(node => {
+      if (node instanceof T.Mesh) collect(node.material)
+    })
+  }
   world.tracks = railPaths(world.tracks)
-  const { sky: updateLandscape, groundMaterial } = landscape(scene, terrain)
+  const { sky: updateLandscape, groundMaterial, textures } = landscape(scene, terrain)
   const wall = structures(scene, terrain, annex.scene, cloth.scene)
   const { floor, main, route } = railway(scene, world, height, groundMaterial)
   const { obstacle, gravel } = planting(scene, terrain, gardener.scene, fountain.scene, cloth.scene.position, main)
   function sky(lens: T.PerspectiveCamera) {
     updateLandscape(lens)
-    const reach = 0.18 * canvas.height * lens.projectionMatrix.elements[5]
+    const reach = 0.18 * renderer.domElement.height * lens.projectionMatrix.elements[5]
     for (const tile of gravel)
-      tile.visible = lens.view?.enabled || tile.boundingSphere!.distanceToPoint(lens.position) < reach
+      tile.visible = lens.view?.enabled || !tile.boundingSphere || tile.boundingSphere.distanceToPoint(lens.position) < reach
   }
   const daily = new T.Group()
   daily.add(gardener.scene, cloth.scene)
-  const parked = carriage(daily, terrain, coach.scene)
+  const parked = carriage(daily, terrain, coach?.scene)
   const residents = street(daily, terrain)
-  const service = train(daily, route)
+  const trains = service(daily, route, world)
   scene.add(daily)
-  if (structural) {
-    renderer.shadowMap.enabled = false
+  if (!renderer.shadowMap.enabled) {
     scene.background = new T.Color(0xf4f7fa)
     scene.fog = null
     daily.visible = false
@@ -89,7 +121,10 @@ export async function town(canvas: HTMLCanvasElement, structural = false, captur
     const colored = new T.MeshLambertMaterial({ side: T.DoubleSide, vertexColors: true })
     scene.traverse(object => {
       if (object.name === 'sky' || object.name === 'vegetation' || object.name === 'ground-detail') object.visible = false
-      if (object instanceof T.Mesh) object.material = object.geometry.hasAttribute('color') ? colored : plain
+      if (object instanceof T.Mesh) {
+        collect(object.material)
+        object.material = object.geometry.hasAttribute('color') ? colored : plain
+      }
     })
   }
   const solid = (x: number, z: number) => wall(x, z) || obstacle(x, z) || parked(x, z) || residents.blocked(x, z)
@@ -98,26 +133,18 @@ export async function town(canvas: HTMLCanvasElement, structural = false, captur
   const view = new T.Frustum()
   const projection = new T.Matrix4()
   const bounds = new T.Sphere()
-  let seconds = 0, railTime = 0
-  function showTrain(place: 'station' | 'bridge', still: boolean) {
-    const bridge = world.crossings.find(b => b.id === 'south')!
-    railTime = place === 'station' ? (still ? 10 : 0) : service.crossingTime(bridge.offset) - (still ? 0 : 3)
-    service.update(railTime)
-  }
+  let seconds = 0
   function inView(position: T.Vector3, radius: number, range: number) {
     return camera.position.distanceToSquared(position) < range * range &&
       view.intersectsSphere(bounds.set(position, radius))
-  }
-  function advanceTrain(dt: number) {
-    railTime += dt
-    service.update(railTime)
   }
   function animate(dt: number) {
     seconds += dt
     camera.updateMatrixWorld()
     view.setFromProjectionMatrix(projection.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse))
     const nearby = residents.pedestrians.some(mesh => {
-      const { center, radius } = mesh.boundingSphere!
+      if (!mesh.boundingSphere) return true
+      const { center, radius } = mesh.boundingSphere
       return inView(center, radius, radius + 140)
     })
     if (nearby) residents.update(seconds)
@@ -127,10 +154,40 @@ export async function town(canvas: HTMLCanvasElement, structural = false, captur
     if (gardening) tend(seconds)
     inspect(dt, camera.position.distanceTo(cloth.scene.position))
     return walking || gardening || inView(cloth.scene.position, 2, 15) ||
-      inView(service.locomotive.position, 30, 600)
+      (trains !== undefined && inView(trains.locomotive.position, 30, 600))
+  }
+
+  const sound = gardenSound(camera, terrain)
+  const lifetime = new AbortController()
+  function dispose() {
+    if (lifetime.signal.aborted) return
+    lifetime.abort()
+    const maps = new Set<T.Texture>(textures)
+    const geometry = new Set<T.BufferGeometry>()
+    scene.traverse(object => {
+      if (object instanceof T.DirectionalLight) object.shadow.dispose()
+      if (object instanceof T.SkinnedMesh) object.skeleton.dispose()
+      if (object instanceof T.InstancedMesh) object.dispose()
+      if (object instanceof T.Mesh || object instanceof T.Points || object instanceof T.Line) {
+        collect(object.material)
+        geometry.add(object.geometry)
+      }
+    })
+    for (const material of materials) {
+      for (const value of Object.values(material)) if (value instanceof T.Texture) maps.add(value)
+      material.dispose()
+    }
+    for (const texture of maps) {
+      texture.dispose()
+      if (texture.image instanceof ImageBitmap) texture.image.close()
+    }
+    for (const buffer of geometry) buffer.dispose()
+    scene.clear()
+    renderer.renderLists.dispose()
+    return sound.dispose()
   }
   return {
-    renderer, camera, scene, daily, terrain, sky, solid, floor, animate,
-    showTrain, advanceTrain, stageStation: service.stageStation, locomotive: service.locomotive,
+    camera, scene, daily, terrain, sky, solid, floor, animate, trains, sound,
+    signal: lifetime.signal, dispose,
   }
 }

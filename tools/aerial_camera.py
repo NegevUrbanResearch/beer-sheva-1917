@@ -63,9 +63,9 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--no-roll", action="store_true", help="Keep the camera roll at zero")
     args = parser.parse_args()
-    world = json.loads((ROOT / "public/world.json").read_text(encoding="utf-8"))
+    world = json.loads((ROOT / "public/eras/1917/world.json").read_text(encoding="utf-8"))
     axis = np.array(world["axis"])
-    heights = np.fromfile(ROOT / "public/ground.bin", "<i2").reshape(len(axis), len(axis)) / 100
+    heights = np.fromfile(ROOT / "public/eras/1917/ground.bin", "<i2").reshape(len(axis), len(axis)) / 100
     roads = {road["id"]: road["points"] for road in world["roads"]}
     observations = CONTROL + CHECK
     points = ground_points([roads[name][i] for name, i, _, _ in observations], axis, heights)

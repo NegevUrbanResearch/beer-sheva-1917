@@ -6,24 +6,15 @@ from pathlib import Path
 
 from shapely import LineString, MultiPoint, Point, Polygon, affinity, box, union_all
 
-from registration import ITM, project
-from terrain import ORIGIN, generate_terrain
+from survey_1917 import INFERRED_FALLOW, preservation_points, survey_1917
+from terrain import generate_terrain
 
 ROOT = Path(__file__).resolve().parents[1]
 OUTPUT = ROOT / "public"
 
 
-def local(u, v):
-    e, n = project(u, v)
-    return [round(e - ORIGIN[0], 2), round(ORIGIN[1] - n, 2)]
-
-
 def read_layer(name):
     return json.loads((ROOT / f"data/{name}.json").read_text("utf8"))
-
-
-def trace(feature):
-    return {**feature, "points": [local(*p) for p in feature["points"]]}
 
 
 def angle(a, b):
@@ -33,19 +24,6 @@ def angle(a, b):
 def structure(identifier, kind, at, width, depth, bearing):
     return dict(id=identifier, kind=kind, at=[round(p, 2) for p in at],
                 width=round(width, 2), depth=round(depth, 2), bearing=round(bearing, 5))
-
-
-def preservation_points():
-    """Modern location hints only. Even a valid 1900-1918 range extends past spring 1917."""
-    records = json.loads((ROOT / "data/preservation.geojson").read_text("utf8"))
-    points = []
-    for record in records["features"]:
-        date = record["properties"]["raw_date"].partition(" ")[0]
-        if date not in ("1900-1908", "1900-1918"):
-            continue
-        east, north = ITM.transform(*record["geometry"]["coordinates"])
-        points.append((east - ORIGIN[0], ORIGIN[1] - north))
-    return MultiPoint(points)
 
 
 def footprint(b):
@@ -142,61 +120,56 @@ def outline(plot, roads):
             yield building
 
 
-def routes(area, town):
-    paths = [trace(r) for r in town["roads"] + area["roads"]]
-    tracks = {key: [local(*p) for p in pts] for key, pts in area["tracks"].items()}
-    main = LineString(tracks["main"])
-    crossings = []
-    for cross in area["crossings"]:
-        offset = main.project(Point(local(*cross["at"])))
-        crossings.append({**cross, "at": list(main.interpolate(offset).coords[0]), "offset": offset})
-    return dict(roads=paths, tracks=tracks, crossings=crossings,
-                channels=[[[*local(u, v), w] for u, v, w in line] for line in area["channels"]],
-                wells=[local(*p) for p in area["wells"]])
+def compile_world(era, config, source, cameras, references=None):
+    """All positions are [east - origin east, origin north - north] in metres."""
+    world = dict(source, era=era, config=config,
+                 cameras=[c for c in cameras if c["public"] and c["era"] == era])
+    if source["crossings"]:
+        main = LineString(source["tracks"]["main"])
+        world["crossings"] = []
+        for cross in source["crossings"]:
+            offset = main.project(Point(cross["at"]))
+            world["crossings"].append({**cross, "at": list(main.interpolate(offset).coords[0]), "offset": offset})
 
-
-def compile_world():
-    area, town = read_layer("approaches"), read_layer("town")
-    world = routes(area, town)
+    plots = world.pop("plots", [])
     roads = union_all([LineString(r["points"]).buffer(r["width"] / 2) for r in world["roads"]])
-    buildings, gardens = [], []
-    references = preservation_points()
-    plots = [trace(feature) for feature in town["plots"]]
-    gable = next(p for p in plots if p["kind"] == "gabled")
-    reserved = roads.union(Polygon(gable["points"]).buffer(.5))
+    for plot in plots:
+        if plot["kind"] == "gabled":
+            roads = roads.union(Polygon(plot["points"]).buffer(.5))
+    buildings, gardens = [], list(source.get("gardens", []))
+    if references is None:
+        references = MultiPoint()
     for plot in plots:
         if plot["kind"] in ("garden", "orchard"):
             gardens.append(plot)
         else:
-            volumes = list(outline(plot, reserved))
+            volumes = list(outline(plot, roads))
             if plot["kind"] in ("house", "block") and "inferredForm" in plot:
                 infer_house(plot["inferredForm"], volumes, references)
             buildings.extend(volumes)
-    for kind, entries in [("station", [area["station"]]), ("waterTower", [area["waterTower"]]),
-                          ("shed", area["sheds"]),
-                          ("airfield", area["hangars"])]:
-        for i, (u, v, w, d, degrees) in enumerate(entries):
-            a = math.radians(degrees)
-            at = local(u, v)
-            b = angle(at, local(u+30*math.cos(a), v+30*math.sin(a)))
-            model = kind
-            if kind == "airfield":
-                model = "hangar" if w >= 30 else "shed"
-            if kind == "station":
-                b += math.pi
-            buildings.append(structure(f"{kind}-{i}", model, at, w, d, b))
-    world.update(buildings=buildings, gardens=gardens,
-                 inferredTrees=read_layer("planting")["trees"],
-                 cultivation=[[local(*p) for p in field] for field in area["cultivation"]])
+    world.update(buildings=buildings + source["buildings"], gardens=gardens)
     return world
 
 
+def spring_1917():
+    source = survey_1917(read_layer("town"), read_layer("approaches"))
+    source["inferredTrees"] = read_layer("planting")["trees"]
+    config = read_layer("eras/1917")
+    config["scenery"]["annex"] = read_layer("annex")
+    return compile_world("1917", config, source, read_layer("cameras"), preservation_points())
+
+
+def write_bundle(world, tile, output, *, fallow=()):
+    folder = output / "eras" / world["era"]
+    folder.mkdir(parents=True, exist_ok=True)
+    generate_terrain(tile, world, folder, fallow)
+    (folder / "world.json").write_text(json.dumps(world, separators=(",", ":")) + "\n", "utf8")
+
+
 if __name__ == "__main__":
-    world = compile_world()
-    OUTPUT.mkdir(exist_ok=True)
+    world = spring_1917()
     tif = ROOT / "archives/Copernicus_DSM_COG_10_N31_00_E034_00_DEM.tif"
     if hashlib.sha256(tif.read_bytes()).hexdigest() not in (ROOT / "data/manifest.tsv").read_text():
         raise ValueError("Unrecognized elevation tile")
-    generate_terrain(tif, world, OUTPUT)
-    (OUTPUT / "world.json").write_text(json.dumps(world, separators=(",", ":")) + "\n", "utf8")
+    write_bundle(world, tif, OUTPUT, fallow=INFERRED_FALLOW)
     print(f"{len(world['buildings'])} volumes, {len(world['roads'])} roads, {len(world['wells'])} wells")

@@ -1,5 +1,5 @@
 import * as T from 'three'
-import annex from '../data/annex.json'
+import { byId } from './scenery'
 import { civicGarden } from './garden'
 import { size } from './landmarks'
 import { random, type World } from './world'
@@ -66,10 +66,8 @@ function soilDetail() {
   return texture
 }
 
-// Local detail for the surveyed town. Each texel spans 37.5 cm.
-const town = new T.Vector3(-664, -88, 768)
-
-function streetDetail(world: World) {
+function streetDetail(world: World, town: T.Vector3) {
+  const { annex } = world.config.scenery
   const n = 2048
   const pixels = new Uint8Array(n * n * 2)
   const step = town.z / n
@@ -166,13 +164,14 @@ function streetDetail(world: World) {
 
 export function groundUniforms(world: World) {
   const { x, z, angle, planes } = civicGarden(world)
-  const { at, bearing } = world.buildings.find((b) => b.kind === 'mosque')!
+  const town = new T.Vector3(...world.config.ground.town)
+  const { at, bearing } = byId(world.buildings, world.config.scenery.mosque)
   return {
     mosque: { value: new T.Vector4(...at, Math.cos(bearing), Math.sin(bearing)) },
     borders: { value: planes.map(([x, y, z]) => new T.Vector3(x, y, z)) },
     garden: { value: new T.Vector4(x, z, Math.cos(angle), Math.sin(angle)) },
     town: { value: town },
-    street: { value: streetDetail(world) },
+    street: { value: streetDetail(world, town) },
     soilDetail: { value: soilDetail() },
   }
 }

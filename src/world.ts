@@ -1,5 +1,7 @@
 import { z } from 'zod'
 import * as T from 'three'
+import { atlasSchema } from './atlas.ts'
+import { scenerySchema } from './scenery.ts'
 
 const point = z.tuple([z.number(), z.number()])
 const line = z.array(point).min(2)
@@ -40,7 +42,33 @@ const building = z.object({
   z.object({ inferredForm: z.literal('shopfront'), arched: z.boolean() }),
   z.object({ inferredForm: z.enum(['tiled', 'twoStorey', 'institution']).optional() }),
 ]))
+const eraId = z.string().regex(/^[a-z0-9-]+$/)
+const timeline = z.array(z.object({
+  id: eraId, label: z.string().min(1), available: z.boolean().optional(),
+})).min(1)
+
+const camera = z.object({
+  id: z.string(), era: eraId, public: z.literal(true),
+  title: z.string(), image: z.string(), credit: z.string(), date: z.string(),
+  note: z.string(), source: z.string(), width: positive, height: positive, caption: z.number().nonnegative(),
+  position: z.tuple([z.number(), z.number(), z.number()]),
+  yaw: z.number(), pitch: z.number(), roll: z.number(), fov: positive,
+  hideActivity: z.boolean().optional(), stageTrain: z.boolean().optional(),
+})
+
+const model = z.string().regex(/^[a-zA-Z0-9_/-]+\.glb$/)
 const schema = z.object({
+  era: eraId,
+  cameras: z.array(camera),
+  config: z.object({
+    scenery: scenerySchema,
+    atlas: atlasSchema,
+    ground: z.object({ town: z.tuple([z.number(), z.number(), positive]), civicPaths: z.boolean() }),
+    models: z.object({ annex: model, gardener: model, fountain: model, cloth: model, carriage: model }),
+    wind: z.object({ garden: z.string(), seed: z.number(), height: positive, near: positive, far: positive }).optional(),
+    railway: z.object({ station: z.string(), photo: z.object({ along: positive, bed: z.number() }) }),
+    train: z.object({ bridge: z.string() }).optional(),
+  }),
   extent: positive,
   sun: z.tuple([z.number(), positive, z.number()]),
   axis: z.array(z.number()).min(2),
@@ -51,7 +79,7 @@ const schema = z.object({
   wells: z.array(point),
   cultivation: z.array(line),
   channels: z.array(z.array(z.tuple([z.number(), z.number(), positive]))),
-  gardens: z.array(z.object({ kind: z.enum(['garden', 'orchard']), points: line })),
+  gardens: z.array(z.object({ id: z.string(), kind: z.enum(['garden', 'orchard']), points: line })),
   crossings: z.array(
     z.object({ id: z.string(), at: point, length: positive, offset: positive, spans: positive.int() }),
   ),
@@ -61,16 +89,29 @@ export type World = z.infer<typeof schema>
 export type Building = z.infer<typeof building>
 export type Point = z.infer<typeof point>
 export type Height = (x: number, z: number) => number
-export const goodsShed = 'shed-17'
+export type View = z.infer<typeof camera>
 
-export async function load() {
+async function asset(path: string) {
+  const response = await fetch(path)
+  if (!response.ok) throw Error(`${path} returned ${response.status}`)
+  return response
+}
+
+export async function eras() {
+  return timeline.parse(await (await asset('./eras/index.json')).json())
+}
+
+export async function load(era: string) {
+  const root = './eras/' + eraId.parse(era) + '/'
+  const textures = new T.TextureLoader()
   const [json, binary, surface, landforms] = await Promise.all([
-    fetch('./world.json').then((r) => r.json()),
-    fetch('./ground.bin').then((r) => r.arrayBuffer()),
-    new T.TextureLoader().loadAsync('./surface.png'),
-    new T.TextureLoader().loadAsync('./landforms.png'),
+    asset(root + 'world.json').then(r => r.json()),
+    asset(root + 'ground.bin').then(r => r.arrayBuffer()),
+    textures.loadAsync(root + 'surface.png'),
+    textures.loadAsync(root + 'landforms.png'),
   ])
   const world = schema.parse(json)
+  if (world.era !== era || world.cameras.some(view => view.era !== era)) throw Error('Era mismatch')
   const heights = new Int16Array(binary)
   return { world, height: terrainHeight(world.axis, heights), surface, landforms, heights }
 }

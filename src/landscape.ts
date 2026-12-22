@@ -1,4 +1,5 @@
 import * as T from 'three'
+import civic from './eras/civic.glsl?raw'
 import horizon from '../data/horizon.json'
 import { groundUniforms } from './ground'
 import { soilNormal } from './relief'
@@ -16,7 +17,7 @@ function noiseTexture() {
   return t
 }
 
-const ground = `
+const ground = (civicPaths: boolean) => `
   vec2 p = vGround.xz;
   vec2 uv = p/(extent*2.)+.5;
   mat2 turn = mat2(.8,.6,-.6,.8);
@@ -27,7 +28,7 @@ const ground = `
   float hills = texture2D(grain,p/10600.,-1.).r;
   float wide = texture2D(grain,p/69900.,-2.).r;
   vec2 drift = vec2(patches-.5,clods-.5);
-  vec4 area = texture2D(survey,uv + (drift*.37+(dust-.5)*.11)/extent);
+  vec4 area = texture2D(surfaceMask,uv + (drift*.37+(dust-.5)*.11)/extent);
   vec2 local = (p-town.xy)/town.z;
   vec2 detail = texture2D(street,local + drift*.14/town.z).rg;
   detail *= 1.-smoothstep(.46,.5,max(abs(local.x-.5),abs(local.y-.5)));
@@ -48,43 +49,11 @@ const ground = `
   sand = mix(sand,vec3(.548,.462,.344),scree);
   sand = mix(sand,vec3(.253,.206,.155),rill*.8);
   sand = mix(sand,vec3(.186,.189,.086),mask.b*(.75+.25*clods));
-  vec2 offset = p - garden.xy;
-  vec2 plot = mat2(garden.z, -garden.w, garden.w, garden.z) * offset;
-  vec2 bed = abs(plot);
-  float radius = length(bed);
-  float boundary = -100.;
-  for (int i=0; i<GARDEN_SIDES; i++) boundary = max(boundary,dot(borders[i],vec3(plot,1.)));
-  float axis = min(bed.x,bed.y);
-  float path = min(axis,min(abs(radius-14.5),abs(radius-3.9)));
-  float edge = path + (dust-.5)*.14 + (clods-.5)*.16;
-  float planted = smoothstep(1.19,1.41,edge);
-  float insideBed = 1.-smoothstep(-.14,.08,boundary);
-  float threshold = (1.-smoothstep(-.4,5.8,boundary+drift.y*.72))*
-                    (1.-smoothstep(.84,1.65,axis+drift.x*.26));
-  float worn = max(threshold,insideBed*(1.-planted));
-  vec3 earth = mix(vec3(.157,.109,.068),vec3(.119,.151,.056),smoothstep(.26,.81,patches+.32*drift.y));
-  float sparse = smoothstep(7.,11.,-plot.x) * smoothstep(3.,7.,-plot.y) * smoothstep(15.,18.,radius);
-  earth = mix(earth,vec3(.351,.258,.165),sparse*(.64+.25*dust));
-  worn *= 1.-.55*sparse;
-  float field = (1.-smoothstep(20.6,21.5,abs(plot.y+5.5))) * smoothstep(46.7,47.5,-plot.x) * (1.-smoothstep(82.,96.,-plot.x));
-  sand = mix(sand,vec3(.31,.237,.149),field*(.71+.17*clods));
-  float rows = abs(fract((plot.x+drift.y*.35)*.54)-.5);
-  sand *= 1. - field*(.09+.17*patches)*smoothstep(.22,.49,rows);
-  sand = mix(sand,earth,insideBed);
-  vec2 nursery = abs(plot - vec2(9.5,56.25));
-  float soil = 1.-smoothstep(-.4,.36,max(nursery.x-15.,nursery.y-10.75)+drift.x*.23);
-  float bedRow = smoothstep(.65,1.5,min(nursery.y,abs(plot.x-7.5)));
-  sand = mix(sand,mix(vec3(.57,.45,.32),vec3(.154,.129,.068),bedRow),soil*(.91+.07*cos(plot.x*2.17)));
-  vec2 court = mat2(mosque.z, -mosque.w, mosque.w, mosque.z) * (p - mosque.xy);
-  float border = max(abs(court.y-11.3)-3.1,min(abs(court.x+3.),abs(court.x-16.))-6.);
-  float gate = abs(court.x - 7.45 + .13*(court.y-8.) + drift.x*.76);
-  float approach = (1.-smoothstep(.65,2.6,gate+drift.y*.43))*(1.-smoothstep(6.,14.,abs(court.y-17.)));
-  sand = mix(sand,vec3(.563,.445,.304),max(approach,road));
-  float walk = smoothstep(-.08,.24,boundary) * (1.-smoothstep(2.1,3.1,boundary+drift.x*.72));
-  float scuff = smoothstep(.18,.8,patches+.45*drift.y+.18*(dust-.5));
-  sand = mix(sand,vec3(.61,.485,.337),walk*(.64+.29*scuff));
-  sand = mix(sand,vec3(.642,.516,.366),worn*(.84+.16*scuff));
-  sand = mix(sand,earth,1.-smoothstep(-.21,.1,border));
+  ${civicPaths ? civic : `
+    float worn = 0., approach = 0., walk = 0., field = 0., insideBed = 0., edge = 0., scuff = 0.;
+    float border = 100., boundary = 100., axis = 100.;
+    sand = mix(sand,vec3(.563,.445,.304),road);
+  `}
   float verge = 4.*road*(1.-road);
   float rut = detail.g + .12*(dust-.5) + drift.y*.08;
   float tracks = smoothstep(.54,.9,rut) * (.08+.25*patches) * (1.-worn);
@@ -136,11 +105,14 @@ export function landscape(scene: T.Scene, { world, heights, surface, landforms }
     texture.flipY = false
     texture.anisotropy = 4
   }
+  const { civicPaths } = world.config.ground
+  mat.customProgramCacheKey = () => `soil-${civicPaths}-${detail.borders.value.length}`
   mat.onBeforeCompile = (s) => {
     s.defines = { ...s.defines, GARDEN_SIDES: detail.borders.value.length }
     Object.assign(s.uniforms, {
       ...detail,
-      survey: { value: surface },
+      surfaceMask: { value: surface },
+      pathRadius: { value: world.config.atlas.garden.pathRadius },
       landforms: { value: landforms },
       grain: { value: grain },
       extent: { value: world.extent },
@@ -149,16 +121,17 @@ export function landscape(scene: T.Scene, { world, heights, surface, landforms }
       'varying vec4 vGround;\n' +
       s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvGround=vec4(position,1.-normal.y);')
     s.fragmentShader =
-      'varying vec4 vGround; uniform sampler2D grain, survey, street, soilDetail, landforms; uniform vec3 town; uniform vec4 garden, mosque; uniform vec3 borders[GARDEN_SIDES]; uniform float extent;\n' +
+      'varying vec4 vGround; uniform sampler2D grain, surfaceMask, street, soilDetail, landforms; uniform vec3 town; uniform vec4 garden, mosque; uniform vec3 borders[GARDEN_SIDES]; uniform float extent, pathRadius;\n' +
       s.fragmentShader
-        .replace('#include <map_fragment>', ground)
+        .replace('#include <map_fragment>', ground(civicPaths))
         .replace('#include <roughnessmap_fragment>',
           'float roughnessFactor = clamp(mix(roughness,pebbles.a,.87) - .035*scree, .85, .98);')
         .replace('#include <normal_fragment_maps>', soilNormal)
         .replace('#include <fog_fragment>', atmosphere)
   }
-  const tiles: T.Mesh[] = []
-  const index = mesh.getIndex()!.array
+  const tiles: { land: T.Mesh; box: T.Box3 }[] = []
+  const index = mesh.getIndex()?.array
+  if (!index) throw Error('Missing terrain indices')
   const cells = n - 1
   const size = 128
   for (let j = 0; j < cells; j += size) {
@@ -191,7 +164,7 @@ export function landscape(scene: T.Scene, { world, heights, surface, landforms }
       const land = new T.Mesh(tile, mat)
       land.frustumCulled = false
       land.receiveShadow = true
-      tiles.push(land)
+      tiles.push({ land, box: tile.boundingBox })
       scene.add(land)
     }
   }
@@ -263,7 +236,7 @@ export function landscape(scene: T.Scene, { world, heights, surface, landforms }
     sky.position.copy(camera.position)
     camera.updateMatrixWorld()
     frustum.setFromProjectionMatrix(projection.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse))
-    for (const tile of tiles) tile.visible = frustum.intersectsBox(tile.geometry.boundingBox!)
+    for (const { land, box } of tiles) land.visible = frustum.intersectsBox(box)
     const p = camera.position
     fog.density = T.MathUtils.lerp(walkingFog, 0.000175, T.MathUtils.smoothstep(p.y, 55, 460))
     const x = Math.round(p.x / 20) * 20,
@@ -274,5 +247,8 @@ export function landscape(scene: T.Scene, { world, heights, surface, landforms }
       sun.shadow.needsUpdate = true
     }
   }
-  return { sky: updateSky, groundMaterial: mat }
+  return {
+    sky: updateSky, groundMaterial: mat,
+    textures: [surface, landforms, grain, detail.street.value, detail.soilDetail.value],
+  }
 }

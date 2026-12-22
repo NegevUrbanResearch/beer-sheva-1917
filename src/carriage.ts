@@ -2,10 +2,12 @@ import * as T from 'three'
 import { civicGarden } from './garden'
 import type { Terrain } from './world'
 
-export function carriage(parent: T.Group, { height, world }: Terrain, coach: T.Group) {
+export function carriage(parent: T.Group, { height, world }: Terrain, coach?: T.Group) {
+  const placement = world.config.scenery.carriage
+  if (!placement || !coach) return () => false
   const garden = civicGarden(world)
-  const [x, z] = garden.point(-25.2, 14.8)
-  const bearing = garden.angle + Math.PI / 4
+  const [x, z] = garden.point(...placement.at)
+  const bearing = garden.angle + T.MathUtils.degToRad(placement.angle)
   const c = Math.cos(bearing), s = Math.sin(bearing)
   const slopeX = (height(x + 2 * c, z + 2 * s) - height(x - 2 * c, z - 2 * s)) / 4
   const slopeZ = (height(x - s, z + c) - height(x + s, z - c)) / 2

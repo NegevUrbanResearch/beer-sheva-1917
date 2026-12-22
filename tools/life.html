@@ -4,10 +4,11 @@
 <canvas></canvas>
 <script type="module">
   import * as T from 'three'
-  import { town } from '/src/scene.ts'
+  import { createRenderer, createEraLayer } from '/src/scene.ts'
 
   const canvas = document.querySelector('canvas')
-  const { scene, terrain, renderer, camera, sky, solid, animate, advanceTrain, showTrain } = await town(canvas)
+  const renderer = createRenderer(canvas)
+  const { scene, terrain, camera, sky, solid, animate, trains } = await createEraLayer(renderer, '1917')
   renderer.setSize(1280, 800)
   camera.aspect = 1.6
   camera.fov = 43
@@ -17,10 +18,10 @@
     camera.position.set(...point(eye))
     camera.lookAt(...point(target))
     sky(camera)
-    if (train) showTrain(train, true)
+    if (train) trains.show(train, true)
     while (dt > 0) {
       const step = Math.min(dt, 0.05)
-      advanceTrain(step)
+      trains.advance(step)
       animate(step)
       dt -= step
     }

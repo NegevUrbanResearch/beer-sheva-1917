@@ -32,12 +32,7 @@
     <header>
       <div class="identity">
         <h1>Beer Sheva</h1>
-        <ol class="timeline" aria-label="Timeline">
-          <li aria-current="date">Spring 1917</li>
-          <li aria-disabled="true">1930</li>
-          <li aria-disabled="true">1948</li>
-          <li aria-disabled="true">Today</li>
-        </ol>
+        <ol class="timeline" id="timeline" aria-label="Timeline"></ol>
       </div>
       <nav aria-label="Explore">
         <div class="modes" role="group" aria-label="Travel mode">
@@ -131,7 +126,7 @@
       <section id="atlas" hidden>
         <h2>Town Map &amp; Places</h2>
         <div id="plan">
-          <canvas aria-label="Beer Sheva in spring 1917, north up"></canvas>
+          <canvas aria-label="Beer Sheva, north up"></canvas>
           <span id="place-pin" hidden></span>
           <button id="train-pin" aria-label="Follow locomotive" title="Follow train">
             <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#engine"/></svg>
@@ -155,7 +150,7 @@
           Press F to fly or land on foot. Use E to rise or Q to descend. Press H to hide or show the controls.
         </p>
         <p>Open the small map or press M. Choose a pin or a place to fly there. Move to skip the flight.</p>
-        <p>Select the locomotive or Follow train to travel alongside it. Drag to orbit the train.
+        <p id="train-help">Select the locomotive or Follow train to travel alongside it. Drag to orbit the train.
           Use WASD, Escape or Stop following to leave it.</p>
         <p>
           On touchscreens, move with the left pad and drag the view to look. Use the arrows to change height

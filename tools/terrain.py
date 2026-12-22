@@ -13,6 +13,11 @@ ORIGIN = (180200, 572400)
 SUN = (-145, 135, 160)
 
 
+def local_metres(east, north):
+    """Convert ITM (EPSG:2039) to the scene's east-positive X and south-positive Z."""
+    return east - ORIGIN[0], ORIGIN[1] - north
+
+
 def interpolate(a, x, y):
     i, j = np.floor(x).astype(int), np.floor(y).astype(int)
     dx, dy = x - i, y - j
@@ -90,15 +95,7 @@ def dry_braids(channels, rng):
     return .65*cv2.GaussianBlur(bed, (0, 0), .9) + .35*cv2.GaussianBlur(bed, (0, 0), 3.)
 
 
-def inferred_fallow():
-    plots = [
-        [(-218, 863), (-120, 816), (-47, 919), (-166, 966)],
-        [(-120, 816), (-14, 793), (64, 905), (-47, 919)],
-        [(-14, 793), (94, 795), (144, 877), (64, 905)],
-        [(161, 675), (250, 701), (287, 669), (193, 629)],
-        [(250, 701), (358, 747), (423, 681), (287, 669)],
-        [(358, 747), (514, 818), (557, 710), (423, 681)],
-    ]
+def inferred_fallow(plots):
     fields = np.zeros((EXTENT, EXTENT), np.float32)
     for i, plot in enumerate(plots):
         p = (np.array(plot, np.int32) + EXTENT) // 2
@@ -107,7 +104,7 @@ def inferred_fallow():
     return cv2.GaussianBlur(fields, (0, 0), .6)
 
 
-def landforms(ground, channels, surface):
+def landforms(ground, channels, surface, fallow):
     rng = np.random.default_rng(1917)
 
     def noise(metres):
@@ -132,7 +129,7 @@ def landforms(ground, channels, surface):
     open_ground = 1 - np.maximum(road, garden)
     rills *= (.78 + .19*clods) * (1 - .65*wash)
     drainage = np.maximum(rills, bed*wash*(.58+.25*patches+.15*clods+.13*noise(14)))
-    fields = inferred_fallow() * (1 - wash) * (.93 + .09*clods)
+    fields = inferred_fallow(fallow) * (1 - wash) * (.93 + .09*clods)
     tone = .07*noise(167) + .05*patches + .035*clods + fields
     tone += .19*np.tanh(2*curvature) - .17*drainage
     rgb = np.stack([exposure, drainage, tone], axis=2) * open_ground[:, :, None]
@@ -154,7 +151,7 @@ def shadow_volumes(building):
         yield -w, -d, w, d, heights.get(form or building["kind"], 4)
 
 
-def generate_terrain(tile, world, output):
+def generate_terrain(tile, world, output, fallow):
     half = np.r_[np.arange(0, EXTENT, 8), np.arange(EXTENT, 8193, 48)]
     axis = np.r_[-half[:0:-1], half]
     x, z = np.meshgrid(axis, axis)
@@ -216,7 +213,7 @@ def generate_terrain(tile, world, output):
     cover = Image.merge("RGBA", (surface.filter(ImageFilter.GaussianBlur(.8)), wash,
                                  grove.filter(ImageFilter.GaussianBlur(.55)), shade))
     cover.save(output / "surface.png")
-    landforms(ground[area, area], world["channels"], cover).save(output / "landforms.png")
+    landforms(ground[area, area], world["channels"], cover, fallow).save(output / "landforms.png")
 
 
 if __name__ == "__main__":

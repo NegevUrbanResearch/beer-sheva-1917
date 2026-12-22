@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { streetDistance } from './map'
+import { streetDistance } from './spatial'
 import type { Line } from './railway'
 import { Batch } from './structures'
 import type { trees } from './trees'
@@ -17,11 +17,12 @@ function limestone() {
 }
 
 export function bankDetails(scene: T.Scene, world: World, height: Height, main: Line, plants: ReturnType<typeof trees>) {
-  const rng = random(1917)
+  const { seed, trestle } = world.config.scenery
+  const rng = random(seed)
   const rocks = limestone()
   const colors = [0x836d53, 0xa48b6b, 0xb39f80, 0xc7b48f, 0xd5c3a2]
   const tracks = Object.values(world.tracks)
-  const orchard = world.gardens.find(g => g.kind === 'orchard')!
+  const orchard = world.gardens.find(g => g.kind === 'orchard')
   function cluster(x: number, z: number, size: number, scrub: boolean) {
     if (world.roads.some(r => streetDistance(r.points, x, z) < r.width / 2 + 3)) return
     const count = 4 + rng() * 4
@@ -51,7 +52,7 @@ export function bankDetails(scene: T.Scene, world: World, height: Height, main: 
         const slope = Math.hypot(height(x + 2, z) - height(x - 2, z), height(x, z + 2) - height(x, z - 2)) / 4
         if (slope < 0.08) continue
         const nearby = main.bridges.some(({ at: [a, b] }) => Math.hypot(x - a, z - b) < 140) ||
-          streetDistance(orchard.points, x, z) < 130
+          (orchard && streetDistance(orchard.points, x, z) < 130)
         if (rng() > (nearby ? slope * 2.5 : 0.04) || tracks.some(line => streetDistance(line, x, z) < 5)) continue
         cluster(x, z, 0.3 + Math.min(0.48, slope * 1.5) * rng(), rng() < 0.56)
       }
@@ -63,10 +64,10 @@ export function bankDetails(scene: T.Scene, world: World, height: Height, main: 
       for (let i = 1; i < spans; i++) {
         const s = offset + length * (i / spans - 0.5)
         for (const sign of [-1, 1]) {
-          const along = id === 'north' ? 1.55 : rng()
+          const along = id === trestle ? 1.55 : rng()
           const p = main.at(s + sign * along, side * (2.14 + 0.52 * rng()))
           cluster(p.x, p.z, 0.38 + rng() * 0.3, false)
-          if (id === 'north') continue
+          if (id === trestle) continue
           const q = main.at(s + sign * (1.16 + 0.35 * rng()), side * (0.3 + rng() * 1.9))
           cluster(q.x, q.z, 0.3 + rng() * 0.47, false)
         }

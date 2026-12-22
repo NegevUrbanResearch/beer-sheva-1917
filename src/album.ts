@@ -1,11 +1,10 @@
 import * as T from 'three'
-import cameras from '../data/cameras.json'
-
-const photographs = cameras.filter(camera => camera.public)
-export type View = (typeof photographs)[number]
+import type { View } from './world'
 
 export function album(
   canvas: HTMLCanvasElement,
+  photographs: View[],
+  signal: AbortSignal,
   open: () => void,
   lock: (view: View) => void,
   release: (explore: boolean) => void,
@@ -25,6 +24,11 @@ export function album(
   let index = photographs.findIndex(view => view.id === query.searchParams.get('photo'))
   let zoom = 1, x = 0, y = 0
 
+  signal.addEventListener('abort', () => {
+    scan.onpointermove = null
+    archive.removeAttribute('src')
+    comparison.querySelector('details')?.removeAttribute('open')
+  }, { once: true })
   archive.onload = () => {
     archive.style.visibility = 'visible'
     status.hidden = true
@@ -135,12 +139,17 @@ export function album(
     canvas.focus()
   }
 
-  el('photos').onclick = launch
-  el('next').onclick = () => show(index + 1)
-  el('prev').onclick = () => show(index - 1)
+  el('photos').hidden = !photographs.length
+  el('photos').onclick = photographs.length ? launch : null
+  el('next').onclick = photographs.length ? () => show(index + 1) : null
+  el('prev').onclick = photographs.length ? () => show(index - 1) : null
   el('restore').onclick = () => close(false)
   const explore = () => close(true)
   el('explore').onclick = explore
   if (index >= 0) launch()
+  else if (query.searchParams.has('photo')) {
+    query.searchParams.delete('photo')
+    history.replaceState(null, '', query)
+  }
   return { explore }
 }

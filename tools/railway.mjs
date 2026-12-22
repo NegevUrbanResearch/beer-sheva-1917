@@ -5,10 +5,10 @@ import { railPaths, railway } from '../src/railway.ts'
 import { train } from '../src/train.ts'
 import { terrainHeight } from '../src/world.ts'
 
-const world = JSON.parse(await readFile('public/world.json', 'utf8'))
+const world = JSON.parse(await readFile('public/eras/1917/world.json', 'utf8'))
 const survey = world.tracks
 world.tracks = railPaths(survey)
-const data = await readFile('public/ground.bin')
+const data = await readFile('public/eras/1917/ground.bin')
 const height = terrainHeight(world.axis, new Int16Array(data.buffer, data.byteOffset, data.length / 2))
 const scene = new T.Scene()
 const earth = new T.MeshBasicMaterial()
@@ -188,7 +188,7 @@ assert.ok(new T.Vector3().setFromMatrixColumn(parked, 0)
   .angleTo(new T.Vector3().setFromMatrixColumn(instance(wheels, 0), 0)) > 1, 'Driving wheels turn')
 assert.ok(boxcars.count >= 3 && boxcars.count <= 4)
 stageStation()
-const scan = JSON.parse(await readFile('data/cameras.json', 'utf8')).find(view => view.id === 'station')
+const scan = world.cameras.find(view => view.stageTrain)
 const camera = new T.PerspectiveCamera(scan.fov, scan.width / scan.height)
 camera.position.fromArray(scan.position)
 camera.rotation.set(scan.pitch, scan.yaw, scan.roll, 'YXZ')

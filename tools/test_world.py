@@ -6,8 +6,10 @@ from pathlib import Path
 import numpy as np
 from shapely import LineString, Point, Polygon, affinity, box, union_all
 
-from generate import compile_world, preservation_points
+from generate import compile_world, spring_1917
 from registration import DATA, project, target
+from survey_1917 import preservation_points
+from terrain import ORIGIN, local_metres
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -15,11 +17,25 @@ ROOT = Path(__file__).resolve().parents[1]
 class WorldTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.world = json.loads((ROOT / "public/world.json").read_text())
+        cls.world = json.loads((ROOT / "public/eras/1917/world.json").read_text("utf8"))
 
     def test_generated_features_match_sources(self):
-        for key, value in compile_world().items():
+        for key, value in spring_1917().items():
             self.assertEqual(self.world[key], value, key)
+
+    def test_local_metres_and_camera_scope(self):
+        east, north = ORIGIN
+        start = list(local_metres(east + 13.25, north + 2))
+        end = list(local_metres(east + 13.25, north - 17))
+        source = dict(roads=[dict(id="lane", points=[start, end], width=4)], buildings=[], crossings=[])
+        cameras = [{"era": "1917", "public": True}, {"era": "local", "public": False},
+                   {"era": "local", "public": True}]
+        other = compile_world("local", {}, source, cameras)
+        self.assertEqual(other["roads"][0]["points"], [[13.25, -2], [13.25, 17]])
+        self.assertEqual(other["cameras"], [cameras[2]])
+        self.assertEqual(self.world["era"], "1917")
+        self.assertEqual(len(self.world["cameras"]), 16)
+        self.assertTrue(all(c["era"] == "1917" and c["public"] for c in self.world["cameras"]))
 
     def test_holdouts(self):
         for point in DATA["west_checks"] + DATA["east_checks"]:
@@ -49,7 +65,7 @@ class WorldTest(unittest.TestCase):
         hall = next(b for b in self.world["buildings"] if b["kind"] == "mosque")
         angle = hall["bearing"]
         self.assertGreater(math.cos(angle), 0.9, "The gate faces south")
-        annex = json.loads((ROOT / "data/annex.json").read_text())
+        annex = json.loads((ROOT / "data/annex.json").read_text("utf8"))
         x, z = hall["at"]
         u, v = annex["x"], annex["z"]
         w, d = annex["width"] / 2, annex["depth"] / 2
@@ -57,8 +73,7 @@ class WorldTest(unittest.TestCase):
         court = affinity.rotate(footprint, angle, origin=(x, z), use_radians=True)
         for road in self.world["roads"]:
             self.assertGreater(court.distance(LineString(road["points"])), road["width"] / 2, road["id"])
-        cameras = json.loads((ROOT / "data/cameras.json").read_text())
-        photo = next(view for view in cameras if view["id"] == "mosque")
+        photo = next(view for view in self.world["cameras"] if view["id"] == "mosque")
         cx, _, cz = photo["position"]
         self.assertGreater(cz, z)
         half_angle = math.atan(math.tan(math.radians(photo["fov"] / 2)) * photo["width"] / photo["height"])
@@ -137,7 +152,7 @@ class WorldTest(unittest.TestCase):
                 self.assertLessEqual(abs(v) + d, b["depth"]/2 + .001, b["id"])
 
     def test_evidence(self):
-        plots = json.loads((ROOT / "data/town.json").read_text())["plots"]
+        plots = json.loads((ROOT / "data/town.json").read_text("utf8"))["plots"]
         occupied = [p for p in plots if p["kind"] not in ("orchard", "garden")]
         ids = {b["id"].split(".")[0] for b in self.world["buildings"]}
         for p in occupied:
@@ -146,7 +161,7 @@ class WorldTest(unittest.TestCase):
 
     def test_elevation(self):
         n = len(self.world["axis"])
-        grid = np.fromfile(ROOT / "public/ground.bin", "<i2").reshape(n, n) / 100 + self.world["datum"]
+        grid = np.fromfile(ROOT / "public/eras/1917/ground.bin", "<i2").reshape(n, n) / 100 + self.world["datum"]
         self.assertTrue(100 < grid.min() < grid.max() < 550)
         self.assertGreater(grid.max() - grid.min(), 40)
         self.assertTrue(np.all(np.diff(self.world["axis"]) > 0))

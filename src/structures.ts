@@ -1,9 +1,8 @@
 import * as T from 'three'
-import plan from '../data/annex.json'
-import { clothShop } from './map'
 import { surface } from './facades'
 import { ceremonialGate, landmark, size, stoneMaterial } from './landmarks'
-import { goodsShed, random, type Building, type Terrain } from './world'
+import type { Scenery } from './scenery'
+import { random, type Building, type Terrain } from './world'
 
 export class Batch {
   private readonly matrices: T.Matrix4[] = []
@@ -66,7 +65,6 @@ function local(parts: Batch, x: number, y: number, z: number, a: number) {
 
 const stone = [0xc1a282, 0xbba084, 0xe0cdae, 0xc9ac85, 0xd7ba97, 0xd3b994]
 const wood = [0x80634a, 0x8d7050, 0x566863, 0x855f47, 0x61513e]
-const counterOffset = 1.41
 
 function buildingParts() {
   const masonry = surface('stone')
@@ -89,7 +87,7 @@ function buildingParts() {
 
 type Parts = ReturnType<typeof buildingParts>
 
-function roof(b: Building, y: number, h: number, color: number, parts: Parts, rng: () => number) {
+function roof(b: Building, y: number, h: number, color: number, parts: Parts, gardenHouse: boolean, rng: () => number) {
   const { width: w, depth: d, at: [x, z], bearing: a } = b
   const part = local(parts.detail, x, y + h, z, a)
   const wall = local(parts.walls, x, y + h, z, a)
@@ -126,7 +124,7 @@ function roof(b: Building, y: number, h: number, color: number, parts: Parts, rn
     wall(color, 0, parapet / 2, sign * (d / 2 - 0.12), w, parapet, 0.24)
     wall(color, sign * (w / 2 - 0.12), parapet / 2, 0, 0.24, parapet, d - 0.48)
   }
-  if (b.id === 'garden-house.0.0') {
+  if (gardenHouse) {
     for (const sign of [-1, 1]) {
       for (let i = 0; i < 36; i++)
         part(color, (i - 17.5) * (w - 0.3) / 35, parapet + 0.12, sign * (d / 2 - 0.12), 0.25, 0.24, 0.24)
@@ -315,9 +313,9 @@ function groundOpenings(b: Building, gardenHouse: boolean, rng: () => number) {
   }
 }
 
-function build(b: Building, y: number, parts: Parts) {
+function build(b: Building, y: number, parts: Parts, scenery: Scenery) {
   const { walls, detail, sacks, timber } = parts
-  let seed = 1917
+  let seed = scenery.seed
   for (const c of b.id) seed = Math.imul(16777619, seed ^ c.charCodeAt(0))
   const rng = random(seed)
   const {
@@ -328,7 +326,7 @@ function build(b: Building, y: number, parts: Parts) {
     kind,
   } = b
   const part = local(detail, x, y, z, a)
-  const gardenHouse = b.id === 'garden-house.0.0'
+  const gardenHouse = b.id === scenery.gardenHouse
   const color = gardenHouse ? 0xefe2ca : stone[Math.floor(rng() * stone.length)]
   if (kind === 'hangar') {
     const h = Math.min(w * 0.35, 7)
@@ -367,7 +365,7 @@ function build(b: Building, y: number, parts: Parts) {
     : kind === 'hospital' || gardenHouse ? 5.1
     : levels === 2 ? 3.55 + rng() * 0.45
     : (arched ? 4.21 : 3.55) + rng() * 0.94
-  roof(b, y, levels * h, color, parts, rng)
+  roof(b, y, levels * h, color, parts, gardenHouse, rng)
   const trim = institution || shopfront ? 0xe0cbaa : rng() < 0.36 ? color : 0xe1c9a3
   const shutter = wood[Math.floor(rng() * wood.length)]
   const openings = groundOpenings(b, gardenHouse, rng)
@@ -399,7 +397,7 @@ function build(b: Building, y: number, parts: Parts) {
       face(trim, 0, h - 0.12, edge, length + 0.17, 0.15, 0.21)
       face(0xb09373, 0, h - 0.25, edge, length + 0.1, 0.1, 0.14)
     }
-    if (b.id === goodsShed && side === 0) {
+    if (b.id === scenery.goodsShed && side === 0) {
       wall(color, 0, 1.25, edge - 0.2, w, 5.5, 0.4)
       for (const bay of [-6.8, 0, 6.8]) {
         face(trim, bay, 3.34, edge, 4.12, 0.28, 0.42)
@@ -501,7 +499,7 @@ function build(b: Building, y: number, parts: Parts) {
         face(0x705e4a, u, top - 0.46, edge - 0.12, opening, 0.05, 0.04)
         continue
       }
-      const firstShop = b.id === clothShop && frontage
+      const firstShop = b.id === scenery.clothShop && frontage
       const shopKind = firstShop && i === entrance ? 'cloth' : firstShop && i === 0 ? 'closed' : 'shop'
       const bay: Bay = {
         u, edge, floor, top, width: opening, shutter,
@@ -528,7 +526,7 @@ function build(b: Building, y: number, parts: Parts) {
   }
 }
 
-function courtyard(b: Extract<Building, { inferredForm: 'courtyard' }>, terrain: Terrain['height'], parts: Parts) {
+function courtyard(b: Extract<Building, { inferredForm: 'courtyard' }>, terrain: Terrain['height'], parts: Parts, scenery: Scenery) {
   const { at: [x, z], bearing, court: { gate, front, parts: rectangles } } = b
   const c = Math.cos(bearing), s = Math.sin(bearing)
   const y = terrain(x - s * front, z + c * front)
@@ -552,7 +550,7 @@ function courtyard(b: Extract<Building, { inferredForm: 'courtyard' }>, terrain:
       width: wing ? depth : width,
       depth: wing ? width : depth,
       bearing: wing ? bearing + Math.sign(u) * Math.PI / 2 : bearing,
-    }, terrain(...at), parts)
+    }, terrain(...at), parts, scenery)
   }
   const spring = 2.53, crown = spring + gate / 2
   const fill = local(parts.spandrels, x, y, z, bearing)
@@ -570,28 +568,19 @@ function courtyard(b: Extract<Building, { inferredForm: 'courtyard' }>, terrain:
   }
 }
 
-function enclosure(scene: T.Scene, b: Building, terrain: Terrain['height'], walls: Batch, detail: Batch) {
+function enclosure(
+  scene: T.Scene, b: Building, terrain: Terrain['height'], walls: Batch, detail: Batch,
+  { gate: [gateLeft, gateRight], front, walls: runs }: NonNullable<Scenery['enclosure']>,
+) {
   const c = Math.cos(b.bearing), s = Math.sin(b.bearing)
   const [x, z] = b.at
-  const front = 16
-  const gateLeft = -14.9, gateRight = -10.9
   const mid = (gateLeft + gateRight) / 2
   const gate = ceremonialGate(gateRight - gateLeft)
   const gx = x + c * mid - s * front, gz = z + s * mid + c * front
   gate.position.set(gx, terrain(gx, gz), gz)
   gate.rotation.y = -b.bearing
   scene.add(gate)
-  const runs = [
-    [-30.5, -27, 27, -27],
-    [-30.5, -27, -30.5, front],
-    [27, -27, 27, front],
-    [-51, -2.5, -51, 5],
-    [-51, 5, -40.2, 5],
-    [-30.5, front, gateLeft, front],
-    [gateRight, front, 27, front],
-  ]
-  for (const [left, back, right, end] of runs) {
-    const railing = back === front || left === -51
+  for (const [left, back, right, end, railing] of runs) {
     const distance = Math.hypot(right - left, end - back)
     const n = Math.round(distance / (railing ? 3.42 : 4))
     const angle = b.bearing + Math.atan2(end - back, right - left)
@@ -649,26 +638,29 @@ function enclosure(scene: T.Scene, b: Building, terrain: Terrain['height'], wall
 }
 
 export function structures(scene: T.Scene, { world, height }: Terrain, annex: T.Group, cloth: T.Group) {
+  const { scenery } = world.config
+  const { annex: plan, clothShop, counterOffset } = scenery
   const parts = buildingParts()
   const { walls, detail, timber, sacks } = parts
   const compound = new Batch(new T.BoxGeometry(), surface('limestone'))
   const footprints: ((x: number, z: number) => boolean)[] = []
   for (const b of world.buildings) {
     if (b.inferredForm === 'courtyard') {
-      footprints.push(courtyard(b, height, parts))
+      footprints.push(courtyard(b, height, parts, scenery))
       continue
     }
     const [x, z] = b.at,
       y = height(x, z)
     let { width, depth } = b
-    const kind = b.id === 'shed-4' ? 'railwayHouse' : b.kind
+    const kind = b.id === scenery.railwayHouse ? 'railwayHouse' : b.kind
     if (kind === 'mosque' || kind === 'residence' || kind === 'gabled' ||
         kind === 'palace' || kind === 'station' || kind === 'waterTower' || kind === 'railwayHouse') {
-      if (b.kind === 'residence') footprints.push(enclosure(scene, b, height, compound, detail))
+      if (b.id === scenery.enclosure?.building)
+        footprints.push(enclosure(scene, b, height, compound, detail, scenery.enclosure))
       const model = landmark(kind, width, depth)
       model.position.set(x, y, z)
       model.rotation.y = -b.bearing
-      if (b.kind === 'mosque') {
+      if (b.id === scenery.mosque) {
         annex.position.set(plan.x, 0, plan.z)
         annex.traverse((node) => {
           if (node instanceof T.Mesh) {
@@ -682,7 +674,7 @@ export function structures(scene: T.Scene, { world, height }: Terrain, annex: T.
       const footprint = size(kind, width, depth)
       width = footprint[0]
       depth = footprint[1]
-    } else build(b, y, parts)
+    } else build(b, y, parts, scenery)
     const c = Math.cos(b.bearing),
       s = Math.sin(b.bearing)
     if (b.id === clothShop) {
@@ -697,7 +689,7 @@ export function structures(scene: T.Scene, { world, height }: Terrain, annex: T.
       const across = (u - x) * c + (v - z) * s,
         along = (v - z) * c - (u - x) * s
       if (
-        b.kind === 'mosque' &&
+        b.id === scenery.mosque &&
         Math.abs(across - plan.x) < plan.width / 2 + 0.37 &&
         Math.abs(along - plan.z) < plan.depth / 2 + 0.37 &&
         (across > plan.x + plan.width / 2 - plan.roomWidth - 0.37 ||
@@ -706,7 +698,7 @@ export function structures(scene: T.Scene, { world, height }: Terrain, annex: T.
         return true
       if (b.id === clothShop && Math.abs(across) < 1.18 && along > 0 && along < depth / 2 + counterOffset + 1.15)
         return true
-      if (b.id === 'garden-house.0.0' && Math.abs(across) < 1.2 && along > 0 && along < depth / 2 + 2.05)
+      if (b.id === scenery.gardenHouse && Math.abs(across) < 1.2 && along > 0 && along < depth / 2 + 2.05)
         return true
       if (b.kind === 'mosque') return Math.abs(across) < width / 2 + 0.82 && Math.abs(along) < depth / 2 + 0.82
       return (

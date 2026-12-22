@@ -1,32 +1,7 @@
 import * as T from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
+import type { Scenery } from './scenery'
 import type { Height, Point } from './world'
-
-type Activity = { walk: [Point, Point] } | { talk: [Point, Point] }
-
-const civic: Activity[] = [
-  { talk: [[-380.3, 119.7], [-379.3, 120.2]] },
-  { walk: [[-375.5, 151.6], [-338.8, 185.4]] },
-  { talk: [[-363.1, 188.6], [-362.9, 189.8]] },
-  { walk: [[-408.35, 174.2], [-407.8, 191.8]] },
-  { walk: [[-404.2, 203.3], [-377.7, 227.7]] },
-]
-const market: Activity[] = [
-  { walk: [[-338.4, 282], [-372, 251]] },
-  { walk: [[-323.7, 295.6], [-287, 329.4]] },
-  { walk: [[-237.8, 374.7], [-272.3, 342.9]] },
-  { talk: [[-245.85, 346.22], [-244.97, 347.06]] },
-]
-
-const outfits = [
-  [0x534a41, 0x383638, 0x873c34],
-  [0xd0b997, 0x58443a, 0x465458],
-  [0x48585b, 0x473d30, 0xb98b55],
-  [0x834634, 0x49342f, 0xc29661],
-  [0x8b795c, 0x534940, 0x65332b],
-  [0x35373b, 0x4c4142, 0xad864b],
-  [0xac9373, 0x484341, 0x754135],
-]
 
 function joint(parent: T.Bone | null, x: number, y: number) {
   const bone = new T.Bone()
@@ -35,7 +10,7 @@ function joint(parent: T.Bone | null, x: number, y: number) {
   return bone
 }
 
-function figure(index: number, bones: T.Bone[], parts: T.BufferGeometry[]) {
+function figure(index: number, outfits: Scenery['outfits'], bones: T.Bone[], parts: T.BufferGeometry[]) {
   const [shirt, trousers, sash] = outfits[index % outfits.length]
   const skin = [0x9b5c3c, 0xb2724c, 0x89492f, 0xb97f59][index % 4]
   const hair = index % 5 ? 0x30221d : 0x706259
@@ -47,7 +22,7 @@ function figure(index: number, bones: T.Bone[], parts: T.BufferGeometry[]) {
   const chest = joint(hips, 0, 0.1)
   const head = joint(chest, 0, 0.49)
   const oval = new T.SphereGeometry(1, 8, 5)
-  function add(bone: T.Bone, color: number, geometry: T.BufferGeometry, x = 0, y = 0, z = 0) {
+  function add(bone: T.Bone, color: T.ColorRepresentation, geometry: T.BufferGeometry, x = 0, y = 0, z = 0) {
     const origin = bone.getWorldPosition(new T.Vector3())
     geometry.translate(origin.x + x, origin.y + y, origin.z + z)
     const count = geometry.attributes.position.count
@@ -68,7 +43,7 @@ function figure(index: number, bones: T.Bone[], parts: T.BufferGeometry[]) {
     geometry.deleteAttribute('uv')
     parts.push(geometry)
   }
-  function cloth(bone: T.Bone, color: number, depth: number, profile: Point[]) {
+  function cloth(bone: T.Bone, color: T.ColorRepresentation, depth: number, profile: Point[]) {
     const shape = new T.LatheGeometry(profile.map(([y, r]) => new T.Vector2(r, y)), 12)
     add(bone, color, shape.scale(1, 1, depth))
   }
@@ -196,21 +171,20 @@ function contactShadows(count: number) {
   return new T.InstancedMesh(disk, material, 2 * count)
 }
 
-export function pedestrians(parent: T.Group, height: Height) {
+export function pedestrians(parent: T.Group, height: Height, { groups, outfits }: Scenery) {
   const updates: ((seconds: number) => void)[] = []
   let index = 0
-  const meshes = [civic, market].map(activities => {
+  const meshes = groups.map(activities => {
     const bones: T.Bone[] = [], parts: T.BufferGeometry[] = []
-    const actors = activities.flatMap(activity => {
-      if ('walk' in activity) return [{ from: activity.walk[0], to: activity.walk[1], walking: true }]
-      const [a, b] = activity.talk
-      return [{ from: a, to: b, walking: false }, { from: b, to: a, walking: false }]
+    const actors = activities.flatMap(({ kind, from, to }) => {
+      if (kind === 'walk') return [{ from, to, walking: true }]
+      return [{ from, to, walking: false }, { from: to, to: from, walking: false }]
     })
     const shade = contactShadows(actors.length)
     const bounds = new T.Box3()
     const roots = actors.map(({ from: [x, z], to: [a, b], walking }, i) => {
       const id = index++
-      const { hips, pose } = figure(id, bones, parts)
+      const { hips, pose } = figure(id, outfits, bones, parts)
       const root = new T.Group()
       root.add(hips)
       const size = 0.94 + id * 0.043 % 0.1

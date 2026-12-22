@@ -8,7 +8,7 @@
     "preview": "vite preview",
     "generate": "python tools/generate.py",
     "test": "python -m unittest discover -s tools && tsc --noEmit && node tools/railway.mjs",
-    "test:browser": "npm run build && node tools/browser.mjs"
+    "test:browser": "npm run build && node tools/browser.mjs && node tools/eras.mjs"
   },
   "dependencies": {
     "three": "^0.188.0",

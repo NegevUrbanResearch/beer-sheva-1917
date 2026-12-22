@@ -1,8 +1,9 @@
 import { type Camera, Vector3 } from 'three'
+import { byId } from './scenery'
 import { random, type Terrain } from './world'
 
-function rustle(context: AudioContext) {
-  const rng = random(1917)
+function rustle(context: AudioContext, seed: number) {
+  const rng = random(seed)
   const rate = 22050
   const buffer = context.createBuffer(1, 21 * rate, rate)
   const samples = buffer.getChannelData(0)
@@ -30,8 +31,11 @@ function rustle(context: AudioContext) {
 }
 
 function playGarden(context: AudioContext, { world, height }: Terrain) {
-  const { points } = world.gardens.find(({ kind }) => kind === 'garden')!
-  const buffer = rustle(context)
+  const zone = world.config.wind
+  if (!zone) return
+  const { points } = byId(world.gardens, zone.garden)
+  const buffer = rustle(context, zone.seed)
+  const voices: { source: AudioBufferSourceNode; panner: PannerNode }[] = []
   const volume = new GainNode(context, { gain: 0 })
   volume.connect(context.destination)
   volume.gain.setTargetAtTime(1, context.currentTime, 0.15)
@@ -41,26 +45,35 @@ function playGarden(context: AudioContext, { world, height }: Terrain) {
       z = (3 * b + d) / 4
     const panner = new PannerNode(context, {
       positionX: x,
-      positionY: height(x, z) + 2.5,
+      positionY: height(x, z) + zone.height,
       positionZ: z,
       distanceModel: 'linear',
-      refDistance: 10,
-      maxDistance: 105,
+      refDistance: zone.near,
+      maxDistance: zone.far,
     })
     const source = new AudioBufferSourceNode(context, { buffer, loop: true, playbackRate: 0.86 + i * 0.09 })
+    voices.push({ source, panner })
     source.connect(panner).connect(volume)
     source.start(0, (i * buffer.duration) / points.length)
+  }
+  return () => {
+    for (const { source, panner } of voices) {
+      source.stop()
+      source.disconnect()
+      panner.disconnect()
+    }
+    volume.disconnect()
   }
 }
 
 export function gardenSound(camera: Camera, terrain: Terrain) {
-  const toggle = document.querySelector<HTMLInputElement>('#sound')!
+  let toggle: HTMLInputElement | undefined
+  let stop: (() => void) | undefined
   const forward = new Vector3(),
     up = new Vector3()
-  toggle.disabled = !window.AudioContext
   let context: AudioContext | undefined
   function listen() {
-    if (!context || !toggle.checked) return
+    if (!context || !toggle?.checked) return
     const { listener } = context
     forward.set(0, 0, -1).applyQuaternion(camera.quaternion)
     up.set(0, 1, 0).applyQuaternion(camera.quaternion)
@@ -75,15 +88,26 @@ export function gardenSound(camera: Camera, terrain: Terrain) {
     listener.upZ.value = up.z
   }
   function sync() {
-    if (!toggle.checked || document.hidden) return context?.suspend()
+    if (!toggle?.checked || document.hidden) return context?.suspend()
     if (!context) {
       context = new AudioContext()
-      playGarden(context, terrain)
+      stop = playGarden(context, terrain)
     }
     listen()
     return context.resume()
   }
-  toggle.onchange = sync
-  document.addEventListener('visibilitychange', sync)
-  return listen
+  function connect(input: HTMLInputElement) {
+    toggle = input
+    toggle.disabled = !window.AudioContext || !terrain.world.config.wind
+    toggle.checked = false
+    toggle.onchange = sync
+    document.addEventListener('visibilitychange', sync)
+  }
+  function dispose() {
+    document.removeEventListener('visibilitychange', sync)
+    if (toggle) toggle.onchange = null
+    stop?.()
+    return context?.close()
+  }
+  return { listen, connect, dispose }
 }

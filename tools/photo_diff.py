@@ -167,23 +167,46 @@ def compare(camera, folder, grid):
     print(name, camera['date'], folder / 'overlay.png', flush=True)
 
 
+def check_baseline(before, after):
+    for file in ('structural.png', 'overlay.png', 'scores.json'):
+        if (before / file).read_bytes() != (after / file).read_bytes():
+            raise ValueError(f'{after / file} differs from baseline')
+    with Image.open(before / 'canvas.png') as a, Image.open(after / 'canvas.png') as b:
+        if a.size != b.size or a.mode != b.mode:
+            raise ValueError(f'{after} capture dimensions or channels changed')
+        delta = np.abs(np.asarray(a, dtype=np.int16) - np.asarray(b))
+    changed = np.count_nonzero(delta.any(axis=2))
+    print(f'{after.name}: normal pixels changed {changed}, maximum channel delta {delta.max()}')
+    if delta.max() > 1:
+        raise ValueError(f'{after} exceeds one color level of render variation')
+
+
 def main():
     cameras = json.loads((ROOT / 'data/cameras.json').read_text(encoding='utf8'))
-    views = {c['id']: c for c in cameras if c['public']}
+
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument('ids', nargs='*', help='camera IDs (default all public views)')
     parser.add_argument('--out', type=Path, default=ROOT / 'output/photo-diff')
     parser.add_argument('--grid', type=int, choices=(2, 3), default=2)
     parser.add_argument('--reuse', action='store_true', help='reprocess canvas.png and structural.png without Chrome')
+    parser.add_argument('--era', default='1917')
+    parser.add_argument('--baseline', type=Path, help='check structural and normal captures against a prior run')
     args = parser.parse_args()
+    views = {c['id']: c for c in cameras if c['public'] and c['era'] == args.era}
+    if not views:
+        parser.error('no public cameras for ' + args.era)
     ids = args.ids or list(views)
     if unknown := set(ids) - views.keys():
         parser.error('unknown camera IDs: ' + ', '.join(sorted(unknown)))
     out = args.out.resolve()
+    if args.baseline and args.baseline.resolve() == out:
+        parser.error('choose a separate output folder')
     if not args.reuse:
-        subprocess.run(['node', 'tools/photo_capture.mjs', out, *ids], cwd=ROOT, check=True)
+        subprocess.run(['node', 'tools/photo_capture.mjs', out, '--era', args.era, *ids], cwd=ROOT, check=True)
     for name in ids:
         compare(views[name], out / name, args.grid)
+        if args.baseline:
+            check_baseline(args.baseline / name, out / name)
 
 
 if __name__ == '__main__':

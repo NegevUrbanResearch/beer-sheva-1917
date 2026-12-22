@@ -1,0 +1,555 @@
+{
+  "ground": {
+    "town": [-664, -88, 768],
+    "civicPaths": true
+  },
+  "models": {
+    "annex": "annex.glb",
+    "gardener": "gardener.glb",
+    "fountain": "fountain.glb",
+    "cloth": "cloth.glb",
+    "carriage": "carriage.glb"
+  },
+  "wind": {
+    "garden": "civic-garden",
+    "seed": 1917,
+    "height": 2.5,
+    "near": 10,
+    "far": 105
+  },
+  "railway": {
+    "station": "station-0",
+    "photo": {
+      "along": 53.3,
+      "bed": 14.62
+    }
+  },
+  "train": {
+    "bridge": "south"
+  },
+  "atlas": {
+    "places": [
+      {
+        "id": "mosque",
+        "pin": {
+          "name": "Mosque",
+          "at": [-384.43, 100.48],
+          "dx": 48,
+          "dy": -54
+        },
+        "name": "Great Mosque",
+        "description": "Look across the street toward the south gate and prayer hall.",
+        "at": [-374.93, 135.48000000000002],
+        "target": [-379.43, 99.58],
+        "tilt": 0.17
+      },
+      {
+        "id": "garden",
+        "name": "Civic garden",
+        "description": "The March aerial shows the paths. The gardener is an imagined scene.",
+        "at": [-373.5, 180.34],
+        "target": [-331.5, 141.34],
+        "tilt": 0.085
+      },
+      {
+        "id": "market",
+        "pin": {
+          "name": "Market",
+          "at": [-275.22, 331.29],
+          "dx": 74,
+          "dy": 14
+        },
+        "name": "Market street",
+        "description": "The first row on the left includes an imagined cloth shop. Photographs suggest the shopfronts.",
+        "at": [-374.85, 239.35],
+        "target": [-128.15, 466.84],
+        "tilt": 0.015
+      },
+      {
+        "id": "orchard",
+        "pin": {
+          "name": "Orchard",
+          "at": [-272.39, 524],
+          "dx": -20,
+          "dy": 54
+        },
+        "name": "Orange garden",
+        "description": "The survey marks an orchard above the wadi.",
+        "at": [-260.39, 540],
+        "target": [-232.39, 572],
+        "tilt": 0
+      },
+      {
+        "id": "station",
+        "pin": {
+          "name": "Station",
+          "at": [-674.2, -320.66],
+          "dx": 0,
+          "dy": -54
+        },
+        "name": "Railway station",
+        "description": "Watch the steam train stop on the inner track. The passing loop and timetable are inferred.",
+        "train": "station",
+        "at": [-645.2, -326.66],
+        "target": [-669.2, -327.66],
+        "tilt": 0.05
+      },
+      {
+        "id": "bridge",
+        "pin": {
+          "name": "Viaduct",
+          "at": [1038.993976666174, 939.6216277344728],
+          "dx": 0,
+          "dy": 54
+        },
+        "name": "Railway bridge",
+        "description": "Watch the train cross the stone arches over the dry channel.",
+        "train": "bridge",
+        "at": [1001.9939766661739, 976.6216277344728],
+        "target": [1038.993976666174, 939.6216277344728],
+        "tilt": 0.045
+      },
+      {
+        "id": "well",
+        "name": "Wells",
+        "description": "One of five mapped wells. The stonework is inferred.",
+        "at": [650.16, 704.83],
+        "target": [645.16, 713.83],
+        "tilt": -0.05
+      },
+      {
+        "id": "airfield",
+        "name": "Aerodrome",
+        "description": "Possible surviving shelters. Spring occupancy is unknown.",
+        "at": [-231.04, -1069.16],
+        "target": [-200.04, -1095.16],
+        "tilt": 0.035
+      },
+      {
+        "id": "residence",
+        "name": "Governor’s residence",
+        "description": "The hipped roof and balcony face the garden. The gabled house stands across the adjoining street.",
+        "at": [-343.5, 166.34],
+        "target": [-331.5, 141.34],
+        "tilt": 0.155
+      },
+      {
+        "id": "palace",
+        "pin": {
+          "name": "Palace",
+          "at": [-427.8, 186.11],
+          "dx": -76,
+          "dy": 0
+        },
+        "name": "Government palace",
+        "description": "Three arches face the road beside the garden.",
+        "at": [-406.9910030184426, 166.5098085005817],
+        "target": [-427.8, 186.11],
+        "tilt": 0.16
+      },
+      {
+        "id": "palace-street",
+        "name": "Palace street view",
+        "description": "A two-horse carriage waits beside the garden. Its position and driver are inferred.",
+        "at": [-410.6499103186275, 182.86286318063011],
+        "target": [-405.64203837908144, 182.44907744246711],
+        "tilt": -0.12
+      },
+      {
+        "id": "fountain",
+        "name": "Garden fountain",
+        "description": "Wartime photographs show the column and basin. The stonework and water level are estimates.",
+        "at": [-369.0004261353562, 196.11920005276156],
+        "target": [-377.08500000000004, 188.66000000000003],
+        "tilt": 0.14
+      },
+      {
+        "id": "court",
+        "name": "Above the mosque court",
+        "description": "Fly over the portico and the three rooms opposite it.",
+        "at": [-363.43, 109.48],
+        "target": [-374.43, 98.48],
+        "tilt": -0.77,
+        "altitude": 17
+      },
+      {
+        "id": "trestle",
+        "pin": {
+          "name": "Trestle",
+          "at": [765.7180784446158, 249.85279592323795],
+          "dx": 0,
+          "dy": -54
+        },
+        "name": "Timber trestle",
+        "description": "See the timber supports at the northern crossing. The photograph’s location is uncertain.",
+        "at": [735.7180784446158, 270.852795923238],
+        "target": [765.7180784446158, 249.85279592323795],
+        "tilt": 0.07
+      },
+      {
+        "id": "overview",
+        "name": "Above the Old City",
+        "description": "Fly over the grid, railway and wadi.",
+        "at": [42.56999999999999, 810.48],
+        "target": [-264.43, 230.48000000000002],
+        "tilt": -0.675,
+        "altitude": 497
+      }
+    ],
+    "labels": {
+      "town": "Beer Sheva",
+      "district": "Old City",
+      "districtCenter": [-250, 320],
+      "districtRadius": 405,
+      "region": "Negev",
+      "garden": "Civic garden",
+      "orchard": "Orange garden",
+      "wells": "Wells",
+      "crossings": "Railway bridge",
+      "market": "Market street",
+      "verge": 6,
+      "buildings": {
+        "mosque": {
+          "name": "Great Mosque"
+        },
+        "station": {
+          "name": "Railway station"
+        },
+        "waterTower": {
+          "name": "Railway water tower"
+        },
+        "hangar": {
+          "name": "Aerodrome"
+        },
+        "hospital": {
+          "name": "Hospital area"
+        },
+        "residence": {
+          "name": "Governor’s residence"
+        },
+        "gabled": {
+          "name": "Gabled house",
+          "radius": 18
+        },
+        "palace": {
+          "name": "Government palace",
+          "priorityRadius": 39
+        }
+      },
+      "landmarks": {
+        "great-mosque": {
+          "name": "Mosque",
+          "reach": 91
+        },
+        "government-palace": {
+          "name": "Palace",
+          "reach": 91
+        },
+        "garden-east.0.0": {
+          "name": "Shops",
+          "reach": 101
+        }
+      }
+    },
+    "garden": {
+      "corners": [
+        [-22.4, -22.7],
+        [25.4, -22.7],
+        [27.5, 0],
+        [25.4, 23.8],
+        [-10.4, 23.8],
+        [-25.4, 8.8],
+        [-25.4, 0]
+      ],
+      "gates": [
+        [0, -22.7],
+        [27.5, 0],
+        [0, 23.8],
+        [-25.4, 0]
+      ],
+      "basinRadius": 2.6,
+      "pathRadius": 14.5,
+      "approaches": [
+        [-6, -40.4, 6, 0],
+        [-35.4, -16, 35.4, 16],
+        [-16, -34.4, 16, 34.4]
+      ],
+      "fences": [
+        {
+          "kind": "gate",
+          "bays": 7,
+          "from": [-1.7, -22.7],
+          "to": [-22.4, -22.7],
+          "inset": 0
+        },
+        {
+          "kind": "gate",
+          "bays": 8,
+          "from": [1.7, -22.7],
+          "to": [25.4, -22.7],
+          "inset": 0
+        },
+        {
+          "kind": "gate",
+          "bays": 4,
+          "from": [27.25, -2.7],
+          "to": [25.4, -22.7],
+          "inset": 0
+        },
+        {
+          "kind": "gate",
+          "bays": 5,
+          "from": [27.34, 1.8],
+          "to": [25.4, 23.8],
+          "inset": 0
+        },
+        {
+          "kind": "gate",
+          "bays": 7,
+          "from": [1.7, 23.8],
+          "to": [25.4, 23.8],
+          "inset": 0
+        },
+        {
+          "kind": "gate",
+          "bays": 3,
+          "from": [-1.7, 23.8],
+          "to": [-10.4, 23.8],
+          "inset": 0
+        },
+        {
+          "kind": "gate",
+          "bays": 2,
+          "from": [-25.4, 1.7],
+          "to": [-25.4, 8.8],
+          "inset": 0.2
+        },
+        {
+          "kind": "gate",
+          "bays": 7,
+          "from": [-25.18, -1.7],
+          "to": [-22.4, -22.7],
+          "inset": 0.2
+        },
+        {
+          "kind": "cut",
+          "bays": 6,
+          "from": [-10.4, 23.8],
+          "to": [-25.4, 8.8],
+          "inset": 0
+        },
+        {
+          "kind": "field",
+          "bays": 7,
+          "from": [-47.2, -26.6],
+          "to": [-47.2, -1.4],
+          "inset": 0
+        },
+        {
+          "kind": "field",
+          "bays": 4,
+          "from": [-47.2, 2.2],
+          "to": [-47.2, 15.8],
+          "inset": 0
+        },
+        {
+          "kind": "field",
+          "bays": 5,
+          "from": [-47.2, -26.6],
+          "to": [-65.2, -26.6],
+          "inset": 0
+        }
+      ]
+    }
+  },
+  "scenery": {
+    "seed": 1917,
+    "goodsShed": "shed-17",
+    "trestle": "north",
+    "clothShop": "garden-east.0.0",
+    "counterOffset": 1.41,
+    "gardenHouse": "garden-house.0.0",
+    "railwayHouse": "shed-4",
+    "mosque": "great-mosque",
+    "enclosure": {
+      "building": "governor",
+      "gate": [-14.9, -10.9],
+      "front": 16,
+      "walls": [
+        [-30.5, -27, 27, -27, false],
+        [-30.5, -27, -30.5, 16, false],
+        [27, -27, 27, 16, false],
+        [-51, -2.5, -51, 5, true],
+        [-51, 5, -40.2, 5, true],
+        [-30.5, 16, -14.9, 16, true],
+        [-10.9, 16, 27, 16, true]
+      ]
+    },
+    "garden": {
+      "gardener": [1.9, -15.9],
+      "curbs": [
+        [
+          [-25, -25],
+          [27, -25]
+        ],
+        [
+          [-25, -25],
+          [-26.9, -9]
+        ],
+        [
+          [27, -25],
+          [30, -2]
+        ],
+        [
+          [30, 1.8],
+          [28.7, 26]
+        ],
+        [
+          [28.7, 26],
+          [3, 26]
+        ]
+      ],
+      "nursery": [-4, 47],
+      "treeRow": [-8, 8, 14, 20],
+      "border": [
+        {
+          "kind": "tree",
+          "at": [-52, 9],
+          "height": 6.4
+        },
+        {
+          "kind": "hedge",
+          "x": -47.7,
+          "from": -24,
+          "to": 15
+        },
+        {
+          "kind": "tree",
+          "at": [-31, 6],
+          "height": 4.2
+        }
+      ],
+      "curb": {
+        "x": -32.7,
+        "from": -23,
+        "to": 6,
+        "trees": [-22, -18, -14, -10, -3, 3]
+      }
+    },
+    "treeRows": [
+      {
+        "road": "civic-street",
+        "segment": 0,
+        "along": [187, 196, 205, 214, 223, 232],
+        "across": [-7.8],
+        "height": 2.71,
+        "variation": 1.22
+      },
+      {
+        "road": "civic-street",
+        "segment": 0,
+        "along": [259, 268, 277, 286, 295],
+        "across": [-7.8, 7.8],
+        "height": 2.71,
+        "variation": 1.22
+      },
+      {
+        "road": "garden-street",
+        "segment": 2,
+        "along": [-22, -16, -10, 10, 14.5, 19, 23.5, 28, 31.8, 37.05, 44, 49, 54, 59],
+        "across": [7.2],
+        "height": 2.61,
+        "variation": 1.04
+      }
+    ],
+    "marketRoad": "market-road",
+    "wiredSegments": 4,
+    "verges": ["civic-street", "garden-street", "palace-lane", "courthouse-lane", "market-road"],
+    "courtBeds": [
+      [-9, 3],
+      [10, 22]
+    ],
+    "courtShrubs": [-7.8, -5.5, -3.2, -0.9, 1.4, 11.7, 14.1, 16.5, 18.8, 20.9],
+    "carriage": {
+      "at": [-25.2, 14.8],
+      "angle": 45
+    },
+    "stalls": [
+      {
+        "kind": "grain",
+        "building": "bazaar-south.0.0",
+        "offset": 12.77
+      },
+      {
+        "kind": "cafe",
+        "building": "bazaar-east.0.2",
+        "offset": -3.28
+      },
+      {
+        "kind": "fruit",
+        "building": "bazaar-east.0.4",
+        "offset": -3.28
+      }
+    ],
+    "outfits": [
+      ["#534a41", "#383638", "#873c34"],
+      ["#d0b997", "#58443a", "#465458"],
+      ["#48585b", "#473d30", "#b98b55"],
+      ["#834634", "#49342f", "#c29661"],
+      ["#8b795c", "#534940", "#65332b"],
+      ["#35373b", "#4c4142", "#ad864b"],
+      ["#ac9373", "#484341", "#754135"]
+    ],
+    "groups": [
+      [
+        {
+          "kind": "talk",
+          "from": [-380.3, 119.7],
+          "to": [-379.3, 120.2]
+        },
+        {
+          "kind": "walk",
+          "from": [-375.5, 151.6],
+          "to": [-338.8, 185.4]
+        },
+        {
+          "kind": "talk",
+          "from": [-363.1, 188.6],
+          "to": [-362.9, 189.8]
+        },
+        {
+          "kind": "walk",
+          "from": [-408.35, 174.2],
+          "to": [-407.8, 191.8]
+        },
+        {
+          "kind": "walk",
+          "from": [-404.2, 203.3],
+          "to": [-377.7, 227.7]
+        }
+      ],
+      [
+        {
+          "kind": "walk",
+          "from": [-338.4, 282],
+          "to": [-372, 251]
+        },
+        {
+          "kind": "walk",
+          "from": [-323.7, 295.6],
+          "to": [-287, 329.4]
+        },
+        {
+          "kind": "walk",
+          "from": [-237.8, 374.7],
+          "to": [-272.3, 342.9]
+        },
+        {
+          "kind": "talk",
+          "from": [-245.85, 346.22],
+          "to": [-244.97, 347.06]
+        }
+      ]
+    ]
+  }
+}
