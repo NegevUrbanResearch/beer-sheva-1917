@@ -3,6 +3,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { load, type World } from './world'
 import { byId } from './scenery'
 import { soundscape } from './sound'
+import { createPostPipeline, lightEra } from './lighting'
 import { landscape } from './landscape'
 import { policeStation } from './tegart'
 import { structures } from './structures'
@@ -71,12 +72,14 @@ export function createRenderer(canvas: HTMLCanvasElement, structural = false, ca
   })
   renderer.shadowMap.enabled = !structural
   renderer.shadowMap.type = T.PCFShadowMap
-  return renderer
+  renderer.outputColorSpace = T.SRGBColorSpace
+  renderer.toneMapping = structural ? T.NoToneMapping : T.AgXToneMapping
+  return { renderer, post: createPostPipeline(renderer) }
 }
 
 export type EraLayer = Awaited<ReturnType<typeof createEraLayer>>
 
-export async function createEraLayer(renderer: T.WebGLRenderer, era: string) {
+export async function createEraLayer({ renderer, post }: ReturnType<typeof createRenderer>, era: string) {
   const camera = new T.PerspectiveCamera(65, 1, 0.14, 9700)
   const scene = new T.Scene()
   const loader = new GLTFLoader()
@@ -136,13 +139,14 @@ export async function createEraLayer(renderer: T.WebGLRenderer, era: string) {
     const plain = new T.MeshLambertMaterial({ side: T.DoubleSide, color: 0xcccccc })
     const colored = new T.MeshLambertMaterial({ side: T.DoubleSide, vertexColors: true })
     scene.traverse(object => {
-      if (object.name === 'sky' || object.name === 'vegetation' || object.name === 'ground-detail') object.visible = false
+      if (object.name === 'contact' || object.name === 'vegetation' || object.name === 'ground-detail') object.visible = false
       if (object instanceof T.Mesh) {
         collect(object.material)
         object.material = object.geometry.hasAttribute('color') ? colored : plain
       }
     })
   }
+  const lighting = lightEra(renderer, post, scene, camera, terrain)
   const solid = (x: number, z: number) =>
     wall(x, z) || obstacle(x, z) || parked.blocked(x, z) || stalls(x, z) || !!fort?.(x, z)
   const tend = gardener && gardenWork(gardener.scene)
@@ -173,10 +177,11 @@ export async function createEraLayer(renderer: T.WebGLRenderer, era: string) {
   function dispose() {
     if (lifetime.signal.aborted) return
     lifetime.abort()
+    lighting.dispose?.()
     const maps = new Set<T.Texture>(textures)
     const geometry = new Set<T.BufferGeometry>()
     scene.traverse(object => {
-      if (object instanceof T.DirectionalLight) object.shadow.dispose()
+      if (object.customDepthMaterial) collect(object.customDepthMaterial)
       if (object instanceof T.SkinnedMesh) object.skeleton.dispose()
       if (object instanceof T.InstancedMesh) object.dispose()
       if (object instanceof T.Mesh || object instanceof T.Points || object instanceof T.Line) {
@@ -198,7 +203,7 @@ export async function createEraLayer(renderer: T.WebGLRenderer, era: string) {
     return sound.dispose()
   }
   return {
-    camera, scene, daily, terrain, sky, solid, floor, animate, trains, sound,
+    camera, scene, daily, terrain, sky, solid, floor, animate, trains, sound, lighting,
     signal: lifetime.signal, dispose,
   }
 }

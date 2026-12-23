@@ -1,5 +1,6 @@
 import * as THREE from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
+import { windowGlass } from './lighting'
 import { noise, reliefNormal } from './relief'
 import { random } from './world'
 
@@ -93,6 +94,7 @@ export function stoneMaterial() {
 
 class Masonry {
   private parts: THREE.BufferGeometry[] = []
+  private panes: THREE.BufferGeometry[] = []
   private frame = new THREE.Matrix4()
 
   faceOutward(x: number, z: number, yaw = 0) {
@@ -109,6 +111,14 @@ class Masonry {
     const colors = new Float32Array(count * 3)
     for (let i = 0; i < count; i++) paint.toArray(colors, i * 3)
     geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3))
+    if (color === glass) {
+      const center = new THREE.Vector3(x, y, z).applyMatrix4(this.frame)
+      const centers = new Float32Array(count * 3)
+      for (let i = 0; i < count; i++) center.toArray(centers, i * 3)
+      geometry.setAttribute('paneCenter', new THREE.BufferAttribute(centers, 3))
+      this.panes.push(geometry)
+      return
+    }
     geometry.setAttribute(
       '_coursed',
       new THREE.BufferAttribute(new Float32Array(count).fill(color === ashlar ? 1 : 0), 1),
@@ -119,6 +129,13 @@ class Masonry {
   mesh() {
     const mesh = new THREE.Mesh(mergeGeometries(this.parts), stoneMaterial())
     mesh.castShadow = mesh.receiveShadow = true
+    if (this.panes.length) {
+      const material = windowGlass()
+      material.vertexColors = true
+      const panes = new THREE.Mesh(mergeGeometries(this.panes), material)
+      panes.castShadow = panes.receiveShadow = true
+      mesh.add(panes)
+    }
     return mesh
   }
 
@@ -349,7 +366,7 @@ function mosqueEntrance(m: Masonry) {
   m.box(base, 0, -0.6, 1.64, 3.08, 0.79, 0.78)
   m.box(trim, 0, 0.19, 1.42, 2.99, 0.15, 0.79)
 
-  m.box(glass, 0, 0.39, 0.033, 2.23, 3.53, 0.05)
+  m.box(0x292420, 0, 0.39, 0.033, 2.23, 3.53, 0.05)
   const marble = 0xe4decc
   for (const side of [-1, 1]) {
     const center = side * 0.54
@@ -405,7 +422,7 @@ function mosquePortico(m: Masonry) {
   m.faceOutward(9.58, 0.84, pi / 2)
   arcade(m, 4, 2.57, 6.43)
   m.faceOutward(7.5, 6.03, pi)
-  m.box(glass, 0, 0.37, 0.03, 2.23, 3.53, 0.05)
+  m.box(0x292420, 0, 0.37, 0.03, 2.23, 3.53, 0.05)
   for (const side of [-1, 1]) {
     const x = side * 0.54
     m.box(wood, x, 0.39, 0.09, 1.05, 3.46, 0.1)

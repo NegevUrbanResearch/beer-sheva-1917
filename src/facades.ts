@@ -1,6 +1,6 @@
 import * as T from 'three'
 import { noise, reliefNormal } from './relief'
-import type { Building } from './world'
+import type { Building, Height } from './world'
 
 export const finishes = {
   plain: { shutters: [0x6e5540, 0x665747, 0x554333], coping: 0xc4ac89, parapet: 0.13 },
@@ -67,4 +67,65 @@ export function surface(finish: 'stone' | 'limestone' | 'boards') {
       ).replace('#include <normal_fragment_maps>', reliefNormal)
   }
   return material
+}
+
+export function footprintShade(height: Height) {
+  const vertices: number[] = [], opacity: number[] = [], indices: number[] = []
+
+  function add(x: number, z: number, width: number, depth: number, bearing = 0) {
+    for (let side = 0; side < 4; side++) {
+      const angle = bearing - side * Math.PI / 2
+      const c = Math.cos(angle), s = Math.sin(angle)
+      const length = side % 2 ? depth : width
+      const edge = (side % 2 ? width : depth) / 2
+      const steps = Math.ceil(length / 1.5)
+      for (let i = 0; i <= steps; i++) {
+        const k = vertices.length / 3
+        for (const offset of [0, 0.85]) {
+          const u = (i / steps - 0.5) * (length + 2 * offset)
+          const v = edge + offset
+          const a = x + c * u - s * v, b = z + s * u + c * v
+          vertices.push(a, height(a, b) + 0.014, b)
+          opacity.push(offset === 0 ? 0.21 : 0)
+        }
+        if (i < steps) indices.push(k, k + 1, k + 2, k + 2, k + 1, k + 3)
+      }
+    }
+  }
+
+  function draw(parent: T.Object3D) {
+    const geometry = new T.BufferGeometry()
+    geometry.setAttribute('position', new T.Float32BufferAttribute(vertices, 3))
+    geometry.setAttribute('occlusion', new T.Float32BufferAttribute(opacity, 1))
+    geometry.setIndex(indices)
+    // Black contact shading works in either color space. Sharing the program
+    // across direct and HDR draws also keeps the same camera uniforms current.
+    const mesh = new T.Mesh(geometry, new T.RawShaderMaterial({
+      glslVersion: T.GLSL3, transparent: true, depthWrite: false,
+      polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1,
+      vertexShader: `
+        uniform mat4 projectionMatrix, viewMatrix, modelMatrix;
+        in vec3 position;
+        in float occlusion;
+        out float shade;
+        void main() {
+          vec4 eye = viewMatrix * modelMatrix * vec4(position, 1.);
+          shade = occlusion * (1. - smoothstep(65., 450., -eye.z));
+          gl_Position = projectionMatrix * eye;
+        }`,
+      fragmentShader: `
+        precision highp float;
+        uniform float logDepthBufFC;
+        in float shade;
+        out vec4 color;
+        void main() {
+          gl_FragDepth = log2(1. + 1. / gl_FragCoord.w) * logDepthBufFC * .5;
+          color = vec4(0., 0., 0., shade);
+        }`,
+    }))
+    mesh.name = 'contact'
+    parent.add(mesh)
+  }
+
+  return { add, draw }
 }
