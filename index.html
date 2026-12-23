@@ -122,7 +122,7 @@
         </label>
         <div class="magnification" role="group" data-aria="zoom">
           <button id="smaller" data-aria="out">−</button>
-          <button id="fit" data-aria="reset" data-title="reset">1×</button>
+          <button id="fit" dir="ltr" data-aria="reset" data-title="reset">1×</button>
           <button id="larger" data-aria="in">+</button>
         </div>
         <button id="explore" data-text="explore">להמשיך מכאן</button>
@@ -183,14 +183,14 @@
           </div>
           <p data-text="alignment"></p>
           <h3 data-text="credits"></h3>
-          <p><span data-text="streetSource"></span> <a dir="ltr" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a> ·
+          <p><span data-text="streetSource"></span> <a class="osm-credit" dir="ltr" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a> ·
             <a id="street-data" download="streets.json" data-text="download"></a>
             <a href="https://opendatacommons.org/licenses/odbl/1-0/" target="_blank" rel="noopener">ODbL</a>
           </p>
           <p><span data-text="terrain"></span> ·
             <a href="https://registry.opendata.aws/copernicus-dem/" target="_blank" rel="noopener">Copernicus WorldDEM-30</a>
-            <bdi lang="en">© DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by
-            the European Union and ESA. All rights reserved.</bdi>
+            <span class="copyright-en" lang="en" dir="ltr">© DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by
+            the European Union and ESA. All rights reserved.</span>
           </p>
           <p><span data-text="archive"></span> <span id="sound-help" data-text="audio"></span>
             <a href="./THIRD_PARTY.txt" target="_blank" rel="noopener" data-text="licenses"></a>

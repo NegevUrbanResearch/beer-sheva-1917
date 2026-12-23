@@ -122,7 +122,7 @@ export function album(
     const { width, height, caption } = view
     el('count').textContent = index + 1 + ' / ' + photographs.length
     credit.href = view.source
-    credit.textContent = view.credit + ' ↗'
+    credit.textContent = view.credit + '\u00a0↗'
     status.hidden = false
     archive.style.visibility = 'hidden'
     archive.src = './photographs/' + view.image

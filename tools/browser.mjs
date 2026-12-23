@@ -222,6 +222,19 @@ async function checkLanguage(page, prefix) {
   await page.locator('#subject').click()
   for (const [lang, copy] of [['he', he], ['en', en]]) {
     await page.locator('#album .language').click()
+    assert.ok(await page.locator('#album .language').evaluate(button =>
+      button.querySelector('[lang=he]').getBoundingClientRect().right <
+      button.querySelector('[lang=en]').getBoundingClientRect().left
+    ), 'Hebrew stays to the left of English')
+    assert.ok(await page.locator('#fit').evaluate(button => {
+      const range = document.createRange()
+      range.setStart(button.firstChild, 0)
+      range.setEnd(button.firstChild, 1)
+      const digit = range.getBoundingClientRect()
+      range.setStart(button.firstChild, 1)
+      range.setEnd(button.firstChild, 2)
+      return digit.left < range.getBoundingClientRect().left
+    }), 'Zoom level appears to the left of ×')
     assert.equal(new URL(page.url()).searchParams.get('photo'), 'mosque')
     await checkScan(page, album[0], copy)
     await checkOverlay(page)

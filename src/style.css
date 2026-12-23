@@ -311,7 +311,7 @@ dialog {
   inset-block-start: calc(var(--top) + 56px);
   inset-inline-end: var(--end);
   margin: 0;
-  width: min(422px, calc(100vw - var(--left) - var(--right)));
+  width: min(456px, calc(100vw - var(--left) - var(--right)));
   max-height: calc(100dvh - 118px);
   background: #202a27f7;
   color: inherit;
@@ -588,6 +588,7 @@ body.clean #vertical {
     inset-block-start: var(--top);
     max-height: calc(100dvh - var(--top) - var(--bottom));
     padding: 16px;
+    background: #18221ffb;
   }
 }
 @media (max-width: 680px) {
@@ -923,8 +924,10 @@ body:has(#album:not([hidden])) > :is(header, #location, #hint, #stick, #vertical
 
 
 .language {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25em;
   padding-inline: 10px;
-  white-space: nowrap;
   color: #c9d2cd;
   font-size: 13px;
 }
@@ -983,6 +986,13 @@ body:has(#album:not([hidden])) > :is(header, #location, #hint, #stick, #vertical
 }
 #sources h3 {
   margin-block-end: 6px;
+}
+.osm-credit {
+  white-space: nowrap;
+}
+.copyright-en {
+  display: block;
+  text-align: start;
 }
 #replay {
   color: var(--gold);
