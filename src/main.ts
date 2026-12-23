@@ -28,6 +28,47 @@ type Mode = keyof typeof modes
 const params = new URLSearchParams(location.search)
 const structural = params.has('structural')
 const capture = params.has('capture')
+const showPerf = params.has('perf')
+let resolutionScale = 1
+let resolutionSteps = 0
+
+const perfHud = showPerf ? (() => {
+  const el = document.createElement('div')
+  el.dir = 'ltr'
+  el.style.cssText = [
+    'position:fixed',
+    'bottom:6px',
+    'left:50%',
+    'transform:translateX(-50%)',
+    'z-index:9999',
+    'pointer-events:none',
+    'padding:2px 8px',
+    'border-radius:999px',
+    'background:rgba(12,18,16,0.78)',
+    'color:#e8f2ec',
+    'font:11px/1.3 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace',
+    'letter-spacing:0.01em',
+    'white-space:nowrap',
+  ].join(';')
+  el.textContent = '-- FPS'
+  document.body.append(el)
+  return el
+})() : undefined
+
+function median(values: number[]) {
+  const sorted = values.slice().sort((a, b) => a - b)
+  const mid = sorted.length >> 1
+  return sorted.length % 2 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) * 0.5
+}
+
+function baseDensity(w: number, h: number) {
+  return Math.min(devicePixelRatio, 2, Math.sqrt(3_700_000 / Math.max(1, w * h)))
+}
+
+function targetDensity(w: number, h: number) {
+  const base = baseDensity(w, h)
+  return base * Math.max(resolutionScale, Math.min(1, 1 / base))
+}
 
 type Pose = { x: number; z: number; agl: number; yaw: number; pitch: number; mode: Mode }
 
@@ -58,10 +99,12 @@ function explore(renderer: T.WebGLRenderer, layer: EraLayer, options: {
       lighting?.time ?? 'day', structural || capture || !!photo, !reduced.matches, dt, structural || capture,
     )
   }
+  let currentDensity = 1
   function projectPhoto(view: View) {
     const { width, height, caption, fov } = view
     if (capture) {
-      renderer.setDrawingBufferSize(width, height + caption, Math.max(1, 2048 / width))
+      currentDensity = Math.max(1, 2048 / width)
+      renderer.setDrawingBufferSize(width, height + caption, currentDensity)
       camera.fov = fov
       camera.setViewOffset(width, height, 0, 0, width, height + caption)
       return
@@ -76,9 +119,9 @@ function explore(renderer: T.WebGLRenderer, layer: EraLayer, options: {
   function resize() {
     viewDirty = true
     const w = canvas.clientWidth, h = canvas.clientHeight
-    const density = Math.min(devicePixelRatio, 1.5, 1850 / w)
-    if (canvas.width !== Math.floor(w * density) || canvas.height !== Math.floor(h * density))
-      renderer.setDrawingBufferSize(w, h, density)
+    currentDensity = targetDensity(w, h)
+    if (canvas.width !== Math.floor(w * currentDensity) || canvas.height !== Math.floor(h * currentDensity))
+      renderer.setDrawingBufferSize(w, h, currentDensity)
     if (photo) return projectPhoto(photo)
     camera.aspect = w / h
     camera.fov = T.MathUtils.clamp(65 / Math.sqrt(camera.aspect), 65, 76)
@@ -532,6 +575,66 @@ function explore(renderer: T.WebGLRenderer, layer: EraLayer, options: {
   let last = performance.now(),
     lastMap = 0,
     mapDirty = true
+  let adaptStart = 0,
+    adaptLast = 0
+  const adaptIntervals: number[] = []
+  let perfStart = 0,
+    perfLast = 0,
+    perfCalls = 0
+  const perfIntervals: number[] = []
+  function resetAdapt() {
+    adaptStart = 0
+    adaptLast = 0
+    adaptIntervals.length = 0
+  }
+  function drawWithStats(dt: number) {
+    if (!perfHud) return renderFrame(dt)
+    const previous = renderer.info.autoReset
+    renderer.info.autoReset = false
+    renderer.info.reset()
+    try {
+      renderFrame(dt)
+      perfCalls = renderer.info.render.calls
+    } finally {
+      renderer.info.autoReset = previous
+    }
+  }
+  function recordPerf(now: number) {
+    if (!perfHud) return
+    if (!perfStart) perfStart = now
+    if (perfLast) perfIntervals.push(now - perfLast)
+    perfLast = now
+    const span = now - perfStart
+    if (span < 500 || !perfIntervals.length) return
+    const p50 = median(perfIntervals)
+    const fps = p50 > 0 ? Math.round(1000 / p50) : 0
+    perfHud.textContent =
+      `${fps} FPS · ${p50.toFixed(1)} ms · ${perfCalls} calls · ${canvas.width}×${canvas.height} · ${currentDensity.toFixed(2)}`
+    perfStart = now
+    perfIntervals.length = 0
+  }
+  function recordAdapt(now: number) {
+    if (structural || capture || photo || loading.hidden === false || transition || document.body.inert || resolutionSteps >= 3) {
+      resetAdapt()
+      return
+    }
+    if (!adaptStart) adaptStart = now
+    if (adaptLast) adaptIntervals.push(now - adaptLast)
+    adaptLast = now
+    if (now - adaptStart < 2000 || adaptIntervals.length < 5) return
+    const p50 = median(adaptIntervals)
+    adaptStart = now
+    adaptIntervals.length = 0
+    if (p50 <= 25) return
+    const base = baseDensity(canvas.clientWidth, canvas.clientHeight)
+    const minScale = Math.min(1, 1 / base)
+    const nextScale = Math.max(resolutionScale * 0.85, minScale)
+    if (nextScale < resolutionScale - 1e-4) {
+      resolutionScale = nextScale
+      resolutionSteps++
+      resize()
+    }
+  }
   let scheduled = 0
   signal.addEventListener('abort', () => {
     cancelAnimationFrame(scheduled)
@@ -543,6 +646,8 @@ function explore(renderer: T.WebGLRenderer, layer: EraLayer, options: {
   }
   function wake() {
     last = performance.now()
+    resetAdapt()
+    perfLast = 0
     if (scheduled || paused()) return
     scheduled = requestAnimationFrame(frame)
   }
@@ -557,6 +662,8 @@ function explore(renderer: T.WebGLRenderer, layer: EraLayer, options: {
   document.addEventListener('visibilitychange', wake, { signal })
   function frame(now: number) {
     if (paused()) {
+      resetAdapt()
+      perfLast = 0
       scheduled = 0
       return
     }
@@ -565,15 +672,21 @@ function explore(renderer: T.WebGLRenderer, layer: EraLayer, options: {
     const live = !reduced.matches && !structural && !capture
     if (live && !photo?.stageTrain) trains?.advance(dt)
     if (photo) {
+      resetAdapt()
       sound.listen(dt, 0)
       if (viewDirty) sky(camera)
       const active = daily.visible && (live || viewDirty) && animate(live ? dt : 0)
-      if (viewDirty || active) renderFrame(dt)
+      if (viewDirty || active) {
+        drawWithStats(dt)
+        recordPerf(now)
+      }
       viewDirty = false
       scheduled = requestAnimationFrame(frame)
       return
     }
     if (menu.open) {
+      resetAdapt()
+      perfLast = 0
       sound.listen(dt, 0)
       trackTrain?.()
       scheduled = requestAnimationFrame(frame)
@@ -604,7 +717,12 @@ function explore(renderer: T.WebGLRenderer, layer: EraLayer, options: {
     }
     if (moving || live) {
       if (daily.visible) animate(live ? dt : 0)
-      renderFrame(dt)
+      drawWithStats(dt)
+      recordPerf(now)
+      recordAdapt(now)
+    } else {
+      resetAdapt()
+      perfLast = 0
     }
     if ((live || mapDirty) && (now - lastMap > 80 || refreshMap)) {
       const agl = p.y - height(p.x, p.z)
