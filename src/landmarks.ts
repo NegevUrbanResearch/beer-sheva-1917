@@ -29,7 +29,7 @@ export function landmark(kind: Kind, width: number, depth: number, ottomanFlag =
   const group = new THREE.Group()
   group.name = kind
   group.scale.set(w / plan.width, 1, d / plan.depth)
-  const mesh = model.mesh()
+  const mesh = model.mesh(kind === 'mosque' ? 0.34 : undefined)
   if (kind === 'palace') mesh.scale.set(plan.width / 17, 12.2 / 11.5, plan.depth / 17)
   group.add(mesh)
   return group
@@ -126,11 +126,11 @@ class Masonry {
     this.parts.push(geometry)
   }
 
-  mesh() {
+  mesh(uniformWindowGlow?: number) {
     const mesh = new THREE.Mesh(mergeGeometries(this.parts), stoneMaterial())
     mesh.castShadow = mesh.receiveShadow = true
     if (this.panes.length) {
-      const material = windowGlass()
+      const material = windowGlass(uniformWindowGlow)
       material.vertexColors = true
       const panes = new THREE.Mesh(mergeGeometries(this.panes), material)
       panes.castShadow = panes.receiveShadow = true

@@ -8,7 +8,7 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js'
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js'
 import { civicGarden } from './garden'
 import { onLanguageChange, t } from './i18n'
-import { random, type Point, type Terrain } from './world'
+import { random, type Terrain } from './world'
 import './lighting.css'
 
 const times = ['day', 'golden', 'night'] as const
@@ -78,8 +78,19 @@ export const motionTime = { value: 0 }
 export const motionStrength = { value: 0 }
 const windowLight = { value: 0 }
 
-export function windowGlass() {
-  const glass = new T.MeshStandardMaterial({ roughness: 0.12, emissive: 0xffac52 })
+export function windowGlass(uniformGlow?: number) {
+  const glass = new T.MeshStandardMaterial({ roughness: 0.12, emissive: 0xff8a30 })
+  if (uniformGlow !== undefined) {
+    glass.customProgramCacheKey = () => `glass-uniform-${uniformGlow}`
+    glass.onBeforeCompile = shader => {
+      shader.uniforms.windowLight = windowLight
+      shader.fragmentShader = 'uniform float windowLight;\n' +
+        shader.fragmentShader.replace('#include <emissivemap_fragment>',
+          `totalEmissiveRadiance *= windowLight * ${uniformGlow.toFixed(3)};`)
+    }
+    return glass
+  }
+  glass.customProgramCacheKey = () => 'glass-varied'
   glass.onBeforeCompile = shader => {
     shader.uniforms.windowLight = windowLight
     shader.vertexShader = `
@@ -97,7 +108,7 @@ export function windowGlass() {
       vec3 seed = fract(center * vec3(.1031,.11369,.13787));
       seed += dot(seed, seed.yzx + 19.19);
       float light = fract((seed.x + seed.y) * seed.z);
-      occupancy = light < .48 ? 0. : (light < .8 ? .22 + light * .76 : 3.5 + 12. * (light - .8));
+      occupancy = light < .55 ? 0. : (light < .88 ? .18 + (light - .55) * .85 : .65 + (light - .88) * 5.0);
     `)
     shader.fragmentShader = 'uniform float windowLight; varying float occupancy;\n' +
       shader.fragmentShader.replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance *= windowLight * occupancy;')
@@ -164,7 +175,7 @@ export function createPostPipeline(renderer: T.WebGLRenderer) {
   const luts = { day: grade('day'), golden: grade('golden'), night: grade('night') }
   const composer = new EffectComposer(renderer)
   const render = new RenderPass(new T.Scene(), new T.Camera())
-  const bloom = new UnrealBloomPass(new T.Vector2(1, 1), 0.32, 0.45, 1.28)
+  const bloom = new UnrealBloomPass(new T.Vector2(1, 1), 0.16, 0.35, 1.05)
   const output = new OutputPass()
   const color = new ShaderPass({
     uniforms: { tDiffuse: { value: null }, lut: { value: null } },
@@ -232,73 +243,42 @@ function starfield() {
 
 function lanterns({ world, height }: Terrain) {
   const group = new T.Group()
-  const sites: Point[] = []
-  const lit: Point[] = []
-  const garden = civicGarden(world)
-  for (const side of [-1, 1]) {
-    lit.push(garden.point(side * 5, -4))
-    sites.push(garden.point(side * 11, 9), garden.point(side * 14, -13))
+  const lights: { light: T.PointLight; intensity: number }[] = []
+  const addSpill = (x: number, z: number, lift: number, intensity: number, distance = 10) => {
+    const light = new T.PointLight(0xff862e, 0, distance, 2)
+    light.position.set(x, height(x, z) + lift, z)
+    group.add(light)
+    lights.push({ light, intensity })
   }
+  const garden = civicGarden(world)
+  const [gx, gz] = garden.point(0, -10)
+  addSpill(gx, gz, 2.4, 7, 10)
   for (const road of world.roads) {
-    if (road.id !== world.config.scenery.marketRoad && road.id !== 'civic-street') continue
+    if (road.id !== world.config.scenery.marketRoad) continue
     const { points, width } = road
-    for (let i = 1; i < points.length; i++) {
+    for (const i of [2, 3]) {
+      if (i >= points.length) continue
       const [x, z] = points[i - 1], [a, b] = points[i]
       const dx = a - x, dz = b - z, length = Math.hypot(dx, dz)
-      const count = Math.ceil(length / 34)
-      for (let j = 0; j < count; j++) {
-        const t = (j + 0.5) / count
-        const side = (width / 2 - 1.25) * (j % 2 ? -1 : 1) / length
-        const at: Point = [x + dx * t - side * dz, z + dz * t + side * dx]
-        if (j === 0 && (i === 2 || i === 3)) lit.push(at)
-        else sites.push(at)
-      }
+      if (!length) continue
+      const side = (width / 2 - 0.8) * (i % 2 ? -1 : 1) / length
+      addSpill(x + dx * 0.5 - side * dz, z + dz * 0.5 + side * dx, 2.6, 8, 10)
     }
   }
   if (world.era === '1930' || world.era === '1948') {
-    lit.push([39, 285], [31, 296])
-    sites.push([17, 280], [26, 269], [13, 294])
+    addSpill(35, 290, 2.7, 9, 10)
   }
   if (world.config.tegart) {
     const { at: [x, z], bearing, depth } = world.config.tegart
-    for (const u of [-6, 6]) {
-      const v = -depth / 2 - 2
-      lit.push([x + u * Math.cos(bearing) - v * Math.sin(bearing), z + u * Math.sin(bearing) + v * Math.cos(bearing)])
-    }
+    const v = -depth / 2 + 1.5
+    addSpill(x - v * Math.sin(bearing), z + v * Math.cos(bearing), 3.4, 10, 11)
   }
-  for (const [x, z] of lit) {
-    const light = new T.PointLight(0xffa249, 46, 13, 2)
-    light.position.set(x, height(x, z) + 3.15, z)
-    group.add(light)
-    sites.push([x, z])
+  return {
+    group,
+    setNight(night: boolean) {
+      for (const { light, intensity } of lights) light.intensity = night ? intensity : 0
+    },
   }
-  const iron = new T.MeshStandardMaterial({ color: 0x332f27, roughness: 0.58 })
-  const bulb = new T.MeshStandardMaterial({ color: 0xffcf87, emissive: 0xffa337, emissiveIntensity: 9 })
-  function instances(shape: T.BufferGeometry, material: T.Material, y: number) {
-    const mesh = new T.InstancedMesh(shape, material, sites.length)
-    const matrix = new T.Matrix4()
-    sites.forEach(([x, z], i) => mesh.setMatrixAt(i, matrix.makeTranslation(x, height(x, z) + y, z)))
-    group.add(mesh)
-  }
-  instances(new T.CylinderGeometry(0.042, 0.075, 3, 8), iron, 1.48)
-  instances(new T.CylinderGeometry(0.10, 0.15, 0.44, 8), iron, 0.21)
-  instances(new T.CylinderGeometry(0.12, 0.19, 0.11, 6), iron, 2.96)
-  instances(new T.CylinderGeometry(0.17, 0.11, 0.38, 6), bulb, 3.19)
-  instances(new T.CylinderGeometry(0.035, 0.24, 0.18, 6), iron, 3.46)
-  const pools = new T.PlaneGeometry(10, 10, 12, 12).rotateX(-Math.PI / 2)
-  const positions = pools.getAttribute('position')
-  const colors = []
-  for (let i = 0; i < positions.count; i++) {
-    const radius = Math.hypot(positions.getX(i), positions.getZ(i)) / 5
-    const intensity = 0.35 * Math.max(0, 1 - radius) ** 2
-    colors.push(intensity, intensity * 0.42, intensity * 0.095)
-  }
-  pools.setAttribute('color', new T.Float32BufferAttribute(colors, 3))
-  instances(pools, new T.MeshBasicMaterial({
-    vertexColors: true, transparent: true, depthWrite: false, blending: T.AdditiveBlending,
-    fog: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1,
-  }), 0.035)
-  return group
 }
 
 function cascades(scene: T.Scene, camera: T.PerspectiveCamera) {
@@ -390,7 +370,7 @@ export function lightEra(renderer: T.WebGLRenderer, post: ReturnType<typeof crea
   `)
   const stars = starfield()
   const lamps = lanterns(terrain)
-  scene.add(sky, stars, lamps)
+  scene.add(sky, stars, lamps.group)
   const { csm, setup, update } = cascades(scene, camera)
   const directions = {
     day: daylight,
@@ -414,7 +394,9 @@ export function lightEra(renderer: T.WebGLRenderer, post: ReturnType<typeof crea
     fill.groundColor.setHex(preset.ground)
     fill.intensity = preset.ambient
     scene.fog?.color.setHex(preset.haze)
-    stars.visible = lamps.visible = night
+    stars.visible = night
+    // Keep PointLights always visible so Three.js never recompiles scene shaders on Night toggle.
+    lamps.setNight(night)
     windowLight.value = night ? 1 : 0
     uniforms.sunPosition.value.copy(direction)
     if (night) uniforms.sunPosition.value.y = -0.25
