@@ -42,5 +42,4 @@ export function walkthrough(menu: HTMLDialogElement, params: URLSearchParams, st
   }
   if (!['capture', 'structural', 'photo'].some(key => params.has(key)) && readPreference(seen) !== '1')
     dialog.showModal()
-  return dialog.open
 }

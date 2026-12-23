@@ -1,6 +1,7 @@
 import * as T from 'three'
 import { createRenderer, createEraLayer, type EraLayer } from './scene'
 import { mountLighting } from './lighting'
+import { endings, type Turbo } from './mount'
 import { eras, type View } from './world'
 import { streets } from '../data/streets.json'
 import streetUrl from '../data/streets.json?url'
@@ -76,6 +77,7 @@ const modes = {
   ride: { eye: 2.25, speed: 2.05 * 2.5, fast: 6.1 * 2.5, hint: 'rideHint' },
   fly: { eye: 1.68, speed: 27, fast: 104, hint: 'flyHint' },
 } as const
+const turboPace = { speed: 10, fast: 25 }
 type Mode = keyof typeof modes
 
 const params = new URLSearchParams(location.search)
@@ -193,6 +195,8 @@ function explore(renderer: T.WebGLRenderer, layer: EraLayer, options: {
   const garden = civicGarden(world)
   const p = new T.Vector3()
   let horse: ReturnType<typeof layer.ridingHorse> | undefined
+  const turboButton = $('turbo')
+  let turbo: Turbo = { phase: 'off', time: 0, ridden: 0 }
   let mode: Mode = 'walk'
   let eye: number = modes.walk.eye
   let stride = 0
@@ -214,10 +218,38 @@ function explore(renderer: T.WebGLRenderer, layer: EraLayer, options: {
         }
       }
   }
+  function setTurbo(phase: Turbo['phase']) {
+    turbo = { phase, time: 0, ridden: 0 }
+    turboButton.toggleAttribute('data-animating', phase !== 'off')
+    turboButton.setAttribute('aria-pressed', String(phase === 'offer'))
+    viewDirty = true
+  }
+  function toggleTurbo() {
+    if (mode !== 'ride' || transition) return
+    if (turbo.phase !== 'offer') setTurbo('offer')
+    else setTurbo(turbo.ridden >= 12 ? 'bite' : 'withdraw')
+  }
+  function updateTurbo(dt: number, speed: number) {
+    const { phase, time } = turbo
+    if (phase === 'off') return
+    turbo.time += dt
+    if (phase === 'offer') {
+      if (speed > 0.1) turbo.ridden += dt
+      return
+    }
+    const { cue, duration, sound: reaction } = endings[phase]
+    if (time < cue && turbo.time >= cue) {
+      sound.react(reaction)
+      viewDirty = true
+    }
+    if (turbo.time >= duration) setTurbo('off')
+  }
   function setMode(next: Mode, easeHeight = false) {
     const feet = p.y - eye
     if (!easeHeight || mode === 'fly' || reduced.matches) eye = modes[next].eye
     if (next === 'ride' && !structural) horse = layer.ridingHorse()
+    if (mode !== next) setTurbo('off')
+    turboButton.hidden = next !== 'ride'
     viewDirty = true
     mode = next
     velocity.set(0, 0, 0)
@@ -309,6 +341,10 @@ function explore(renderer: T.WebGLRenderer, layer: EraLayer, options: {
   $('follow').onclick = () => follow(Boolean(unfollow.hidden))
   unfollow.onclick = () => follow(false)
   $('help').onclick = () => open('about')
+  turboButton.onclick = toggleTurbo
+  turboButton.onpointerdown = event => {
+    if (event.pointerType === 'touch' && !event.isPrimary) toggleTurbo()
+  }
   menu.onclick = (e) => {
     if (e.target !== menu) return
     const box = menu.getBoundingClientRect()
@@ -352,6 +388,7 @@ function explore(renderer: T.WebGLRenderer, layer: EraLayer, options: {
     }
     if (e.code === 'KeyM' && !e.repeat) open('atlas')
     if (e.code === 'KeyH' && !e.repeat) document.body.classList.toggle('clean')
+    if (e.code === 'KeyT' && !e.repeat) toggleTurbo()
     if (!/^(Key[WASDFREQ]|Arrow(Up|Down|Left|Right)|Shift(Left|Right))$/.test(e.code)) return
     e.preventDefault()
     finish()
@@ -418,7 +455,10 @@ function explore(renderer: T.WebGLRenderer, layer: EraLayer, options: {
     yaw += dt * 1.68 * (down('ArrowLeft') - down('ArrowRight'))
     pitch = T.MathUtils.clamp(pitch + dt * 1.35 * (down('ArrowUp') - down('ArrowDown')), -1.53, 1.53)
     const flying = mode === 'fly'
-    const speed = down('ShiftLeft') || down('ShiftRight') ? modes[mode].fast : modes[mode].speed
+    const pace = down('ShiftLeft') || down('ShiftRight') ? 'fast' : 'speed'
+    const speed = turbo.phase === 'offer'
+      ? T.MathUtils.lerp(modes.ride[pace], turboPace[pace], T.MathUtils.smoothstep(turbo.time, 0.25, 0.85))
+      : modes[mode][pace]
     const f = down('KeyW') - down('KeyS') - stick.y,
       r = down('KeyD') - down('KeyA') + stick.x
     const forward = flying ? f * Math.cos(pitch) : f
@@ -458,7 +498,7 @@ function explore(renderer: T.WebGLRenderer, layer: EraLayer, options: {
     let target = modes[mode].eye
     if (mode === 'ride' && !reduced.matches && dt > 0) {
       const distance = Math.hypot(p.x - fromX, p.z - fromZ)
-      stride += distance * 2.4
+      stride += Math.min(distance, dt * modes.ride.fast) * 2.4
       target += Math.sin(stride) * 0.045 * Math.min(1, distance / (dt * 4))
     }
     eye = reduced.matches || Math.abs(eye - target) < 0.0001 ? target : T.MathUtils.damp(eye, target, 10, dt)
@@ -548,13 +588,6 @@ function explore(renderer: T.WebGLRenderer, layer: EraLayer, options: {
     p.set(landing.x + range * Math.sin(yaw), landing.y + 445 * t ** 2.4, landing.z + range * Math.cos(yaw))
     pitch = places[0].tilt - 0.77 * t
   }
-  let introStarted = false
-  function startIntro() {
-    if (introStarted || !options.intro || pose || reduced.matches || photo || transition) return
-    if (menu.open || !$('tour').hidden || !unfollow.hidden) return
-    introStarted = true
-    travel(places[0], 5.4, sampleIntro)
-  }
   function reportView(position: T.Vector3, heading: number, tilt: number) {
     const { x, y, z } = position
     const values = [x, y, z, heading, tilt, y - height(x, z)]
@@ -609,6 +642,7 @@ function explore(renderer: T.WebGLRenderer, layer: EraLayer, options: {
   if (options.intro && !pose && !reduced.matches && !photo) {
     destination = undefined
     sampleIntro(0)
+    travel(places[0], 5.4, sampleIntro)
     camera.position.copy(p)
     camera.rotation.set(pitch, yaw, 0, 'YXZ')
   }
@@ -764,6 +798,8 @@ function explore(renderer: T.WebGLRenderer, layer: EraLayer, options: {
       else if (!unfollow.hidden) trainView(dt)
       else move(dt)
     }
+    const rideSpeed = mountedStep && dt ? Math.hypot(p.x - fromX, p.z - fromZ) / dt : 0
+    if (mountedStep) updateTurbo(dt, rideSpeed)
     const moving = viewDirty || !camera.position.equals(p) || camera.rotation.x !== pitch || camera.rotation.y !== yaw
     const refreshMap = viewDirty
     if (moving) {
@@ -775,10 +811,10 @@ function explore(renderer: T.WebGLRenderer, layer: EraLayer, options: {
       mapDirty = true
     }
     const riding = mode === 'ride' && !transition
-    sound.listen(dt, mountedStep && dt ? Math.hypot(p.x - fromX, p.z - fromZ) / dt : 0)
+    sound.listen(dt, rideSpeed)
     if (horse) {
       horse.root.visible = riding
-      if (riding) horse.update(dt, stride, velocity.length(), yaw, reduced.matches)
+      if (riding) horse.update(dt, stride, rideSpeed, yaw, reduced.matches, turbo)
     }
     if (moving || live) {
       if (daily.visible) animate(live ? dt : 0)
@@ -837,7 +873,6 @@ function explore(renderer: T.WebGLRenderer, layer: EraLayer, options: {
   else wake()
   return {
     get time() { return lighting?.time ?? 'day' },
-    startIntro,
     snapshot() {
       // WebGL discards the drawing buffer after composition. Copy in the same task as the draw.
       const overlay = document.createElement('canvas')
@@ -1133,10 +1168,8 @@ async function start() {
     controls?.finish()
     canvas.focus()
   })
-  const walkthroughOpen = walkthrough(menu, params, tour)
+  walkthrough(menu, params, tour)
   hideLoader()
-  if (walkthroughOpen) walkthroughDialog.addEventListener('close', () => controls?.startIntro(), { once: true })
-  else controls?.startIntro()
   if (!structural && !capture && !params.has('photo')) void prewarm()
 }
 

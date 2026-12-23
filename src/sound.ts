@@ -4,6 +4,7 @@ import { byId } from './scenery'
 import type { Terrain } from './world'
 
 type Recording = 'garden' | 'market' | 'hooves' | 'steam' | 'whistle'
+type Reaction = 'snort' | 'crunch'
 type Voice = { source: AudioBufferSourceNode; panner: PannerNode; gain: GainNode; phase: number }
 
 const fadeSeconds = 0.35
@@ -21,6 +22,43 @@ function recording(context: AudioContext, name: Recording) {
   recordings.set(name, pending)
   pending.then(buffer => recordings.set(name, buffer), () => recordings.delete(name))
   return pending
+}
+
+function horseReaction(context: AudioContext, cue: Reaction) {
+  const rate = context.sampleRate
+  const duration = cue === 'crunch' ? 0.55 : 0.68
+  const buffer = context.createBuffer(1, Math.round(rate * duration), rate)
+  const samples = buffer.getChannelData(0)
+  if (cue === 'crunch') {
+    for (const [start, level, tone] of [[0, 0.4, 0.72], [0.035, 0.34, 0.61], [0.073, 0.26, 0.5],
+      [0.13, 0.18, 0.22], [0.315, 0.23, 0.23], [0.359, 0.19, 0.15], [0.418, 0.12, 0.28]]) {
+      let pulp = 0, crack = 1
+      const first = Math.round(start * rate)
+      for (let i = first; i < (start + 0.11) * rate; i++) {
+        const t = (i - first) / rate
+        if (Math.random() < 0.012) crack = Math.exp(-20 * t)
+        crack *= 0.989
+        pulp += tone * (Math.random() * 2 - 1 - pulp)
+        const snap = Math.sin(2 * Math.PI * t * (590 * tone + 135)) * Math.exp(-166 * t)
+        samples[i] += level * (0.34 * snap + pulp * (crack + 0.22 * Math.exp(-22 * t)))
+      }
+    }
+  } else {
+    let breath = 0, low = 0, band = 0
+    for (let i = 0; i < samples.length; i++) {
+      const t = i / rate
+      const fade = 1 - t / duration
+      const flutter = 0.5 + 0.5 * Math.sin(2 * Math.PI * t * (25 - 10 * t) + 0.37 * Math.sin(54 * t))
+      const noise = Math.random() * 2 - 1
+      breath += 0.24 * (noise - breath)
+      const resonance = 2 * Math.PI * (130 + 232 * fade) / rate
+      low += resonance * band
+      band += resonance * (noise - low - 0.26 * band)
+      const snort = 0.28 * breath * (0.72 + flutter) + 0.58 * low * (0.1 + flutter)
+      samples[i] = Math.min(1, t * 22) * fade * Math.tanh(snort)
+    }
+  }
+  return buffer
 }
 
 function play(context: AudioContext, camera: Camera, { world, height }: Terrain, locomotive?: Object3D) {
@@ -62,8 +100,8 @@ function play(context: AudioContext, camera: Camera, { world, height }: Terrain,
       panner.positionY.value = y
       panner.positionZ.value = z
     }
-    function pace(speed: number) {
-      const rate = Math.min(1.16, Math.max(0.84, speed))
+    function pace(speed: number, maxRate = 1.16) {
+      const rate = Math.min(maxRate, Math.max(0.84, speed))
       source.playbackRate.value = rate
       const target = Math.min(1, speed)
       if (target !== level) {
@@ -120,8 +158,13 @@ function play(context: AudioContext, camera: Camera, { world, height }: Terrain,
     listener.upY.value = up.y
     listener.upZ.value = up.z
     horse.locate(camera.position.x, camera.position.y - 2, camera.position.z)
-    horse.pace(rideSpeed / 5)
+    horse.pace(rideSpeed / 5, 1.16 + Math.min(0.25, Math.max(0, rideSpeed - 15.25) * 0.025))
     train?.(dt)
+  }
+  function react(cue: Reaction) {
+    const source = new AudioBufferSourceNode(context, { buffer: horseReaction(context, cue) })
+    source.connect(volume)
+    source.start()
   }
   function resume() {
     const ready = context.resume()
@@ -154,7 +197,7 @@ function play(context: AudioContext, camera: Camera, { world, height }: Terrain,
     setTimeout(disconnect, fadeSeconds * 1000)
   }
   fade(1)
-  return { resume, listen, dispose }
+  return { resume, listen, react, dispose }
 }
 
 export function soundscape(camera: Camera, terrain: Terrain, locomotive?: Object3D) {
@@ -163,6 +206,9 @@ export function soundscape(camera: Camera, terrain: Terrain, locomotive?: Object
   let activity = true
   function listen(dt: number, rideSpeed: number) {
     if (activity && toggle?.checked) mix?.listen(dt, rideSpeed)
+  }
+  function react(cue: Reaction) {
+    if (activity && toggle?.checked && !document.hidden) mix?.react(cue)
   }
   function sync() {
     if (!toggle || !sharedContext) return
@@ -206,5 +252,5 @@ export function soundscape(camera: Camera, terrain: Terrain, locomotive?: Object
     mix?.dispose()
     mix = undefined
   }
-  return { listen, connect, setActivity, dispose }
+  return { listen, react, connect, setActivity, dispose }
 }

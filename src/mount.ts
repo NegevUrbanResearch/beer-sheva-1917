@@ -1,4 +1,11 @@
 import * as T from 'three'
+import { carrotStick } from './carrot'
+
+export const endings = {
+  withdraw: { sound: 'snort', cue: 0.4, duration: 0.8 },
+  bite: { sound: 'crunch', cue: 0.36, duration: 1.2 },
+} as const
+export type Turbo = { phase: 'off' | 'offer' | keyof typeof endings; time: number; ridden: number }
 
 type Section = [x: number, y: number, distance: number, halfWidth: number, radius: number]
 
@@ -52,6 +59,7 @@ export function mount(camera: T.PerspectiveCamera) {
       [x, -55, 95, 1.45, 1.45], [x, -55, 96, 1.5, 1.5],
     ], brass, 16)
     const rein: Section[] = [
+      [28 * side, -51, 49, 1, 0.5],
       [23 * side, -51, 65, 1, 0.5], [19.5 * side, -54.2, 79, 1.1, 0.5],
       [17.5 * side, -55, 86, 1.1, 0.55], [16 * side, -55.5, 92, 1.05, 0.6],
       [14 * side, -56, 99, 1, 0.65], [12.1 * side, -56.8, 106, 1, 0.75],
@@ -106,32 +114,75 @@ export function mount(camera: T.PerspectiveCamera) {
   geometry.setAttribute('color', new T.Float32BufferAttribute(colors, 3))
   geometry.setIndex(indices)
   geometry.computeVertexNormals()
-  const root = new T.Mesh(geometry, new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.62 }))
+  const head = new T.Mesh(geometry, new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.62 }))
+  const { stick, string, carrot } = carrotStick(head.material)
+  const root = new T.Group()
+  root.add(head, stick)
   root.name = 'mount'
   const ears = position.array.slice(firstEar * 3)
   let time = 0, lean = 0, lastYaw = camera.rotation.y
 
-  function update(dt: number, stride: number, speed: number, yaw: number, reduced: boolean) {
+  let phase: Turbo['phase'] = 'off', extension = 0, start = 0, drag = 0, swing = 0
+  function update(dt: number, stride: number, speed: number, yaw: number, reduced: boolean, turbo: Turbo) {
     const pace = reduced ? 0 : Math.min(speed / 5, 1)
     const turn = T.MathUtils.clamp((yaw - lastYaw) / Math.max(dt, 0.001), -2, 2)
     lastYaw = yaw
     lean = reduced ? 0 : T.MathUtils.damp(lean, turn * 0.032, 6, dt)
-    root.rotation.z = lean + 0.009 * pace * Math.sin(stride * 0.5)
-    root.rotation.y = lean * 0.75
     const gallop = T.MathUtils.smoothstep(speed, 6, 13)
-    root.rotation.x = pace * T.MathUtils.lerp(0.011 * Math.sin(stride - 0.6), 0.017 * Math.sin(stride * 0.5), gallop)
+    head.rotation.x = pace * T.MathUtils.lerp(0.011 * Math.sin(stride - 0.6), 0.017 * Math.sin(stride * 0.5), gallop)
     const framing = Math.tan(camera.fov * Math.PI / 360) / Math.tan(65 * Math.PI / 360)
     root.scale.set(1, framing, 1).multiplyScalar(0.0025)
 
-    if (reduced && time === 0) return
+    const t = turbo.time
+    if (phase !== turbo.phase) {
+      start = extension
+      phase = turbo.phase
+    }
+    const { smoothstep } = T.MathUtils
+    const offer = phase === 'offer', bite = phase === 'bite'
+    if (offer) extension = T.MathUtils.lerp(start, 1, smoothstep(t, 0, 0.66))
+    else if (bite) extension = 1 - smoothstep(t, 0.71, endings.bite.duration)
+    else if (phase === 'withdraw') extension = start * (1 - smoothstep(t, 0, 0.68))
+    else extension = 0
+    const bitten = t - endings.bite.cue
+    const catchUp = bite ? smoothstep(bitten, -0.28, 0) * (1 - smoothstep(bitten, 0, 0.21)) : 0
+    const attempt = offer ? Math.max(0, Math.cos((t - 0.82) * 1.3)) ** 20 : 0
+    const loss = !reduced && phase === 'withdraw' ? Math.sin(Math.PI * t / endings.withdraw.duration) * start : 0
+    const attention = reduced ? 0 : bite ? 1 - smoothstep(t, 0.47, 1.05) : extension
+    const reach = reduced ? 0 : bite ? smoothstep(t, 0, endings.bite.cue) * (1 - smoothstep(t, 0.43, 0.83)) : attempt
+    head.rotation.x += 0.029 * attention + 0.072 * reach
+    const tilt = lean * (1 - catchUp)
+    head.rotation.z = tilt + 0.009 * pace * Math.sin(stride * 0.5)
+    head.rotation.y = tilt * 0.75 - 0.034 * attention - 0.04 * reach - 0.11 * loss
+    head.position.z = -5 * reach
+    stick.visible = reduced ? offer || bite : extension > 0
     time = reduced ? 0 : time + dt
+    drag = reduced ? 0 : T.MathUtils.damp(drag, speed, 3.8, dt)
+    if (stick.visible) {
+      const away = reduced ? 0 : 1 - extension
+      const sway = 0.09 * Math.sin(time * 4.7) - lean * 3
+      const bob = pace * Math.sin(stride * 0.5)
+      const tug = bite && bitten >= 0 ? Math.sin(bitten * 20) * Math.exp(-bitten * 5) : 0
+      const sweep = Math.min(147, 76 + 43 * camera.aspect)
+      if (reduced) stick.position.set(21, 12, -158)
+      else stick.position.set(21 + sweep * away - 13 * catchUp + 3 * reach,
+        12 - 126 * away ** 2 + bob - 31 * catchUp + 7 * tug + (offer ? 8 * reach : 0), -158)
+      const pull = (offer ? 0.38 : -0.58) * Math.sin(away * Math.PI)
+      swing = reduced ? 0 : T.MathUtils.damp(swing, pull, 12, dt)
+      string.rotation.z = reduced ? 0 : (sway + tug * 0.45 + swing) * (1 - catchUp)
+      string.rotation.x = reduced ? 0 : -0.012 * (speed - drag) - 0.005 * drag + 0.044 * bob
+      carrot.visible = !bite || bitten < 0
+      carrot.rotation.z = -0.21 + sway * 0.58
+    } else swing = 0
     const flick = Math.sin(time * 2.1)
     const sway = 0.023 * pace * Math.cos(stride * 0.5)
     const left = 0.21 * Math.max(0, flick) ** 12 + sway
     const right = 0.21 * Math.max(0, -flick) ** 12 + sway
+    const perk = 0.29 * attention - 0.58 * loss
     for (let i = 0; i < ears.length; i += 3) {
       const x = ears[i], y = ears[i + 1]
-      position.setX(firstEar + i / 3, x + Math.max(0, y + 48) * (x < 0 ? -left : right))
+      const tip = Math.max(0, y + 48)
+      position.setXY(firstEar + i / 3, x + tip * (x < 0 ? perk - left : right - perk), y + tip * perk * 0.7)
     }
     position.clearUpdateRanges()
     position.addUpdateRange(firstEar * 3, ears.length)

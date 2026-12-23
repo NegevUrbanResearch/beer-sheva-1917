@@ -26,7 +26,7 @@ type Dictionary = {
 const dictionaries: Record<Language, Dictionary> = { he, en }
 const touchKeys: Partial<Record<TextKey, TextKey>> = {
   scene: 'touchScene', map: 'touchMap', rideTitle: 'ride', flyTitle: 'fly',
-  walkHint: 'touchMoveHint', rideHint: 'touchMoveHint', flyHint: 'touchFlyHint', trainHint: 'touchTrainHint',
+  walkHint: 'touchMoveHint', rideHint: 'touchRideHint', flyHint: 'touchFlyHint', trainHint: 'touchTrainHint',
   moveIntro: 'touchMoveIntro', mapHelp: 'touchMapHelp', trainHelp: 'touchTrainHelp', photoHelp: 'touchPhotoHelp',
 }
 let coarse: MediaQueryList | undefined

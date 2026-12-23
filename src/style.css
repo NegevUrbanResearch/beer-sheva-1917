@@ -561,11 +561,13 @@ dialog.atlas .dialog-actions {
 #unfollow:where(:dir(rtl)) { translate: 50% 0; }
 .clean #unfollow,
 #stick,
+#turbo,
 #vertical,
 .clean header,
 .clean #location,
 .clean #hint,
 body.clean #stick,
+body.clean #turbo,
 body.clean #vertical {
   display: none;
 }
@@ -575,6 +577,12 @@ body.clean #vertical {
     inset-inline-start: auto;
     inset-inline-end: var(--pad);
     transform: none;
+  }
+  body:has(#ride[aria-pressed=true]) #hint {
+    top: calc(var(--top) + 110px);
+    inset-inline: 0;
+    width: fit-content;
+    margin-inline: auto;
   }
 }
 @media (max-width: 900px) {
@@ -662,6 +670,7 @@ body.clean #vertical {
 }
 @media (pointer: coarse) {
   #stick,
+  #turbo:where(:not([hidden])),
   #vertical:where(:not([hidden])) {
     display: flex;
     position: fixed;
@@ -684,7 +693,14 @@ body.clean #vertical {
     height: 45px;
     border-radius: 50%;
   }
-  #vertical {
+  #turbo {
+    padding: 0;
+    width: 48px;
+    height: 48px;
+    align-items: center;
+    justify-content: center;
+  }
+  #turbo, #vertical {
     inset-inline-end: var(--end);
     gap: 6px;
     flex-direction: column;
@@ -732,7 +748,7 @@ body.clean #vertical {
   }
 }
 @media (pointer: coarse) and (max-width: 780px) {
-  #vertical {
+  #turbo, #vertical {
     bottom: calc(var(--bottom) + 64px);
   }
 }
@@ -743,6 +759,10 @@ body.clean #vertical {
   }
   #vertical {
     bottom: var(--bottom);
+    inset-inline-end: calc(var(--end) + 78px);
+  }
+  #turbo {
+    bottom: calc(var(--bottom) + 46px);
     inset-inline-end: calc(var(--end) + 78px);
   }
 }
@@ -781,6 +801,9 @@ body.clean #vertical {
     height: 102px;
     inset-inline-start: var(--start);
   }
+  #turbo {
+    inset-inline-end: calc(var(--end) + 62px);
+  }
 }
 #photos {
   display: flex;
@@ -795,7 +818,7 @@ body.clean #vertical {
     padding: 0 10px;
   }
 }
-body:has(#album:not([hidden])) > :is(header, #location, #hint, #stick, #vertical) {
+body:has(#album:not([hidden])) > :is(header, #location, #hint, #stick, #vertical, #turbo) {
   display: none;
 }
 #album {
@@ -1172,7 +1195,7 @@ body:has(#album:not([hidden])) > :is(header, #location, #hint, #stick, #vertical
   inset: 0;
 }
 .locality:has(#visit:not([hidden])) #today,
-body:has(#tour:not([hidden])) :is(.identity, nav > :not(#language, #speaker), #journeys, #location, #hint, #vertical, #stick, #aerial),
+body:has(#tour:not([hidden])) :is(.identity, nav > :not(#language, #speaker), #journeys, #location, #hint, #vertical, #turbo, #stick, #aerial),
 body:has(dialog[open]) #aerial,
 body.clean #aerial,
 body:has(#album:not([hidden])) #aerial,
@@ -1397,6 +1420,19 @@ body:has(#tour:not([hidden])) #scene {
     top: calc(var(--top) + 156px);
   }
 }
+@media (pointer: coarse) and (orientation: portrait) and (max-width: 780px) {
+  body:has(#turbo[data-animating]) #hint {
+    display: none;
+  }
+  body:has(#turbo[data-animating]) .locality {
+    position: fixed;
+    top: calc(var(--top) + 156px);
+    inset-inline: var(--start) var(--end);
+    margin-inline: auto;
+    width: fit-content;
+    text-align: center;
+  }
+}
 @media (pointer: coarse) {
   button, .lighting label, .lighting input {
     -webkit-tap-highlight-color: transparent;
@@ -1416,5 +1452,6 @@ body:has(#tour:not([hidden])) #scene {
 @media (max-width: 365px) {
   #journeys:not([hidden]) { top: 154px; }
   #air-legend { top: calc(var(--top) + 211px); }
-  #hint, body:has(#ride[aria-pressed=true]) #hint { top: calc(var(--top) + 211px); }
+  #hint, body:has(#ride[aria-pressed=true]) #hint,
+  body:has(#turbo[data-animating]) .locality { top: calc(var(--top) + 211px); }
 }
