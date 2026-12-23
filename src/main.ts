@@ -33,6 +33,11 @@ function explore(renderer: T.WebGLRenderer, layer: EraLayer, descend: boolean) {
   sound.connect(toggle)
   const speaker = $('speaker')
   speaker.hidden = toggle.disabled
+  const mandate = world.era === '1930'
+  $('mandate-help').hidden = !mandate
+  $('spring-help').hidden = mandate
+  $('spring-activity').hidden = mandate
+  $('sound-option').hidden = Boolean(world.config.silent)
   speaker.setAttribute('aria-pressed', 'false')
   speaker.addEventListener('click', () => toggle.click(), { signal })
   toggle.addEventListener('change', () => speaker.setAttribute('aria-pressed', String(toggle.checked)), { signal })

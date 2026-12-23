@@ -532,7 +532,26 @@ function courtyard(b: Extract<Building, { inferredForm: 'courtyard' }>, terrain:
   const y = terrain(x - s * front, z + c * front)
   const wall = local(parts.walls, x, y, z, bearing)
   const trim = local(parts.detail, x, y, z, bearing)
+  const canopy = b.court.canopy
+  if (canopy) {
+    const wood = local(parts.timber, x, y, z, bearing)
+    for (const side of [-1, 1]) {
+      const span = canopy.width / 2
+      wood(0x897257, side * span / 2, 3.39, canopy.v, span + 0.04, 0.16, canopy.depth, -side * 0.15)
+      for (let j = 1 - canopy.depth / 2; j < canopy.depth / 2; j++)
+        wood(0x564435, side * span / 2, 3.27, canopy.v + j, span, 0.12, 0.1, -side * 0.15)
+    }
+  }
   for (const { kind, u, v, width, depth } of rectangles) {
+    if (kind === 'boundary') {
+      wall(0xc4a985, u, 0.6, v, width, 3.8, depth)
+      trim(0xe1caac, u, 2.55, v, width + 0.04, 0.15, depth + 0.04)
+      continue
+    }
+    if (kind === 'post') {
+      trim(0x5a4734, u, 1.24, v, width, 3.9, depth)
+      continue
+    }
     if (kind === 'wall') {
       const postWidth = 0.32
       const shift = Math.sign(u) * postWidth / 2
@@ -547,7 +566,9 @@ function courtyard(b: Extract<Building, { inferredForm: 'courtyard' }>, terrain:
     const at: Building['at'] = [x + c * u - s * v, z + s * u + c * v]
     build({
       id: b.id + '.' + kind + Math.sign(u),
-      kind: 'house',
+      ...(kind === 'shop'
+        ? { kind: 'shop', inferredForm: 'shopfront', arched: true } as const
+        : { kind: 'house' } as const),
       at,
       width: wing ? depth : width,
       depth: wing ? width : depth,
@@ -639,7 +660,7 @@ function enclosure(
   }
 }
 
-export function structures(scene: T.Scene, { world, height }: Terrain, annex: T.Group, cloth: T.Group) {
+export function structures(scene: T.Scene, { world, height }: Terrain, annex: T.Group, cloth?: T.Group) {
   const { scenery } = world.config
   const { annex: plan, clothShop, counterOffset } = scenery
   const parts = buildingParts()
@@ -659,7 +680,7 @@ export function structures(scene: T.Scene, { world, height }: Terrain, annex: T.
         kind === 'palace' || kind === 'station' || kind === 'waterTower' || kind === 'railwayHouse') {
       if (b.id === scenery.enclosure?.building)
         footprints.push(enclosure(scene, b, height, compound, detail, scenery.enclosure))
-      const model = landmark(kind, width, depth)
+      const model = landmark(kind, width, depth, scenery.ottomanFlag)
       model.position.set(x, y, z)
       model.rotation.y = -b.bearing
       if (b.id === scenery.mosque) {
@@ -679,7 +700,7 @@ export function structures(scene: T.Scene, { world, height }: Terrain, annex: T.
     } else build(b, y, parts, scenery)
     const c = Math.cos(b.bearing),
       s = Math.sin(b.bearing)
-    if (b.id === clothShop) {
+    if (cloth && b.id === clothShop) {
       const inset = depth / 2 + counterOffset
       const a = x - inset * s, e = z + inset * c
       cloth.position.set(a, height(a, e) - 0.016, e)

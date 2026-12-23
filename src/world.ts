@@ -33,8 +33,9 @@ const building = z.object({
     court: z.object({
       gate: positive,
       front: positive,
+      canopy: z.object({ width: positive, depth: positive, v: z.number() }).optional(),
       parts: z.array(z.object({
-        kind: z.enum(['wing', 'rear', 'wall']),
+        kind: z.enum(['wing', 'rear', 'wall', 'shop', 'boundary', 'post']),
         u: z.number(), v: z.number(), width: positive, depth: positive,
       })),
     }),
@@ -64,9 +65,10 @@ const schema = z.object({
     scenery: scenerySchema,
     atlas: atlasSchema,
     ground: z.object({ town: z.tuple([z.number(), z.number(), positive]), civicPaths: z.boolean() }),
-    models: z.object({ annex: model, gardener: model, fountain: model, cloth: model, carriage: model, person: model, donkey: model }),
+    models: z.object({ annex: model, gardener: model.optional(), fountain: model, cloth: model.optional(), carriage: model, person: model, donkey: model }),
+    silent: z.boolean().optional(),
     gardenBirds: z.object({ garden: z.string(), height: positive, near: positive, far: positive }).optional(),
-    railway: z.object({ station: z.string(), photo: z.object({ along: positive, bed: z.number() }) }),
+    railway: z.object({ station: z.string(), lifted: z.boolean().optional(), photo: z.object({ along: positive, bed: z.number() }) }),
     train: z.object({ bridge: z.string() }).optional(),
   }),
   extent: positive,

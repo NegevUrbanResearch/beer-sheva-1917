@@ -17,7 +17,7 @@ function inside(x: number, z: number, points: Point[]) {
   return inPlot
 }
 
-export function planting(scene: T.Scene, { world, height }: Terrain, gardener: T.Group, fountain: T.Group, counter: T.Vector3, main: Line) {
+export function planting(scene: T.Scene, { world, height }: Terrain, gardener: T.Group | undefined, fountain: T.Group, counter: T.Vector3 | undefined, main: Line) {
   const { scenery } = world.config
   const rng = random(604)
   const beds = random(884)
@@ -27,7 +27,7 @@ export function planting(scene: T.Scene, { world, height }: Terrain, gardener: T
   const roadGravel = new Map<string, Batch>()
   const plants = trees(height)
   const { tree, shrub, tuft, rosette, contact, draw } = plants
-  contact(counter.x, height(counter.x, counter.z), counter.z, 2.3)
+  if (counter) contact(counter.x, height(counter.x, counter.z), counter.z, 2.3)
   const barriers: ((x: number, z: number) => boolean)[] = []
   for (const { kind, points } of world.gardens) {
     if (kind === 'orchard') {
@@ -42,21 +42,23 @@ export function planting(scene: T.Scene, { world, height }: Terrain, gardener: T
     const plot = scenery.garden
     barriers.push((a, b) => Math.hypot(a - x, b - z) < basinRadius + 0.4 ||
       fences.some(fence => fence.blocks(a, b)))
-    const [footX, footZ] = garden(...plot.gardener)
-    const ground = height(footX, footZ)
-    gardener.position.set(footX, ground, footZ)
-    gardener.rotation.y = -angle
+    if (gardener && plot.gardener) {
+      const [footX, footZ] = garden(...plot.gardener)
+      gardener.position.set(footX, height(footX, footZ), footZ)
+      gardener.rotation.y = -angle
+    }
     const center = height(x, z)
     fountain.position.set(x, center, z)
     fountain.rotation.y = Math.PI / 2 - angle
     for (const model of [gardener, fountain]) {
+      if (!model) continue
       model.traverse((mesh) => {
         mesh.castShadow = mesh.receiveShadow = true
       })
       scene.add(model)
     }
     contact(x, center, z, 7.5)
-    contact(footX, ground, footZ, 1.15)
+    if (gardener) contact(gardener.position.x, gardener.position.y, gardener.position.z, 1.15)
     const posts = new Set<string>()
     for (const { kind, bays, from, to, at, length, ux, uz } of fences) {
       const bearing = Math.atan2(uz, ux)
@@ -357,8 +359,8 @@ export function planting(scene: T.Scene, { world, height }: Terrain, gardener: T
   const gravel = Array.from(roadGravel.values(), batch => batch.draw(scene, false))
   for (const tile of gravel) tile.computeBoundingSphere()
   const trunk = draw(scene)
-  const person = gardener.position
+  const person = gardener?.position
   const obstacle = (x: number, z: number) =>
-    barriers.some((blocked) => blocked(x, z)) || Math.hypot(x - person.x, z - person.z) < 0.78 || trunk(x, z)
+    barriers.some((blocked) => blocked(x, z)) || (person && Math.hypot(x - person.x, z - person.z) < 0.78) || trunk(x, z)
   return { obstacle, gravel }
 }

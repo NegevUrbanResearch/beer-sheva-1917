@@ -20,11 +20,11 @@ export function size(kind: Kind, width: number, depth: number): [number, number]
   return [Math.min(plan.width, width), Math.min(plan.depth, depth)]
 }
 
-export function landmark(kind: Kind, width: number, depth: number): THREE.Group {
+export function landmark(kind: Kind, width: number, depth: number, ottomanFlag = true): THREE.Group {
   const plan = plans[kind]
   const [w, d] = size(kind, width, depth)
   const model = new Masonry()
-  plan.build(model)
+  plan.build(model, ottomanFlag)
   const group = new THREE.Group()
   group.name = kind
   group.scale.set(w / plan.width, 1, d / plan.depth)
@@ -743,7 +743,7 @@ function gabledHouse(m: Masonry) {
   }
 }
 
-function palace(m: Masonry) {
+function palace(m: Masonry, ottomanFlag: boolean) {
   m.block(0, -1.5, 17, 14, -1.2, 9.5)
   m.faceOutward(0, 5.5)
   m.put(new THREE.PlaneGeometry(9.08, 4.43), ashlar, 0, 2.56, 0.012, 0.36)
@@ -783,19 +783,21 @@ function palace(m: Masonry) {
     m.box(trim, 0, y, 0.09, 9.42, 0.19, 0.57)
   m.put(solid(arch(0.99, 0.91, 'round'), 0.46), stone, 0, 11.4, -0.39)
   m.put(new THREE.TorusGeometry(0.89, 0.085, 6, 18, pi), trim, 0, 11.4, 0.09)
-  m.box(wood, 0, 11.38, -0.27, 0.084, 5.5, 0.084)
-  const flag = new THREE.PlaneGeometry(1, 1, 12, 4)
-  const cloth = flag.getAttribute('position')
-  for (let i = 0; i < cloth.count; i++) {
-    const t = 0.5 - cloth.getX(i), drop = 0.5 - cloth.getY(i)
-    cloth.setXYZ(i, -0.5 * t, -0.24 * t - (0.47 - 0.21 * t) * drop, 0.09 * Math.sin(10 * t) * (0.6 + drop))
+  if (ottomanFlag) {
+    m.box(wood, 0, 11.38, -0.27, 0.084, 5.5, 0.084)
+    const flag = new THREE.PlaneGeometry(1, 1, 12, 4)
+    const cloth = flag.getAttribute('position')
+    for (let i = 0; i < cloth.count; i++) {
+      const t = 0.5 - cloth.getX(i), drop = 0.5 - cloth.getY(i)
+      cloth.setXYZ(i, -0.5 * t, -0.24 * t - (0.47 - 0.21 * t) * drop, 0.09 * Math.sin(10 * t) * (0.6 + drop))
+    }
+    flag.computeVertexNormals()
+    m.put(flag, 0xa33026, 0, 16.72, -0.27)
+    const back = flag.clone()
+    back.setIndex(Array.from(flag.getIndex()!.array).reverse())
+    back.computeVertexNormals()
+    m.put(back, 0x92281f, 0, 16.72, -0.27)
   }
-  flag.computeVertexNormals()
-  m.put(flag, 0xa33026, 0, 16.72, -0.27)
-  const back = flag.clone()
-  back.setIndex(Array.from(flag.getIndex()!.array).reverse())
-  back.computeVertexNormals()
-  m.put(back, 0x92281f, 0, 16.72, -0.27)
   for (const side of [-1, 1]) {
     m.faceOutward(side * 8.5, -1.5, (side * pi) / 2)
     for (const x of [-4.9, -1.62, 1.62, 4.9]) {

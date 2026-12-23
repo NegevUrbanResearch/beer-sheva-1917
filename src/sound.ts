@@ -147,7 +147,7 @@ export function soundscape(camera: Camera, terrain: Terrain, locomotive?: Object
   }
   function connect(input: HTMLInputElement) {
     toggle = input
-    toggle.disabled = !window.AudioContext
+    toggle.disabled = !window.AudioContext || terrain.world.config.silent === true
     toggle.checked = false
     toggle.onchange = sync
     document.addEventListener('visibilitychange', sync)

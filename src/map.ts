@@ -10,8 +10,8 @@ export type Place = ReturnType<typeof destinations>[number]
 
 export function nearby(world: World) {
   const { labels, garden: { approaches } } = world.config.atlas
-  const sites = world.buildings.flatMap(({ kind, at }) => {
-    const label = labels.buildings[kind]
+  const sites = world.buildings.flatMap(({ id, kind, at }) => {
+    const label = labels.buildings[id] ?? labels.buildings[kind]
     return label ? [{ ...label, at }] : []
   })
   for (const at of world.wells) sites.push({ name: labels.wells, at })
@@ -111,10 +111,10 @@ function drawPlan(
     ctx.strokeStyle = '#c8bda5'
     ctx.stroke()
   }
-  for (const r of Object.values(world.tracks)) {
+  for (const r of world.config.railway.lifted ? [world.tracks.main] : Object.values(world.tracks)) {
     ctx.beginPath()
     for (const [a, b] of r) ctx.lineTo(a, b)
-    ctx.strokeStyle = '#d19a5e'
+    ctx.strokeStyle = world.config.railway.lifted ? '#938671' : '#d19a5e'
     ctx.lineWidth = 3.3 / scale
     ctx.stroke()
   }

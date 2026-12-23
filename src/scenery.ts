@@ -20,7 +20,8 @@ export const scenerySchema = z.object({
   seed: z.int(),
   goodsShed: z.string(),
   trestle: z.string(),
-  clothShop: z.string(),
+  clothShop: z.string().optional(),
+  ottomanFlag: z.boolean().optional(),
   counterOffset: z.number(),
   gardenHouse: z.string().optional(),
   railwayHouse: z.string().optional(),
@@ -36,7 +37,7 @@ export const scenerySchema = z.object({
     walls: z.array(z.tuple([z.number(), z.number(), z.number(), z.number(), z.boolean()])),
   }).optional(),
   garden: z.object({
-    gardener: point,
+    gardener: point.optional(),
     curbs: z.array(segment),
     nursery: point,
     treeRow: z.array(z.number()),

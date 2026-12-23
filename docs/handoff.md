@@ -4,17 +4,31 @@ Entry points: [AGENTS.md](../AGENTS.md) (guardrails & thread-stop rules) · [roa
 
 ## Current State Summary
 
-Phase 3B is complete locally on `codex/spring-1917`. Spring 1917 remains the only available era. **Next is Milestone 4A-1 (`~1930` physical town, landmarks, photo anchors, and live `1917 ↔ 1930` switch)**, followed by `4A-2` (1930 life/wardrobe/vehicles/sound), `4B-1` and `4B-2` (early 1948 peak Mandate), and `Today` deferred. Seven manager-supplied Mandate images are archived locally in `archives/mandate/` (gitignored) with strict date separation in `archives/mandate/README.md` (post-1942 Tegart aerials belong to `1948`, not `1930`). The spring 1917 viewer overlays 16 complete scans on the live scene, runs the train on the inner station track, and includes 54 people, nine market displays, a loaded donkey, and five licensed field recordings. The 4 km square terrain, 34 roads and surveyed building locations remain fixed. The mosque faces south. The Serai retains the 15 m garden cut based on the May 1918 aerial. The Governor's Residence and the gabled house across the garden are separate buildings.
+Milestone 4A-1 is complete locally on `codex/spring-1917`. The timeline switches between Spring 1917 and British Mandate Beer Sheva around 1930. Open `?era=1930` for Allenby Garden. The 1930 town has 345 building records, 39 roads, 15 Places, and two dated photo comparisons. It has no train, street activity, or sound. Early 1948 and Today remain disabled.
+
+Spring 1917 retains its 4 km square terrain, 34 roads, 16 scans, running train, 54 people, nine market displays, loaded donkey, and five field recordings. The mosque faces south. The Serai retains the 15 m garden cut based on the May 1918 aerial. The Governor's Residence and the gabled house across the garden are separate buildings.
 
 The [published viewer](https://negevurbanresearch.github.io/beer-sheva-1917/) remains at the earlier nine-photo build. Keep all work local unless the user approves publishing.
 
 ## Immediate Next Steps
 
-Start **Milestone 4A-1** using the [kickoff prompt](next-thread.md) and the two-thread-per-era plan in the [roadmap](roadmap.md). Build the `~1930` physical town, landmarks, CV/GIS plan alignment, and 2–4 dated `era: "1930"` photo anchors first; keep `~1930` street life, vehicles, and sound for **Milestone 4A-2**. Keep post-1942 Tegart aerials in `archives/mandate/` strictly for **Phase 4B** (`early 1948`). Keep the spring baseline in `output/phase3b-listening` intact and use `output/4a1-final` for the new run.
+Start **Milestone 4A-2** with the [kickoff prompt](next-thread.md) and [roadmap](roadmap.md). Add 1930 activity, wardrobe, market displays, vehicles, and sound. Keep the post-1942 Tegart aerials and 1947 garden for 4B. See `archives/mandate/README.md`. Preserve `output/phase3b-listening` and `output/4a1-final`. Write to `output/4a2-final`.
 
 ## Important Context
 
 The survey controls the main line. The 200 m east-west registration gap remains.
+
+### Milestone 4A-1 evidence
+
+**Plans.** Compare pages 24–28 of `archives/19566.pdf`. Pages 26–27 show the market compound on the 1928 tax map and 1930 Survey of Palestine plan. Page 28 groups 1919–35 together. A1 may include work from before 1919. A4 remains uncertain. Pages 31–33 of `archives/6054227.pdf` do not resolve the earlier HaAvot entrance, so the model omits later additions there.
+
+**Registration.** `tools/mandate_plan.py` fits each plan to ten street crossings with OpenCV affine RANSAC. The three withheld crossings miss by 1.44–3.93 m in 1928 and 2.29–4.71 m in 1930. One 1930 control misses by 7.41 m. The overlays in `output/4a1-final/plans` show streets, new footprints, and withheld crossings. In `data/eras/1930.json`, each plot lists form, deskewed 1930 pixel coordinates, width and depth in metres, and quarter turns. The generator converts centres to local metres (ITM east minus 180200, 572400 minus ITM north). The tax map checks occupancy. Individual walls, roof forms, tree positions, the canopy, and the bust likeness are estimates.
+
+**Town.** The model adds 35 plots, including A1–A3, B1, B4, C4, and the market compound at B5. Walk through the arched shops to reach the timber shelter. Allenby Garden has larger trees and a reconstruction of Melnikov’s 1923 bust on the Ottoman column. The Serai flag is gone. The 1927 closure leaves a bare rail bed, station shell, two warehouses, water tower, and viaduct. The exact warehouse identities are provisional. The old track paths still supply survey coordinates. The viewer omits rails, sleepers, sidings, workshops, hangars, and the train.
+
+**Comparisons.** The 1932 Matson Main Street view and Kluger’s 1 August 1938 aerial have their own dates in the album. Both postdate the model. Use the plans to date construction. See `public/THIRD_PARTY.txt` for sources, rights, and checksums. Compare `fit` and `1930` under `output/4a1-final`. Mean symmetric edge distances in native pixels fell from 9.51 to 8.11 along Main Street, 8.51 to 7.51 at the khan, and 9.53 to 8.37 across the central grid. The full aerial rose from 40.46 to 43.09. The 1938 foreground shows additional structures and a busy market.
+
+**Checks.** See `output/4a1-final` for build, test, browser, walks, life, sound, and comparison logs. All 16 Spring structural images, overlays, and score files match the listening baseline byte for byte. Fifteen normal views match exactly. Six garden pixels differ by one channel level, within the existing tolerance. The eight-stop khan walk enters and exits at walking height. Desktop Chrome (1440×900) and touch emulation (390×844) each ran ten live switches and ten fixture switches. No previous scene buffers, vertex arrays, uploaded textures, or audio nodes remained. The renderer reused five textures, three framebuffers, and twelve programs.
 
 ### Phase 3B evidence
 
@@ -233,6 +247,10 @@ The photo overlays and station views show the local 2F baseline preserved in Pha
 
 ## Known Open Items
 
+- **1930 layout.** A4, individual roof outlines, and the two warehouse identities remain uncertain.
+- **1938 aerial.** The road fork and market foreground still differ. Avoid backdating later construction to improve the score.
+- **Publication.** Kluger D1-033 is public domain in Israel. Commons lists no US status. Check US rights before any US publication.
+
 - **People.** The faces and hands remain stylized. The clothes use joint weights without cloth simulation. The sampled poses cannot rule out every close-up intersection.
 - **Depth.** Small ties remain, at most 26 pixels in a sampled frame. The test locates possible flicker and cannot guarantee every angle or device.
 - **Audio.** Playback and mute checks used Web Audio meters in Chrome. Speaker balance on physical devices remains untested.
@@ -259,8 +277,12 @@ The photo overlays and station views show the local 2F baseline preserved in Pha
 
 - `npm test` runs the Python tests, TypeScript checks and railway geometry and train motion checks.
 - `npm run build` — production static build into `dist/`.
-- `npm run test:browser` — Playwright Chrome suite (riding, 15 places, seven pins, train tracking, 16 photo comparisons, touch layout, screenshots to `output/views/`).
-- After building, run `node tools/exploration.mjs` for draw calls and memory. Run `node tools/thumbnails.mjs 1917` to refresh `public/places/1917/` after visual changes, then rebuild.
+- `npm run test:browser` builds and checks both eras, Places, overlays, and switching. Set `BR7_OUTPUT` to a fresh directory for screenshots.
+- Run `npm run generate` to compile both bundles. Run `python tools/mandate_plan.py` for the two plan overlays. It writes to `output/4a1-final/plans`.
+- After building, run `node tools/exploration.mjs` for draw calls and memory. Use `node tools/thumbnails.mjs 1930` after visible changes to that era, then rebuild.
+- `node tools/walk.mjs --mandate dist output/4a2-final/1930/walk` checks the khan arch, posts, and yard.
+- `python tools/photo_diff.py --era 1930 --out output/4a2-final/1930 --baseline output/4a1-final/1930 --activity` checks the two Mandate views.
+
 - `node tools/eras.mjs` reruns the production timeline and disposal checks included in `npm run test:browser`.
 - `python tools/photo_diff.py --era 1917 --out output/listening-repeat --baseline output/phase3b-listening` checks unchanged views. It requires identical structural PNGs, overlays, and scores and allows one color level of normal render variation. Add `--activity` only for intentional activity changes. It writes difference masks while still requiring identical structural renders, overlays and scores.
 - `node tools/walk.mjs --breeze` checks the civic walk, cloth motion, pause and resume, and reduced motion. `node tools/walk.mjs --edges` checks collision sliding.

@@ -84,7 +84,8 @@ export async function createEraLayer(renderer: T.WebGLRenderer, era: string) {
   const { models } = world.config
   const model = (path: string) => loader.loadAsync('./' + path)
   const [annex, gardener, fountain, cloth, coach, donkey, person] = await Promise.all([
-    model(models.annex), model(models.gardener), model(models.fountain), model(models.cloth),
+    model(models.annex), models.gardener ? model(models.gardener) : undefined,
+    model(models.fountain), models.cloth ? model(models.cloth) : undefined,
     world.config.scenery.carriage ? model(models.carriage) : undefined,
     world.config.scenery.donkey ? model(models.donkey) : undefined,
     world.config.scenery.groups.length ? model(models.person) : undefined,
@@ -101,9 +102,9 @@ export async function createEraLayer(renderer: T.WebGLRenderer, era: string) {
   }
   world.tracks = railPaths(world.tracks)
   const { sky: updateLandscape, groundMaterial, textures } = landscape(scene, terrain)
-  const wall = structures(scene, terrain, annex.scene, cloth.scene)
+  const wall = structures(scene, terrain, annex.scene, cloth?.scene)
   const { floor, main, route } = railway(scene, world, height, groundMaterial)
-  const { obstacle, gravel } = planting(scene, terrain, gardener.scene, fountain.scene, cloth.scene.position, main)
+  const { obstacle, gravel } = planting(scene, terrain, gardener?.scene, fountain.scene, cloth?.scene.position, main)
   function sky(lens: T.PerspectiveCamera) {
     updateLandscape(lens)
     const reach = 0.18 * renderer.domElement.height * lens.projectionMatrix.elements[5]
@@ -111,7 +112,8 @@ export async function createEraLayer(renderer: T.WebGLRenderer, era: string) {
       tile.visible = lens.view?.enabled || !tile.boundingSphere || tile.boundingSphere.distanceToPoint(lens.position) < reach
   }
   const daily = new T.Group()
-  daily.add(gardener.scene, cloth.scene)
+  if (gardener) daily.add(gardener.scene)
+  if (cloth) daily.add(cloth.scene)
   const parked = carriage(daily, terrain, coach?.scene, donkey?.scene)
   const stalls = street(daily, terrain)
   const ground = (x: number, z: number) => floor(x, z, height(x, z))
@@ -133,8 +135,8 @@ export async function createEraLayer(renderer: T.WebGLRenderer, era: string) {
     })
   }
   const solid = (x: number, z: number) => wall(x, z) || obstacle(x, z) || parked.blocked(x, z) || stalls(x, z)
-  const tend = gardenWork(gardener.scene)
-  const inspect = clothShop(cloth.scene)
+  const tend = gardener && gardenWork(gardener.scene)
+  const inspect = cloth && clothShop(cloth.scene)
   const view = new T.Frustum()
   const projection = new T.Matrix4()
   const bounds = new T.Sphere()
@@ -149,10 +151,10 @@ export async function createEraLayer(renderer: T.WebGLRenderer, era: string) {
     view.setFromProjectionMatrix(projection.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse))
     const walking = residents?.(seconds, inView)
     const animals = parked.update(seconds, inView)
-    const gardening = inView(gardener.scene.position, 2, 75)
-    if (gardening) tend(seconds)
-    inspect(dt, camera.position.distanceTo(cloth.scene.position))
-    return walking || animals || gardening || inView(cloth.scene.position, 2, 15) ||
+    const gardening = gardener && inView(gardener.scene.position, 2, 75)
+    if (gardening) tend?.(seconds)
+    if (cloth) inspect?.(dt, camera.position.distanceTo(cloth.scene.position))
+    return walking || animals || gardening || (cloth && inView(cloth.scene.position, 2, 15)) ||
       (trains !== undefined && inView(trains.locomotive.position, 30, 600))
   }
 

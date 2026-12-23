@@ -127,3 +127,36 @@ Spaced four excerpts of sparrow calls with silence between them.
 All edits use filtered, level-adjusted excerpts with fades, converted to
 24 kHz mono MP3 for positional playback. Ride and the moving engine vary
 playback speed. Source checksums, cuts and levels are in tools/recordings.py.
+
+British Mandate comparison photographs
+
+photographs/LOC-matpc-03788v.jpg
+Beersheba District. Main Street, 1932. G. Eric and Edith Matson Photograph
+Collection, Library of Congress, Prints and Photographs Division.
+LC-DIG-matpc-03788. Uncropped LOC service JPEG of the monochrome negative.
+Public domain. Commons records PD-Matson and PD-US-no-notice.
+https://hdl.loc.gov/loc.pnp/matpc.03788
+https://commons.wikimedia.org/wiki/File:Beersheba_District._Main_Street_LOC_matpc.03788.tif
+https://tile.loc.gov/storage-services/service/pnp/matpc/03700/03788v.jpg
+SHA-256 2a09d8ca5919ae77c8b73f53a10cf58fb0b8326db5ac88255de116a5f10b3031
+
+photographs/GPO-D1-033.jpg
+An aerial view of Be'er Sheva, 1 August 1938. Zoltan Kluger, National Photo
+Collection of Israel, Government Press Office, D1-033. Original JPEG from
+Wikimedia Commons. The image metadata corroborates the catalog date.
+Public domain in Israel (PD-Israel, pre-2008 photograph, term expired in
+1989). The record does not specify US status. Verify before US publication.
+https://commons.wikimedia.org/wiki/File:AN_AERIAL_VIEW_OF_BE%27ER_SHEVA._%D7%A6%D7%99%D7%9C%D7%95%D7%9D_%D7%90%D7%95%D7%99%D7%A8_%D7%A9%D7%9C_%D7%91%D7%90%D7%A8_%D7%A9%D7%91%D7%A2..jpg
+https://upload.wikimedia.org/wikipedia/commons/a/af/AN_AERIAL_VIEW_OF_BE%27ER_SHEVA._%D7%A6%D7%99%D7%9C%D7%95%D7%9D_%D7%90%D7%95%D7%99%D7%A8_%D7%A9%D7%9C_%D7%91%D7%90%D7%A8_%D7%A9%D7%91%D7%A2..jpg
+SHA-256 9c484176ca635f9c1e8ef528eb6e5a460553b0e50895a66280ba0e1f5a7c2b44
+
+allenby.glb
+Original procedural reconstruction, 23 December 2026, CC0 1.0 Universal.
+https://creativecommons.org/publicdomain/zero/1.0/
+Source in this checkout: tools/fountain.py (Blender 5.3, -- --allenby).
+Includes the project's modeled Ottoman pedestal and a new, approximate
+portrait. No scanned sculpture or external model was used. Avraham Melnikov's
+bust was unveiled in March 1923. Historical reference, Conservation Council,
+Na'amanegev 13, page 12.
+https://www.shimur.org/wp-content/uploads/2018/11/%D7%A0%D7%90%D7%9E%D7%A0%D7%92%D7%91-%D7%9E%D7%A1-13.pdf#page=12
+SHA-256 f220e90a9db925db646f8fd8c8c534721b8bc94c2ef83132c5f92cc144f80082

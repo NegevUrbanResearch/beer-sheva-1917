@@ -549,7 +549,7 @@ function trackside(parts: Parts, line: Line, building: Building, height: Height,
 
 export function railway(scene: T.Scene, world: World, height: Height, groundMaterial: T.Material) {
   const parts = new Parts()
-  const { scenery, railway: { station: stationId, photo: stationPhoto } } = world.config
+  const { scenery, railway: { station: stationId, photo: stationPhoto, lifted } } = world.config
   const vertices = new Map<string, Bed>()
   const { main, platform, turn, loop, goods, east } = world.tracks
   const lines = {
@@ -569,14 +569,14 @@ export function railway(scene: T.Scene, world: World, height: Height, groundMate
     const t = T.MathUtils.smoothstep(along, 12, stationPhoto.along - 6)
     sample.bed.y = Math.max(sample.bed.y, lerp(start, stationPhoto.bed, t))
   }
-  const routes = Object.values(lines)
+  const routes = lifted ? [lines.main, lines.platform] : Object.values(lines)
   grade(routes)
   const fills = new T.Mesh(embankments(routes, height), groundMaterial)
   fills.castShadow = fills.receiveShadow = true
   scene.add(fills)
   const ramp = levelCrossings(scene, groundMaterial, parts, lines.main, world.roads, height)
   const station = trackside(parts, lines.platform, stationBuilding, height, lines.main)
-  const loading = trackside(parts, lines.goods, byId(world.buildings, scenery.goodsShed), height)
+  const loading = !lifted && trackside(parts, lines.goods, byId(world.buildings, scenery.goodsShed), height)
   for (const line of routes) {
     const { at, cuts, length, bridges } = line
     for (const bridge of bridges) {
@@ -589,15 +589,18 @@ export function railway(scene: T.Scene, world: World, height: Height, groundMate
       const half = bridge ? deckHalf : shoulder
       parts.face(at(a, -half), at(b, -half), at(b, half), at(a, half), 0x8b795e, 0.94 + (i % 5) / 50)
       for (const side of sides) {
-        const rail = side * 0.56
-        parts.beam(at(a, rail, 0.147), at(b, rail, 0.147), 0.07, 0.134, 0x51463d)
-        parts.beam(at(a, rail, 0.21), at(b, rail, 0.21), 0.073, 0.022, 0x968977)
+        if (!lifted) {
+          const rail = side * 0.56
+          parts.beam(at(a, rail, 0.147), at(b, rail, 0.147), 0.07, 0.134, 0x51463d)
+          parts.beam(at(a, rail, 0.21), at(b, rail, 0.21), 0.073, 0.022, 0x968977)
+        }
         if (!bridge) continue
         const wood = bridge.id === scenery.trestle
         parts.beam(at(a, side * 1.04, -0.155), at(b, side * 1.04, -0.155), 2.08, 0.3, wood ? 0x836a51 : limestone)
         if (wood) parts.beam(at(a, side * 1.4, -0.54), at(b, side * 1.4, -0.54), 0.38, 0.6, 0x54483c)
       }
     }
+    if (lifted) continue
     for (let s = 0.35; s < length; s += 0.74) {
       parts.beam(at(s, -1.02, 0.04), at(s, 1.02, 0.04), 0.21, 0.12, 0x644d36, 0.78 + (s % 1) * 0.36)
     }
@@ -623,7 +626,7 @@ export function railway(scene: T.Scene, world: World, height: Height, groundMate
         if (t <= 1) y = Math.max(y, lerp(p.y + 0.1, ground, t))
         if (line === lines.main) y = Math.max(y, lerp(ground, p.y + 0.2, ramp(s, cross)))
         if (line === lines.platform) y = Math.max(y, station.surface(s, cross, ground))
-        if (line === lines.goods) y = Math.max(y, loading.surface(s, cross, ground))
+        if (loading && line === lines.goods) y = Math.max(y, loading.surface(s, cross, ground))
       }
     }
     return y

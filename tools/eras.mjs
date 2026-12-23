@@ -4,7 +4,13 @@ import { chromium } from 'playwright-core'
 import { preview } from 'vite'
 
 const catalog = JSON.parse(await readFile('dist/eras/index.json', 'utf8'))
-const [spring] = catalog.filter(item => item.available)
+const [spring, mandate] = catalog.filter(item => item.available)
+assert.deepEqual([spring.id, mandate.id], ['1917', '1930'])
+const town = JSON.parse(await readFile('dist/eras/1930/world.json', 'utf8'))
+assert.equal(town.era, mandate.id)
+assert.ok(!('train' in town.config))
+assert.ok(town.cameras.length >= 2 && town.cameras.length <= 4)
+const views = (process.env.BR7_OUTPUT ?? 'output') + '/views/'
 const base = 'dist/eras/' + spring.id + '/'
 const original = JSON.parse(await readFile(base + 'world.json', 'utf8'))
 const local = structuredClone(original)
@@ -123,7 +129,32 @@ function observe() {
   }
 }
 
-async function check(browser, url, mobile) {
+async function mockEra(page) {
+  const mask = await page.evaluate(() => {
+    const canvas = document.createElement('canvas')
+    canvas.width = canvas.height = 4
+    const ctx = canvas.getContext('2d')
+    ctx.fillStyle = '#00ff80'
+    ctx.fillRect(0, 0, 4, 4)
+    return canvas.toDataURL().split(',')[1]
+  })
+  await page.route('**/eras/index.json', route => route.fulfill({
+    json: [spring, { id: local.era, label: 'Test', available: true }],
+  }))
+  const gate = Promise.withResolvers()
+  await page.route('**/eras/fixture/world.json', async route => {
+    await gate.promise
+    await route.fulfill({ json: local })
+  })
+  await page.route('**/eras/fixture/ground.bin', route => route.fulfill({ path: base + 'ground.bin' }))
+  await page.route('**/eras/fixture/*.png', route => route.fulfill({
+    contentType: 'image/png', body: Buffer.from(mask, 'base64'),
+  }))
+  await page.route('**/places/fixture/*.jpg', route => route.fulfill({ path: 'dist/places/' + spring.id + '/' + home.id + '.jpg' }))
+  return gate
+}
+
+async function check(browser, url, mobile, other) {
   const viewport = mobile ? { width: 390, height: 844 } : { width: 1440, height: 900 }
   const page = await browser.newPage({ viewport, isMobile: mobile, hasTouch: mobile, reducedMotion: 'reduce' })
   const errors = []
@@ -138,28 +169,7 @@ async function check(browser, url, mobile) {
   })
   page.on('response', r => { if (!r.ok() && r.status() !== 304) errors.push(r.url()) })
   await page.addInitScript(observe)
-  const mask = await page.evaluate(() => {
-    const canvas = document.createElement('canvas')
-    canvas.width = canvas.height = 4
-    const ctx = canvas.getContext('2d')
-    ctx.fillStyle = '#00ff80'
-    ctx.fillRect(0, 0, 4, 4)
-    return canvas.toDataURL().split(',')[1]
-  })
-  await page.route('**/eras/index.json', route => route.fulfill({
-    json: [spring, { id: local.era, label: 'Test', available: true }],
-  }))
-  const gate = Promise.withResolvers()
-  let fixture = local
-  await page.route('**/eras/fixture/world.json', async route => {
-    await gate.promise
-    await route.fulfill({ json: fixture })
-  })
-  await page.route('**/eras/fixture/ground.bin', route => route.fulfill({ path: base + 'ground.bin' }))
-  await page.route('**/eras/fixture/*.png', route => route.fulfill({
-    contentType: 'image/png', body: Buffer.from(mask, 'base64'),
-  }))
-  await page.route('**/places/fixture/*.jpg', route => route.fulfill({ path: 'dist/places/' + spring.id + '/' + home.id + '.jpg' }))
+  const gate = other === local ? await mockEra(page) : undefined
   await page.goto(url)
   const press = selector => mobile ? page.locator(selector).tap() : page.locator(selector).click()
   const samples = new Map()
@@ -167,10 +177,10 @@ async function check(browser, url, mobile) {
   const voices = new Map()
   let shared
   for (let i = 0; i <= 10; i++) {
-    const world = i % 2 ? local : original
+    const world = i % 2 ? other : original
     const { era, config, cameras } = world
     const { places } = config.atlas
-    if (i === 1) {
+    if (i === 1 && gate) {
       await press('#unfollow')
       const box = await page.locator('#photos').boundingBox()
       const loading = page.waitForRequest('**/eras/fixture/world.json')
@@ -184,9 +194,12 @@ async function check(browser, url, mobile) {
       assert.ok(await page.locator('#menu').isHidden())
       gate.resolve()
     } else if (i) await press('#timeline button')
-    await page.waitForFunction(name => document.querySelector('#near').textContent === name, places[0].name)
+    const label = world === local ? 'Test' : world === town ? mandate.label : spring.label
+    await page.waitForFunction(([label, name]) =>
+      document.querySelector('[aria-current=date]')?.textContent === label &&
+      document.querySelector('#near').textContent === name, [label, places[0].name])
     assert.deepEqual(errors, [])
-    const label = i % 2 ? 'Test' : spring.label
+    assert.equal(new URL(page.url()).searchParams.get('era'), world === original ? null : era)
     assert.equal(await page.locator('[aria-current=date]').textContent(), label)
     assert.equal(await page.title(), 'Beer Sheva · ' + label)
     assert.deepEqual(await page.evaluate(() => window.audio), { contexts: 0, sources: 0, panners: 0 })
@@ -195,28 +208,41 @@ async function check(browser, url, mobile) {
     const bytes = await page.evaluate(() => window.geometryBytes())
     if (geometry.has(era)) assert.equal(bytes, geometry.get(era))
     geometry.set(era, bytes)
+    assert.ok(bytes > 0, 'Scene geometry uploaded for ' + era)
+    assert.equal(await page.locator('#speaker').isVisible(), world !== town)
+    if (world === town && i === 1) await page.screenshot({ path: views + '1930-home-' + viewport.width + '.png' })
     await press('#ride')
     await press('#photos')
-    await page.locator('#archive').evaluate(img => img.decode())
-    assert.equal(await page.locator('#count').textContent(), '1 / ' + cameras.length)
-    assert.equal(await page.locator('#subject').textContent(), cameras[0].title)
+    const comparisons = world === town ? cameras : cameras.slice(0, 1)
+    for (const [index, camera] of comparisons.entries()) {
+      if (index) await press('#next')
+      await page.locator('#archive').evaluate(img => img.decode())
+      assert.equal(await page.locator('#count').textContent(), (index + 1) + ' / ' + cameras.length)
+      assert.equal(await page.locator('#subject').textContent(), camera.title)
+      assert.equal(new URL(page.url()).searchParams.get('photo'), camera.id)
+    }
     await press('#restore')
     await press('#help')
     assert.equal(await page.locator('#sound').isChecked(), false)
     assert.deepEqual(recordings, [], 'No recordings before opt-in')
-    await press('#sound')
-    await page.waitForFunction(() => audio.sources > 0 && audio.sources === audio.panners)
-    assert.deepEqual(recordings.splice(0).sort(), config.train
-      ? ['garden.mp3', 'hooves.mp3', 'market.mp3', 'steam.mp3', 'whistle.mp3']
-      : ['hooves.mp3'])
-    const audio = await page.evaluate(() => ({ ...window.audio, sampleBytes: window.sampleBytes() }))
-    if (voices.has(era)) assert.deepEqual(audio, voices.get(era))
-    voices.set(era, audio)
-    assert.equal(audio.contexts, 1)
-    assert.equal(audio.panners, audio.sources)
-    assert.ok(audio.sampleBytes > 0)
-    if (config.train) assert.ok(audio.sources > 4)
-    else assert.equal(audio.sources, 1, 'Only Ride remains without the train, garden birds or market stalls')
+    assert.equal(await page.locator('#train-help').isVisible(), Boolean(config.train))
+    if (world === town) {
+      assert.ok(await page.locator('#sound').isDisabled())
+    } else {
+      await press('#sound')
+      await page.waitForFunction(() => audio.sources > 0 && audio.sources === audio.panners)
+      assert.deepEqual(recordings.splice(0).sort(), config.train
+        ? ['garden.mp3', 'hooves.mp3', 'market.mp3', 'steam.mp3', 'whistle.mp3']
+        : ['hooves.mp3'])
+      const audio = await page.evaluate(() => ({ ...window.audio, sampleBytes: window.sampleBytes() }))
+      if (voices.has(era)) assert.deepEqual(audio, voices.get(era))
+      voices.set(era, audio)
+      assert.equal(audio.contexts, 1)
+      assert.equal(audio.panners, audio.sources)
+      assert.ok(audio.sampleBytes > 0)
+      if (config.train) assert.ok(audio.sources > 4)
+      else assert.equal(audio.sources, 1, 'Only Ride remains without the train, garden birds or market stalls')
+    }
     await press('#menu form button')
     await press('#open-map')
     assert.deepEqual(await page.locator('#plan .landmark').allTextContents(), places.flatMap(p => p.pin ? [p.pin.name] : []))
@@ -229,8 +255,9 @@ async function check(browser, url, mobile) {
       await press('#follow')
       await page.locator('#mini-train').waitFor({ state: 'visible' })
     } else {
-      if (i === 1) await page.screenshot({ path: 'output/views/fixture-' + viewport.width + '.png' })
-      await press('#list button')
+      if (i === 1) await page.screenshot({ path: views + era + '-' + viewport.width + '.png' })
+      await press('#list button:last-child')
+      await page.waitForFunction(name => document.querySelector('#near').textContent === name, places.at(-1).name)
       assert.ok(await page.locator('#mini-train').isHidden())
     }
     await page.evaluate(() => new Promise(requestAnimationFrame))
@@ -246,9 +273,14 @@ async function check(browser, url, mobile) {
     samples.set(era, counts)
     assert.deepEqual(errors, [])
   }
-  console.log(viewport, '10 timeline switches, live objects', Object.fromEntries(samples), 'shared', shared, 'home', geometry, 'audio', voices)
+  console.log(viewport, spring.id, '<->', other.era, '10 timeline switches, live objects', Object.fromEntries(samples), 'shared', shared, 'home', geometry, 'audio', voices)
+  if (other === town) {
+    assert.notEqual(geometry.get(town.era), geometry.get(spring.id), 'Different live geometry at the two home views')
+    await page.close()
+    return
+  }
   assert.ok(geometry.get(local.era) < geometry.get(spring.id), 'Removing houses and people reduces geometry at the same viewpoint')
-  fixture = { ...local, cameras: [] }
+  await page.route('**/eras/fixture/world.json', route => route.fulfill({ json: { ...local, cameras: [] } }))
   await press('#timeline button')
   await page.waitForFunction(name => document.querySelector('#near').textContent === name, home.name)
   assert.ok(await page.locator('#photos').isHidden())
@@ -281,7 +313,10 @@ async function check(browser, url, mobile) {
 const server = await preview({ preview: { host: '127.0.0.1', port: 0 } })
 const browser = await chromium.launch({ channel: 'chrome' })
 try {
-  for (const mobile of [false, true]) await check(browser, server.resolvedUrls.local[0], mobile)
+  for (const mobile of [false, true]) {
+    await check(browser, server.resolvedUrls.local[0], mobile, town)
+    await check(browser, server.resolvedUrls.local[0], mobile, local)
+  }
 } finally {
   await browser.close()
   await server.close()

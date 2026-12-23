@@ -8,21 +8,32 @@ import { modernStreet, nearby, destinations } from '../src/map.ts'
 
 const catalog = JSON.parse(await readFile('dist/eras/index.json', 'utf8'))
 const available = catalog.filter(era => era.available)
-assert.deepEqual(available.map(era => era.id), ['1917'])
-const [spring] = available
-const root = 'eras/' + spring.id + '/'
-const cameras = JSON.parse(await readFile('data/cameras.json', 'utf8')).filter(c => c.era === spring.id)
-const album = cameras.filter(c => c.public)
-const files = await readdir('dist', { recursive: true })
-const publicPhotos = album.map(c => 'photographs/' + c.image)
-assert.equal(new Set(publicPhotos).size, 16)
-const world = JSON.parse(await readFile('dist/' + root + 'world.json', 'utf8'))
-assert.deepEqual(world.cameras, album)
-assert.equal(world.era, spring.id)
+assert.deepEqual(available.map(era => era.id), ['1917', '1930'])
+assert.deepEqual(catalog.filter(era => era.available === false).map(era => era.id), ['1948', 'today'])
+const [spring, mandate] = available
+const allCameras = JSON.parse(await readFile('data/cameras.json', 'utf8'))
+const expected = ['preview.jpg']
+const worlds = []
+for (const { id } of available) {
+  const root = 'eras/' + id + '/'
+  const world = JSON.parse(await readFile('dist/' + root + 'world.json', 'utf8'))
+  assert.equal(world.era, id)
+  assert.deepEqual(world.cameras, allCameras.filter(c => c.era === id && c.public))
+  expected.push(root + 'surface.png', root + 'landforms.png',
+    ...world.cameras.map(c => 'photographs/' + c.image),
+    ...destinations(world).map(place => 'places/' + id + '/' + place.id + '.jpg'))
+  worlds.push(world)
+}
+const [world, town] = worlds
+const cameras = allCameras.filter(c => c.era === spring.id)
+const album = world.cameras
+assert.equal(album.length, 16)
+assert.ok(town.cameras.length >= 2 && town.cameras.length <= 4)
 const places = destinations(world)
-const thumbnails = places.map(place => 'places/' + spring.id + '/' + place.id + '.jpg')
+assert.equal(places.filter(place => place.pin).length, 7)
+const files = await readdir('dist', { recursive: true })
 const images = files.filter((file) => /\.(png|jpe?g|webp|avif)$/i.test(file)).map((file) => file.replaceAll('\\', '/'))
-assert.deepEqual(images.sort(), ['preview.jpg', root + 'surface.png', root + 'landforms.png', ...publicPhotos, ...thumbnails].sort(), 'Research images stay local')
+assert.deepEqual(images.sort(), expected.sort(), 'Research images stay local')
 const locate = nearby(world)
 const { streets } = JSON.parse(await readFile('data/streets.json', 'utf8'))
 const nearbyStreets = places.map(({ at }) => modernStreet(streets, ...at)?.name)
@@ -45,7 +56,8 @@ const server = await preview({ preview: { host: '127.0.0.1', port: 0 } })
 const url = server.resolvedUrls.local[0]
 const browser = await chromium.launch({ channel: 'chrome' })
 const issues = []
-await mkdir('output/views', { recursive: true })
+const views = (process.env.BR7_OUTPUT ?? 'output') + '/views/'
+await mkdir(views, { recursive: true })
 function observeLens() {
   const gl = WebGL2RenderingContext.prototype
   const { getUniformLocation, uniformMatrix4fv } = gl
@@ -83,7 +95,7 @@ async function open(options) {
 const view = async (page) => JSON.parse(await page.locator('#scene').getAttribute('data-view'))
 async function capture(page, name) {
   if (name.startsWith('touch-')) await page.waitForTimeout(350)
-  await page.screenshot({ path: 'output/views/' + name + '.jpg', quality: 93 })
+  await page.screenshot({ path: views + name + '.jpg', quality: 93 })
 }
 async function waitFor(page, axis, value, epsilon = 0.08) {
   await page.waitForFunction(
@@ -101,7 +113,7 @@ const travel = async (page, code, ms) => {
 }
 const distance = (a, b) => Math.hypot(a[0] - b[0], a[2] - b[2])
 
-async function checkMap(page) {
+async function checkMap(page, sites = places) {
   const painted = await page.locator('#plan canvas').evaluate(canvas => {
     if (!canvas.width || !canvas.height) return false
     const { data } = canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height)
@@ -109,7 +121,7 @@ async function checkMap(page) {
   })
   assert.ok(painted, 'Roads and terrain visible behind map pins')
   const boxes = await page.locator('#plan .landmark').evaluateAll(buttons => buttons.map(b => b.getBoundingClientRect()))
-  assert.equal(boxes.length, 7)
+  assert.equal(boxes.length, sites.filter(place => place.pin).length)
   const { width, height } = page.viewportSize()
   for (const [i, a] of boxes.entries()) {
     assert.ok(a.x >= 0 && a.y >= 0 && a.right <= width && a.bottom <= height)
@@ -119,8 +131,10 @@ async function checkMap(page) {
 }
 
 async function checkOverlay(page, zoom = 1) {
-  const id = new URL(page.url()).searchParams.get('photo')
-  const photo = album.find(c => c.id === id)
+  const query = new URL(page.url()).searchParams
+  const id = query.get('photo')
+  const era = query.get('era') ?? spring.id
+  const photo = allCameras.find(c => c.id === id && c.era === era)
   const { position, pitch, yaw, roll, width, height, caption, fov } = photo
   const { scan, viewport, projection, view } = await page.evaluate(async () => {
     const img = document.querySelector('#archive')
@@ -154,6 +168,51 @@ async function checkOverlay(page, zoom = 1) {
   assert.ok(error < 0.5, `${id} ${w}×${h} projection drift ${error} px`)
   console.log(id, w + '×' + h, zoom + '× maximum projection error', error.toFixed(3), 'CSS px')
   return scan
+}
+
+async function checkScan(page, photo) {
+  const source = page.locator('#archive')
+  const dimensions = await source.evaluate(async img => {
+    await img.decode()
+    return [img.naturalWidth, img.naturalHeight]
+  })
+  assert.deepEqual(dimensions, [photo.width, photo.height + photo.caption])
+  assert.equal(await page.locator('#date').textContent(), photo.date)
+  assert.equal(await page.locator('#credit').getAttribute('href'), photo.source)
+  await source.waitFor({ state: 'visible' })
+  const pose = await view(page)
+  for (const [axis, value] of [...photo.position, photo.yaw, photo.pitch].entries())
+    assert.ok(Math.abs(pose[axis] - value) < 0.001, photo.id + ' camera pose')
+  return pose
+}
+
+async function checkMandate(page, touch) {
+  const press = selector => touch ? page.locator(selector).tap() : page.locator(selector).click()
+  const prefix = touch ? 'touch-1930-' : '1930-'
+  await press('#timeline button')
+  await page.waitForFunction(name => document.querySelector('#near').textContent === name, town.config.atlas.places[0].name)
+  assert.equal(await page.locator('[aria-current=date]').textContent(), mandate.label)
+  const start = await view(page)
+  await capture(page, prefix + 'garden')
+  await press('#open-map')
+  await page.evaluate(() => new Promise(requestAnimationFrame))
+  await checkMap(page, destinations(town))
+  await capture(page, prefix + 'map')
+  await press('#menu form button')
+  for (const [index, photo] of town.cameras.entries()) {
+    await press(index === 0 ? '#photos' : '#next')
+    const query = new URL(page.url()).searchParams
+    assert.equal(query.get('era'), mandate.id)
+    assert.equal(query.get('photo'), photo.id)
+    assert.equal(await page.locator('#count').textContent(), (index + 1) + ' / ' + town.cameras.length)
+    await checkScan(page, photo)
+    await checkOverlay(page)
+    await capture(page, prefix + photo.id)
+  }
+  await press('#restore')
+  await waitFor(page, 0, start[0])
+  assert.deepEqual(await view(page), start)
+  assert.equal(new URL(page.url()).search, '?era=1930')
 }
 
 async function checkMount(page, structural) {
@@ -333,7 +392,6 @@ try {
   const render = page.locator('#scene')
   const canvas = await render.elementHandle()
   await page.locator('#photos').click()
-  const source = page.locator('#archive')
   assert.ok(await canvas.evaluate(el => el === document.querySelector('body > #scene') && !!el.getContext('webgl2')))
   assert.equal(await page.locator('dialog[open]').count(), 0)
   for (const [i, photo] of album.entries()) {
@@ -341,17 +399,7 @@ try {
     else if (i) await page.locator('#next').click()
     assert.equal(new URL(page.url()).searchParams.get('photo'), photo.id)
     assert.equal(await page.locator('#count').textContent(), (i + 1) + ' / ' + album.length)
-    const dimensions = await source.evaluate(async img => {
-      await img.decode()
-      return [img.naturalWidth, img.naturalHeight]
-    })
-    assert.deepEqual(dimensions, [photo.width, photo.height + photo.caption])
-    assert.ok((await page.locator('#date').textContent()).includes(photo.date))
-    assert.equal(await page.locator('#credit').getAttribute('href'), photo.source)
-    await source.waitFor({ state: 'visible' })
-    const pose = await view(page)
-    for (const [axis, value] of [...photo.position, photo.yaw, photo.pitch].entries())
-      assert.ok(Math.abs(pose[axis] - value) < 0.001, photo.id + ' camera pose')
+    const pose = await checkScan(page, photo)
     const fit = await checkOverlay(page)
     await capture(page, 'pair-' + photo.id)
     if (photo.id === 'market') {
@@ -408,6 +456,8 @@ try {
   assert.ok(distance(await view(page), await travel(page, 'w', 580)) > 3)
   await page.keyboard.press('h')
   assert.ok(!(await page.locator('#open-map').isVisible()))
+  await page.keyboard.press('h')
+  await checkMandate(page, false)
   await page.close()
 
   const mobile = await open({
@@ -522,6 +572,7 @@ try {
   await capture(mobile, 'touch-places')
   await mobile.locator('#list button').last().tap()
   await waitFor(mobile, 5, 497)
+  await checkMandate(mobile, true)
   await mobile.goto(url + '?structural')
   await mobile.waitForSelector('#scene[data-view]')
   await checkMount(mobile, true)

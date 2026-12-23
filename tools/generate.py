@@ -6,6 +6,7 @@ from pathlib import Path
 
 from shapely import LineString, MultiPoint, Point, Polygon, affinity, box, union_all
 
+from mandate_plan import register
 from survey_1917 import INFERRED_FALLOW, preservation_points, survey_1917
 from terrain import generate_terrain
 
@@ -159,6 +160,83 @@ def spring_1917():
     return compile_world("1917", config, source, read_layer("cameras"), preservation_points())
 
 
+def khan(width, depth):
+    gate = 3.6
+    front = depth / 2 - .3
+    bay = (width - gate - .8) / 2
+    parts = [dict(kind="boundary", u=0, v=.3-depth/2, width=width, depth=.6)]
+    for side in (-1, 1):
+        parts.append(dict(kind="boundary", u=side*(width/2-.3), v=-2.7, width=.6, depth=depth-6.6))
+        parts.append(dict(kind="shop", u=side*(width-bay)/2, v=depth/2-3, width=bay, depth=6))
+    for u in (-2.5, 2.5):
+        for v in range(-11, 7, 4):
+            parts.append(dict(kind="post", u=u, v=v, width=.23, depth=.23))
+    return dict(gate=gate, front=front, parts=parts, canopy=dict(width=5.8, depth=18, v=-3))
+
+
+def mandate_1930():
+    world = spring_1917()
+    changes = read_layer("eras/1930")
+    world["era"] = "1930"
+    world["cameras"] = [c for c in read_layer("cameras") if c["public"] and c["era"] == "1930"]
+    config = world["config"]
+    del config["train"], config["gardenBirds"]
+    config["silent"] = True
+    config["railway"]["lifted"] = True
+    config["models"]["fountain"] = "allenby.glb"
+    del config["models"]["gardener"], config["models"]["cloth"]
+    scenery = config["scenery"]
+    for key in ("carriage", "donkey", "clothShop", "railwayHouse"):
+        del scenery[key]
+    del scenery["garden"]["gardener"]
+    scenery.update(groups=[], outfits={}, stalls=[], ottomanFlag=False)
+    for row in scenery["treeRows"]:
+        row["height"] += 1.6
+    scenery["treeRows"].extend(changes["treeRows"])
+    atlas = config["atlas"]
+    atlas["places"] = changes["places"]
+    atlas["labels"].update(garden="Allenby Garden", crossings="Former railway crossing")
+    atlas["labels"]["buildings"]["station"]["name"] = "Former station"
+    del atlas["labels"]["buildings"]["hangar"]
+    world["buildings"] = [b for b in world["buildings"] if b["kind"] not in ("hangar", "shed", "ruin")
+                          or b["id"] in changes["warehouses"]]
+    roads = world["roads"]
+    matrix, _, _ = register(roads, 1930)
+
+    def local(x, y):
+        return (matrix @ [x, y, 1]).round(2).tolist()
+
+    bearing = math.atan2(matrix[1, 0], matrix[0, 0])
+    for cell, plots in changes["planBlocks"].items():
+        for i, (form, x, y, width, depth, turn) in enumerate(plots):
+            kind = "shop" if form == "shopfront" else "house"
+            building = structure(f"mandate-{cell}-{i}", kind, local(x, y), width, depth,
+                                 bearing + turn * math.pi / 2)
+            if form in ("courtyard", "khan"):
+                layout = khan if form == "khan" else courtyard
+                building.update(inferredForm="courtyard", court=layout(width, depth))
+                if form == "khan":
+                    atlas["labels"]["landmarks"][building["id"]] = dict(name="Khan", reach=75)
+                    atlas["labels"]["buildings"][building["id"]] = dict(name="Market khan", radius=45)
+            elif form == "shopfront":
+                building.update(inferredForm=form, arched=True)
+            elif form != "house":
+                building["inferredForm"] = form
+            world["buildings"].append(building)
+    roads[:] = [r for r in roads if r["id"] != "aerodrome"]
+    for road in roads:
+        if road["id"] == "cross-town":
+            road["points"][0] = local(706, 337)
+        if road["id"] == "railside":
+            road["points"] = road["points"][:4]
+        if road["id"] == "cemetery-road":
+            road["points"] = [local(*p) for p in changes["cemeteryRoad"]]
+    roads.extend(dict(id=name, width=width, points=[local(*p) for p in points])
+                 for name, width, points in changes["roads"])
+    world["inferredTrees"].extend(changes["trees"])
+    return world
+
+
 def write_bundle(world, tile, output, *, fallow=()):
     folder = output / "eras" / world["era"]
     folder.mkdir(parents=True, exist_ok=True)
@@ -167,9 +245,9 @@ def write_bundle(world, tile, output, *, fallow=()):
 
 
 if __name__ == "__main__":
-    world = spring_1917()
     tif = ROOT / "archives/Copernicus_DSM_COG_10_N31_00_E034_00_DEM.tif"
     if hashlib.sha256(tif.read_bytes()).hexdigest() not in (ROOT / "data/manifest.tsv").read_text():
         raise ValueError("Unrecognized elevation tile")
-    write_bundle(world, tif, OUTPUT, fallow=INFERRED_FALLOW)
-    print(f"{len(world['buildings'])} volumes, {len(world['roads'])} roads, {len(world['wells'])} wells")
+    for world in (spring_1917(), mandate_1930()):
+        write_bundle(world, tif, OUTPUT, fallow=INFERRED_FALLOW)
+        print(world["era"], len(world["buildings"]), "volumes,", len(world["roads"]), "roads")

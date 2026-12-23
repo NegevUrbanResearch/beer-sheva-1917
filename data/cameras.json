@@ -126,5 +126,21 @@
     "width":1024, "height":690, "caption":81,
     "position":[-337.2,14.84,274.1], "yaw":-2.314, "pitch":-0.055, "roll":0, "fov":42,
     "note":"Compare the curbs, low walls and poles on either side of the procession. Market Street is a suggested location. The photograph does not identify the block or date the visit."
+  },
+  {
+    "era":"1930", "id":"main-street", "title":"Main Street from the civic quarter", "image":"LOC-matpc-03788v.jpg", "public":true,
+    "credit":"Library of Congress · Matson Collection, 03788", "date":"1932",
+    "source":"https://hdl.loc.gov/loc.pnp/matpc.03788",
+    "width":1024, "height":754, "caption":0,
+    "position":[-422.836,23.273,195.91], "yaw":-2.236667, "pitch":-0.077347, "roll":-0.002325, "fov":40.55724,
+    "note":"Look past the garden fence to the gabled house and the road toward the wadi. The elevated viewpoint is estimated. The photograph dates from two years after the plan."
+  },
+  {
+    "era":"1930", "id":"market-air", "title":"Market square and the khan", "image":"GPO-D1-033.jpg", "public":true,
+    "credit":"Zoltan Kluger · National Photo Collection of Israel, D1-033", "date":"1 August 1938",
+    "source":"https://commons.wikimedia.org/wiki/File:AN_AERIAL_VIEW_OF_BE%27ER_SHEVA._%D7%A6%D7%99%D7%9C%D7%95%D7%9D_%D7%90%D7%95%D7%99%D7%A8_%D7%A9%D7%9C_%D7%91%D7%90%D7%A8_%D7%A9%D7%91%D7%A2..jpg",
+    "width":3072, "height":2048, "caption":0,
+    "position":[649.188,180.27,458.251], "yaw":1.527876, "pitch":-0.222503, "roll":0.021044, "fov":22.55197,
+    "note":"Find the arched frontage on the right above the livestock market. Follow the diagonal streets toward the town center. This photograph is eight years later than the plan. It shows additional buildings and market activity."
   }
 ]

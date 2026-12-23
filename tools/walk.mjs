@@ -4,11 +4,21 @@ import { chromium } from 'playwright-core'
 import { preview } from 'vite'
 
 const args = process.argv.slice(2)
+const mandate = args.includes('--mandate')
 const edges = args.includes('--edges')
 const town = args.includes('--town')
-const [outDir = 'dist', out = town ? 'output/town' : edges ? 'output/edges' : 'output/walk'] = args.filter(a => !a.startsWith('--'))
+const [outDir = 'dist', out = mandate ? 'output/mandate' : town ? 'output/town' : edges ? 'output/edges' : 'output/walk'] = args.filter(a => !a.startsWith('--'))
 const viewport = { width: 1280, height: 800 }
-const stops = town ? [
+const stops = mandate ? [
+  ['frontage', 54.18, 306.13, 24.71, 279.69, 0.05],
+  ['arch', 36.62, 290.37, 24.71, 279.69, 0.12],
+  ['shelter', 24.71, 279.69, 20, 276, 0.21],
+  ['posts', 22.04, 282.67, 19.64, 294.54],
+  ['yard', 19.64, 294.54, 25.24, 276.82, 0.04],
+  ['return-posts', 22.04, 282.67, 24.71, 279.69],
+  ['canopy', 24.71, 279.69, 54.18, 306.13, 0.02],
+  ['outside', 45.55, 298.38, 24.71, 279.69, 0.05],
+] : town ? [
   ['arrival', -337.2, 274.1, -276, 331],
   ['corner', -275.22, 331.29, -266, 311, 0.05],
   ['gate', -308.27, 360.65, -320.63, 349.24, 0.11],
@@ -79,14 +89,14 @@ try {
       return frames.length
     }
   })
-  await page.goto(server.resolvedUrls.local[0])
+  await page.goto(server.resolvedUrls.local[0] + (mandate ? '?era=1930' : ''))
   await page.waitForFunction(() => document.querySelector('#loading').hidden, null, { polling: 100 })
-  if (town) {
+  if (town || mandate) {
     await page.locator('#open-map').click()
-    await page.locator('#list').getByRole('button', { name: /^Market street/ }).click()
+    await page.locator('#list').getByRole('button', { name: mandate ? /^Market khan/ : /^Market street/ }).click()
   }
   await page.evaluate(() => window.advance(150))
-  if (!town && !edges) {
+  if (!town && !edges && !mandate) {
     const ride = await page.evaluate(() => {
       const view = () => JSON.parse(document.querySelector('#scene').dataset.view)
       const start = view()
@@ -148,6 +158,7 @@ try {
       return { pose: view(), near: document.querySelector('#near').textContent, samples }
     }, { x, z, lookX, lookZ, pitch, town })
     const { pose, near, samples } = result
+    if (mandate) assert.equal(near, 'Market khan')
     console.log(name, near, pose.join(' '))
     await page.screenshot({ path: out + '/' + name + '.jpg', quality: 94 })
     assert.ok(samples.length && samples.every(p => p[5] === 1.68), 'Left walking height')

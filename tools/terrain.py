@@ -143,7 +143,10 @@ def shadow_volumes(building):
         for part in building["court"]["parts"]:
             u, v = part["u"], part["v"]
             w, d = part["width"] / 2, part["depth"] / 2
-            yield u-w, v-d, u+w, v+d, 2.25 if part["kind"] == "wall" else 4
+            yield u-w, v-d, u+w, v+d, 2.25 if part["kind"] in ("wall", "boundary") else 4
+        if canopy := building["court"].get("canopy"):
+            w, d = canopy["width"] / 2, canopy["depth"] / 2
+            yield -w, canopy["v"]-d, w, canopy["v"]+d, 3.4
     else:
         w, d = building["width"] / 2, building["depth"] / 2
         heights = {"station": 8, "waterTower": 10, "mosque": 7, "residence": 8, "gabled": 8,

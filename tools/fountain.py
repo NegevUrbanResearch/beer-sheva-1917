@@ -1,3 +1,4 @@
+import sys
 from math import cos, pi, sin, sqrt, tau
 from pathlib import Path
 from random import Random
@@ -104,6 +105,35 @@ def crown():
              bronze, 6, start, end-start)
 
 
+def allenby():
+    stonework = (0.57, 0.48, 0.355)
+    shadow = (0.28, 0.215, 0.15)
+    turn([(547, 22), (551, 29), (557, 29), (559, 26), (565, 25)], trim, 4)
+
+    def sculpt(rows, color=stonework, x=0):
+        start = len(vertices)
+        turn([(z, width) for z, width, depth, y in rows], color, 20)
+        for i in range(start, len(vertices)):
+            _, w, d, y = rows[(i-start)//20]
+            vertices[i].x += x
+            vertices[i].y = vertices[i].y * d/w + y
+
+    sculpt([(564, 21, 17, 0), (571, 24, 19, 0), (580, 34, 20, 0),
+            (591, 44, 19, 1), (598, 42, 18, 2), (605, 28, 16, 3), (609, 15, 12, 2)])
+    sculpt([(602, 15, 14, 0), (613, 14, 13, 0), (618, 10, 11, 0)], base)
+    sculpt([(610, 10, 10, 0), (617, 9, 11, -1), (621, 8, 12, -5),
+            (627, 12, 15, -3), (636, 14, 16, -2), (643, 13, 16, -1),
+            (651, 14, 17, -1), (659, 12, 14, 0), (665, 8, 10, 0), (667, 3, 4, 0)])
+    sculpt([(633, 3, 2, -18), (636, 3.5, 4, -19), (648, 2, 2, -17)])
+    for side in (-1, 1):
+        sculpt([(630, 1, 2, -1), (636, 2, 4, -1), (642, 1, 3, 0)], x=side*14)
+        sculpt([(642, 2, 1, -16), (644, 4, 1, -16), (645, 3, 1, -16)], shadow, side*6)
+        sculpt([(645, 4, 2, -16), (648, 5, 2.4, -16), (650, 2, 1, -15)], x=side*6)
+        sculpt([(628, 3, 1, -18), (631, 5, 2, -18), (634, 4, 1, -18)], base, side*4)
+        sculpt([(581, 1, 1, -19), (598, 5, 3, -15), (609, 4, 2, -10)], trim, side*13)
+        sculpt([(597, 8, 6, 1), (601, 10, 6, 1), (603, 6, 4, 1)], trim, side*32)
+
+
 def bake(mesh):
     tree = BVHTree.FromPolygons(vertices, faces)
     attr = mesh.color_attributes.new(name="Color", type="FLOAT_COLOR", domain="CORNER")
@@ -134,14 +164,19 @@ def bake(mesh):
 bpy.ops.wm.read_factory_settings(use_empty=True)
 basin()
 pedestal()
-turn([(0, 14), (3, 14), (5, 12), (6, 10)], bronze, 20, (0, -14, 481), (0, -1, 0))
-turn([(0, 9), (1, 9)], iron, 20, (0, -20, 481), (0, -1, 0))
+mandate = "--allenby" in sys.argv
+if not mandate:
+    turn([(0, 14), (3, 14), (5, 12), (6, 10)], bronze, 20, (0, -14, 481), (0, -1, 0))
+    turn([(0, 9), (1, 9)], iron, 20, (0, -20, 481), (0, -1, 0))
 for i in range(4):
     start = len(vertices)
     fittings()
     rotation = Matrix.Rotation(i*pi/2, 3, 'Z')
     vertices[start:] = [rotation @ v for v in vertices[start:]]
-crown()
+if mandate:
+    allenby()
+else:
+    crown()
 
 mesh = bpy.data.meshes.new("Garden fountain")
 mesh.from_pydata([v/100 for v in vertices], [], faces)
@@ -152,5 +187,5 @@ bpy.context.collection.objects.link(obj)
 material = bpy.data.materials.new("Limestone and metal")
 material.node_tree.nodes["Principled BSDF"].inputs["Roughness"].default_value = 0.84
 mesh.materials.append(material)
-bpy.ops.export_scene.gltf(filepath=str(ROOT / "public/fountain.glb"), export_vertex_color="ACTIVE",
+bpy.ops.export_scene.gltf(filepath=str(ROOT / "public" / ("allenby.glb" if mandate else "fountain.glb")), export_vertex_color="ACTIVE",
                           export_yup=True, export_cameras=False)

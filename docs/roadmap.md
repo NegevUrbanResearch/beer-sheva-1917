@@ -93,16 +93,16 @@ Two focused threads per era: **Thread 1** builds the physical town, landmarks, C
 
 ### Phase 4A · `~1930` (British Mandate)
 
-- **Milestone 4A-1 (active next) · `~1930` Physical town, landmarks, photo anchors and timeline switch**
-  - [ ] Targeted research (within 80/20 cap, no research spirals): extract 1919–1930 changes from the 1928 tax map and 1930 Survey of Palestine plans in `archives/19566.pdf` (pp. 24–28), `archives/6054227.pdf`, [mandate-evidence.md](mandate-evidence.md), and [mandate-map.md](mandate-map.md). Keep post-1942 Tegart aerials in `archives/mandate/` strictly out of `1930` (see `archives/mandate/README.md`). Check public-domain 1920s/1930s Beersheba photographs (e.g., Library of Congress Matson Collection) for 2–4 dated `~1930` photo anchors.
-  - [ ] Evolve CV/GIS tooling as needed (OpenCV homography/RANSAC plan registration, change-detection masks, upgraded `photo_diff.py`, or open-source Python CV/GIS helpers) to align the 1928/1930 plans onto local ITM meters.
-  - [ ] Compile `public/eras/1930/` (`world.json`, `ground.bin`, `surface.png`, `landforms.png`) and set `1930` to `available: true` in `public/eras/index.json`. Add 1919–1930 Mandate block infill (rows A–C, Gershon Dubenboim 1 market block and khan), update Civic Garden to Allenby Garden (Avraham Melnikov's bust on the Ottoman column, mature trees, Ottoman flag removed), and reflect the 1927 railway closure (omit `config.train`, remove wartime airfield hangars and dismantled workshops, retain station shell, two warehouses, and water tower).
-  - [ ] Generate `public/places/1930/*.jpg`, wire 2–4 dated `era: "1930"` photo comparison cameras in `data/cameras.json` verified with `tools/photo_diff.py` (`output/4a1-final/`), and verify live `1917 ↔ 1930` switching and disposal in `tools/eras.mjs`.
-  - **Done when:** `1917 ↔ 1930` switches cleanly with zero retained resources, `1930` photo overlays align cleanly, all 16 `1917` comparisons stay intact against `output/phase3b-listening`, and both npm suites plus browser/walk checks pass.
+- **Milestone 4A-1 (complete locally) · Physical town and live switching**
+  - [x] Register the 1928 tax map and 1930 Survey of Palestine plan to local ITM metres. Add the mapped infill in rows A–C and the Gershon Dubenboim 1 market compound. Leave A4 open.
+  - [x] Reconstruct Allenby Garden, remove the Serai flag and wartime airfield, and close the railway. Retain the station, two warehouses, water tower, and viaduct.
+  - [x] Enable the 1930 bundle with 15 Places and two dated comparisons. Keep 1948 and Today disabled. See [alignment and limits](handoff.md#milestone-4a-1-evidence).
+  - [x] Verify 16 Spring 1917 views against `output/phase3b-listening`. Check both eras, the train-free fixture, and disposal on desktop and touch.
 
-- **Milestone 4A-2 (up next after 4A-1) · `~1930` Street life, Mandate wardrobe, vehicles and positional sound**
+- **Milestone 4A-2 (active next) · `~1930` Street life, Mandate wardrobe, vehicles and positional sound**
   - [ ] Populate `1930` (~65–80 people clustered across Market/khan, Allenby Garden, Mosque, and new blocks, frustum/140 m culled) on the modular CC0 rig using 1930 Mandate wardrobe presets (local robes/keffiyehs/fezzes, British Mandate khaki/pith helmets/European suits, market women).
   - [ ] Add 1–2 normalized CC0 late-1920s cars or a Mandate lorry/bus, expanded market displays around the 1930 khan, and 1930 positional audio (market, sparrows, hooves, no steam train).
+  - [ ] Replace the 1930 silence checks with opt-in, mute, movement, and disposal tests. Keep the train-free fixture. Compare 1930 structure against `output/4a1-final/1930` and all 16 Spring views against `output/phase3b-listening`. Write new evidence to `output/4a2-final`.
 
 ### Phase 4B · Early `1948` (Peak British Mandate, Eve of Statehood)
 

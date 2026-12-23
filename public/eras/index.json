@@ -1,6 +1,6 @@
 [
   { "id": "1917", "label": "Spring 1917", "available": true },
-  { "id": "1930", "label": "1930" },
-  { "id": "1948", "label": "1948" },
-  { "id": "today", "label": "Today" }
+  { "id": "1930", "label": "1930", "available": true },
+  { "id": "1948", "label": "1948", "available": false },
+  { "id": "today", "label": "Today", "available": false }
 ]
