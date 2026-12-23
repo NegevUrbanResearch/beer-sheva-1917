@@ -1,3 +1,4 @@
+import hashlib
 import json
 import unittest
 
@@ -16,10 +17,18 @@ class MandateTest(unittest.TestCase):
         for key, value in mandate_1930().items():
             self.assertEqual(self.world[key], value, key)
         photos = self.world["cameras"]
-        self.assertEqual({c["date"] for c in photos}, {"1932", "1 August 1938"})
+        self.assertEqual({c["id"]: c["date"] for c in photos}, {
+            "main-street": "1932", "market-air": "1 August 1938",
+            "allenby": "1923–1930", "mosque-skyline": "About 1920–1933",
+            "hebron-road": "Late 1930s", "market-enclosure": "1938",
+        })
+        credits = (OUTPUT / "THIRD_PARTY.txt").read_text("utf8").split("\n\n")
         for camera in photos:
             self.assertEqual(camera["era"], "1930")
-            self.assertTrue((OUTPUT / "photographs" / camera["image"]).is_file())
+            path = "photographs/" + camera["image"]
+            entry, = (part for part in credits if part.startswith(path + "\n"))
+            self.assertIn(camera["source"], entry)
+            self.assertIn(hashlib.sha256((OUTPUT / path).read_bytes()).hexdigest(), entry)
         for place in self.world["config"]["atlas"]["places"]:
             self.assertTrue((OUTPUT / "places/1930" / (place["id"] + ".jpg")).is_file())
 

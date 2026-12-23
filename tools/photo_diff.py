@@ -21,6 +21,10 @@ from skimage.feature import peak_local_max
 ROOT = Path(__file__).resolve().parents[1]
 
 REGIONS = {
+    'allenby': {'bust-and-column': (226, 110, 298, 267), 'basin': (167, 267, 362, 326)},
+    'mosque-skyline': {'civic-roofs': (54, 36, 249, 91), 'approach': (92, 83, 392, 188)},
+    'hebron-road': {'khan': (830, 162, 1047, 293), 'road': (59, 543, 1049, 686)},
+    'market-enclosure': {'khan': (822, 430, 1154, 578), 'blocks': (242, 175, 1080, 410)},
     'main-street': {'gables': (30, 259, 244, 448), 'fence': (40, 446, 385, 656),
                     'boulevard': (387, 318, 924, 615)},
     'market-air': {'khan': (2450, 1080, 2976, 1380), 'central-grid': (1000, 815, 2175, 1160),

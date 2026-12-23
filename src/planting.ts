@@ -60,12 +60,13 @@ export function planting(scene: T.Scene, { world, height }: Terrain, gardener: T
     contact(x, center, z, 7.5)
     if (gardener) contact(gardener.position.x, gardener.position.y, gardener.position.z, 1.15)
     const posts = new Set<string>()
-    for (const { kind, bays, from, to, at, length, ux, uz } of fences) {
+    for (const { kind, bays, from, to, at, length, ux, uz, rails } of fences) {
       const bearing = Math.atan2(uz, ux)
       const field = kind === 'field'
       const span = length / bays
-      const top = field ? 1.07 : 1.55
-      const levels = field ? [0.34, 0.67, 0.98] : [0.31, 0.68, 1.05, 1.39]
+      const top = rails ?? (field ? 1.07 : 1.55)
+      const levels = rails ? [rails * 0.3, rails * 0.6, rails * 0.9]
+        : field ? [0.34, 0.67, 0.98] : [0.31, 0.68, 1.05, 1.39]
       function beam(start: number, end: number, low: number, high: number, size: number, color: number) {
         const [a, b] = at(start), [c, d] = at(end)
         const y = height(a, b) + low, h = height(c, d) + high
@@ -76,12 +77,13 @@ export function planting(scene: T.Scene, { world, height }: Terrain, gardener: T
         const s = i * span
         const [a, b] = at(s)
         if (i) {
-          for (const level of levels) beam(s - span, s, level, level, 0.009, 0x807461)
+          for (const level of levels)
+            beam(s - span, s, level, level, rails ? 0.052 : 0.009, rails ? 0xd8c8ac : 0x807461)
         }
         const end = i === 0 ? from : i === bays ? to : undefined
         if (end && posts.has(String(end))) continue
         if (end) posts.add(String(end))
-        const width = end ? 0.072 : 0.05
+        const width = end || rails ? 0.072 : 0.05
         const h = top + (end ? 0.07 : 0.035 * Math.sin(i * 7))
         wood.add(field ? 0x917a5d : 0xeadbc1, a, height(a, b) + h / 2, b, width, h, width, bearing)
       }
@@ -110,6 +112,15 @@ export function planting(scene: T.Scene, { world, height }: Terrain, gardener: T
       }
     }
     for (const [a, b] of plot.curbs) curb(a, b)
+    const { innerEdging, innerShrubScale = 1 } = world.config.atlas.garden
+    if (innerEdging) {
+      const rim = (t: number): Point => [innerEdging * Math.cos(t), innerEdging * Math.sin(t)]
+      for (let i = 0; i < 48; i++) {
+        const a = i * Math.PI / 24
+        const [u, v] = rim(a + Math.PI / 48)
+        if (Math.min(Math.abs(u), Math.abs(v)) > 1.4) curb(rim(a), rim(a + Math.PI / 24), true)
+      }
+    }
     function bedEdge(p: Point): Point {
       const [u, v] = local(...p)
       return [u * 0.96, v * 0.96]
@@ -163,7 +174,7 @@ export function planting(scene: T.Scene, { world, height }: Terrain, gardener: T
         const radius = Math.hypot(dx, dz)
         if (outside(dx, dz) > -1.2 || radius < 5.7 || Math.abs(radius - pathRadius) < 2.1) continue
         const room = Math.min(Math.abs(dx), Math.abs(dz), Math.abs(radius - pathRadius)) - 1.25
-        const h = 0.62 + rng() ** 1.42 * 1.25
+        const h = (0.62 + rng() ** 1.42 * 1.25) * (radius < pathRadius ? innerShrubScale : 1)
         if (outerBed(dx, dz)) {
           shrub(...garden(dx, dz), h * 0.29, room)
           continue

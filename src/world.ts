@@ -27,6 +27,7 @@ const building = z.object({
   width: positive,
   depth: positive,
   bearing: z.number(),
+  inferredFacade: z.enum(['round', 'lintel', 'plain']).optional(),
 }).and(z.discriminatedUnion('inferredForm', [
   z.object({
     inferredForm: z.literal('courtyard'),

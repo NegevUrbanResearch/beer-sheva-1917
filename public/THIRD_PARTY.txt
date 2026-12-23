@@ -159,4 +159,48 @@ portrait. No scanned sculpture or external model was used. Avraham Melnikov's
 bust was unveiled in March 1923. Historical reference, Conservation Council,
 Na'amanegev 13, page 12.
 https://www.shimur.org/wp-content/uploads/2018/11/%D7%A0%D7%90%D7%9E%D7%A0%D7%92%D7%91-%D7%9E%D7%A1-13.pdf#page=12
-SHA-256 f220e90a9db925db646f8fd8c8c534721b8bc94c2ef83132c5f92cc144f80082
+The peaked cap and steps also follow YBZ.0054.0013 below. Facial details
+and orientation are inferred. The historical photograph licenses do not
+extend to any other material in the collection.
+SHA-256 46f20871823d20da61efbb67129f1c6e58592fc20d34d4c6d9fb782fc3868938
+
+photographs/YBZ-0054-0013.jpg
+Bust of General Allenby on a column, Beer Sheva. Yad Izhak Ben-Zvi,
+Israel Revealed, YBZ.0054.0013. Catalogue date 1923–1930. The record
+does not identify an exposure day or photographer. Original medium JPEG.
+Used with project permission. No open license claimed.
+https://israelalbum.org.il/image-page/?id=YBZ.0054.0013&type=objects
+https://static.eshmor.org.il/israelalbum/images_2/3/3/9/0/16064_ca_object_representations_media_339004_medium.jpg
+SHA-256 9075c4ea2cbb6a45eef4f5cd2ad84cf9b62c11094618bd2dd4614d7c112afe67
+
+photographs/LOC-matpc-02906-left.png
+Beersheba and surroundings (Beer Saba). Beersheba. A general view.
+American Colony (Jerusalem), Photo Department, Matson Collection,
+Library of Congress, LC-DIG-matpc-02906, item 2019693627.
+Catalogue date approximately 1920 to 1933. No closer date given.
+No known restrictions on publication. Left stereo image, skyline detail
+(x 46, y 248, width 458, height 234 in the service JPEG), saved as PNG.
+https://www.loc.gov/item/2019693627/
+https://tile.loc.gov/storage-services/service/pnp/matpc/02900/02906v.jpg
+Source JPEG SHA-256 d880233264af5c1b6b93a58c5e27c4db6aad2039d07c7ec09e23b6df7c764245
+SHA-256 0fdbed8ab048a66a417c857a0c82f49fe50029e90e036fcb338bb1a4d0148f29
+
+photographs/19566-36.png
+Beer Sheva from the Hebron road. Gershon Dubenboim 1 conservation
+dossier, February 2021, plan 605-0791558, p. 36, citing Biger and
+Schiller (1991), p. 50. Caption date late 1930s. No day or photographer
+given. The table has a conflicting century typo. Original image object
+473 extracted without page annotations. Used with project permission.
+https://storage.nadlancenter.co.il/media/Storage/19566.pdf#page=36
+Source PDF SHA-256 87f10273b3199b2700c0eb6d34c13748f77df8ab46267df6f21b51202c75c39b
+SHA-256 f40edac2dff50902d5ce6b716a5bbc90c2427b809d42e10a487dd88ca7eda7e7
+
+photographs/19566-38.png
+Livestock market aerial, 1938. No month, day or photographer given.
+Tuviyahu Archive, Y. Gradus and E. Stern, Sefer Be'er Sheva, reproduced
+in the Gershon Dubenboim 1 conservation dossier, February 2021, p. 38.
+Original image strips 489 above 488, without page annotations.
+Used with project permission. No open license claimed for either aerial.
+https://storage.nadlancenter.co.il/media/Storage/19566.pdf#page=38
+Source PDF SHA-256 87f10273b3199b2700c0eb6d34c13748f77df8ab46267df6f21b51202c75c39b
+SHA-256 b44014fec5ab5b849fb5da8f6ee13698e0d59ffc36745b61a2b0942ccb591e63

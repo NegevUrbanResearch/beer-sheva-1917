@@ -28,7 +28,7 @@ const [world, town] = worlds
 const cameras = allCameras.filter(c => c.era === spring.id)
 const album = world.cameras
 assert.equal(album.length, 16)
-assert.ok(town.cameras.length >= 2 && town.cameras.length <= 4)
+assert.ok(town.cameras.length >= 6)
 const places = destinations(world)
 assert.equal(places.filter(place => place.pin).length, 7)
 const files = await readdir('dist', { recursive: true })

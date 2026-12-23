@@ -99,10 +99,13 @@ Two focused threads per era: **Thread 1** builds the physical town, landmarks, C
   - [x] Enable the 1930 bundle with 15 Places and two dated comparisons. Keep 1948 and Today disabled. See [alignment and limits](handoff.md#milestone-4a-1-evidence).
   - [x] Verify 16 Spring 1917 views against `output/phase3b-listening`. Check both eras, the train-free fixture, and disposal on desktop and touch.
 
+- **Milestone 4A-1b (complete locally) · Photo comparisons and physical details**
+  - [x] Fit six dated views, including Melnikov’s bust, the mosque skyline and the market. Record source dates and hashes. See the [camera limits and checks](handoff.md#milestone-4a-1b-evidence).
+  - [x] Refine the garden, grade the goods yard, close the khan ridge and vary the openings and roof edges on all 35 new plots. Distinguish the active era on desktop and touch.
 - **Milestone 4A-2 (active next) · `~1930` Street life, Mandate wardrobe, vehicles and positional sound**
   - [ ] Populate `1930` (~65–80 people clustered across Market/khan, Allenby Garden, Mosque, and new blocks, frustum/140 m culled) on the modular CC0 rig using 1930 Mandate wardrobe presets (local robes/keffiyehs/fezzes, British Mandate khaki/pith helmets/European suits, market women).
   - [ ] Add 1–2 normalized CC0 late-1920s cars or a Mandate lorry/bus, expanded market displays around the 1930 khan, and 1930 positional audio (market, sparrows, hooves, no steam train).
-  - [ ] Replace the 1930 silence checks with opt-in, mute, movement, and disposal tests. Keep the train-free fixture. Compare 1930 structure against `output/4a1-final/1930` and all 16 Spring views against `output/phase3b-listening`. Write new evidence to `output/4a2-final`.
+  - [ ] Replace the 1930 silence checks with opt-in, mute, movement, and disposal tests. Keep the train-free fixture. Compare all six 1930 views against `output/4a1b-final/1930` and all 16 Spring views against `output/phase3b-listening`. Write new evidence to `output/4a2-final`.
 
 ### Phase 4B · Early `1948` (Peak British Mandate, Eve of Statehood)
 

@@ -569,14 +569,24 @@ export function railway(scene: T.Scene, world: World, height: Height, groundMate
     const t = T.MathUtils.smoothstep(along, 12, stationPhoto.along - 6)
     sample.bed.y = Math.max(sample.bed.y, lerp(start, stationPhoto.bed, t))
   }
-  const routes = lifted ? [lines.main, lines.platform] : Object.values(lines)
+  const routes = lifted ? [lines.main, lines.platform, lines.goods] : Object.values(lines)
   grade(routes)
   const fills = new T.Mesh(embankments(routes, height), groundMaterial)
   fills.castShadow = fills.receiveShadow = true
   scene.add(fills)
   const ramp = levelCrossings(scene, groundMaterial, parts, lines.main, world.roads, height)
   const station = trackside(parts, lines.platform, stationBuilding, height, lines.main)
-  const loading = !lifted && trackside(parts, lines.goods, byId(world.buildings, scenery.goodsShed), height)
+  const loading = trackside(parts, lines.goods, byId(world.buildings, scenery.goodsShed), height)
+  if (lifted) {
+    const curb = (s: number) => {
+      const p = lines.goods.at(loading.center + s, 10)
+      return p.setY(height(p.x, p.z) + 0.05)
+    }
+    for (let i = -53; i < -27; i++) {
+      if (i === -49 || (i > -36 && i < -32)) continue
+      parts.beam(curb(i), curb(i + 0.96), 0.45, 0.34, limestone, 0.83 + 0.12 * Math.sin(i * 7))
+    }
+  }
   for (const line of routes) {
     const { at, cuts, length, bridges } = line
     for (const bridge of bridges) {
@@ -626,7 +636,7 @@ export function railway(scene: T.Scene, world: World, height: Height, groundMate
         if (t <= 1) y = Math.max(y, lerp(p.y + 0.1, ground, t))
         if (line === lines.main) y = Math.max(y, lerp(ground, p.y + 0.2, ramp(s, cross)))
         if (line === lines.platform) y = Math.max(y, station.surface(s, cross, ground))
-        if (loading && line === lines.goods) y = Math.max(y, loading.surface(s, cross, ground))
+        if (line === lines.goods) y = Math.max(y, loading.surface(s, cross, ground))
       }
     }
     return y

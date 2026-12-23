@@ -1,7 +1,7 @@
 import type { Point, World } from './world'
 
 export function civicGarden(world: World) {
-  const { corners, gates, basinRadius, pathRadius, fences: runs } = world.config.atlas.garden
+  const { corners, gates, basinRadius, pathRadius, fences: runs, railHeight } = world.config.atlas.garden
   const plot = world.gardens.find(g => g.kind === 'garden')
   if (!plot || plot.points.length < 4) throw Error('Garden plot needs four corners')
   const [a, b, , d] = plot.points
@@ -43,7 +43,8 @@ export function civicGarden(world: World) {
       const along = nearest(px, pz)
       return Math.hypot(px - a - along * ux, pz - b - along * uz) < 0.43
     }
-    return { kind, bays, from, to, at, blocks, nearest, length, ux, uz }
+    const rails = kind === 'field' ? undefined : railHeight
+    return { kind, bays, from, to, at, blocks, nearest, length, ux, uz, rails }
   })
 
   function slide(a: number, b: number, dx: number, dz: number): Point | undefined {

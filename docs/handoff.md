@@ -4,7 +4,7 @@ Entry points: [AGENTS.md](../AGENTS.md) (guardrails & thread-stop rules) · [roa
 
 ## Current State Summary
 
-Milestone 4A-1 is complete locally on `codex/spring-1917`. The timeline switches between Spring 1917 and British Mandate Beer Sheva around 1930. Open `?era=1930` for Allenby Garden. The 1930 town has 345 building records, 39 roads, 15 Places, and two dated photo comparisons. It has no train, street activity, or sound. Early 1948 and Today remain disabled.
+Milestone 4A-1b is complete locally on `codex/spring-1917`. The timeline switches between Spring 1917 and British Mandate Beer Sheva around 1930. Open `?era=1930` for Allenby Garden. The 1930 town has 345 building records, 40 roads, 15 Places, and six dated photo comparisons. It has no train, street activity, or sound. Early 1948 and Today remain disabled.
 
 Spring 1917 retains its 4 km square terrain, 34 roads, 16 scans, running train, 54 people, nine market displays, loaded donkey, and five field recordings. The mosque faces south. The Serai retains the 15 m garden cut based on the May 1918 aerial. The Governor's Residence and the gabled house across the garden are separate buildings.
 
@@ -12,11 +12,25 @@ The [published viewer](https://negevurbanresearch.github.io/beer-sheva-1917/) re
 
 ## Immediate Next Steps
 
-Start **Milestone 4A-2** with the [kickoff prompt](next-thread.md) and [roadmap](roadmap.md). Add 1930 activity, wardrobe, market displays, vehicles, and sound. Keep the post-1942 Tegart aerials and 1947 garden for 4B. See `archives/mandate/README.md`. Preserve `output/phase3b-listening` and `output/4a1-final`. Write to `output/4a2-final`.
+Start **Milestone 4A-2** with the [kickoff prompt](next-thread.md) and [roadmap](roadmap.md). Add 1930 activity, wardrobe, market displays, vehicles, and sound. Keep the post-1942 Tegart aerials and 1947 garden for 4B. See `archives/mandate/README.md`. Preserve `output/phase3b-listening`, `output/4a1-final`, and `output/4a1b-final`. Write to `output/4a2-final`.
 
 ## Important Context
 
 The survey controls the main line. The 200 m east-west registration gap remains.
+
+### Milestone 4A-1b evidence
+
+Open [the local gallery](../output/4a1b-final/index.html) or start the viewer at `?era=1930&photo=allenby`. The six camera folders under `output/4a1b-final/1930` contain renders, blends, edge overlays and native-pixel Chamfer scores. The gallery also links the desktop and touch views, the ridge underside, the goods yard and eight facade details.
+
+**Dates and fit.** The Yad Ben-Zvi record dates the bust to 1923–1930. Its cap, shoulder line, basin and column guided the model and camera. The upper photograph on p. 12 of Na’amanegev 13 shows mature trees and traces of edging. The 1932 Main Street scan shows three rails. The later garden layout played no part. The Matson 02906 left stereo view (about 1920–1933) aligns the minaret and civic skyline. The approach road is provisional. Matson 06870 and 06871 date to 1898–1914. LOC 2019710779 dates to 18 January 1940. None of those three is a 1930 camera.
+
+**Market.** The obliques on pp. 36 and 38 of `archives/19566.pdf` show the Hebron road in the late 1930s and the enclosure in 1938. The road junction, khan and adjoining blocks guided the fits against the existing Kluger view. The foreground pens, fields and additional buildings differ. Page 35 shows tracks and no khan despite the date in the table. It did not override the registered plans. The HaAvot 31 dossier, pp. 33 and 39–40, does not resolve opening details for 1930.
+
+**Construction.** The final value in each 1930 plot record selects an inferred round, lintelled or plain facade. The evidence supports a mix of forms. Individual shutters, courses and roof edges are estimates. The two warehouses use the former goods alignment. The apron, grading, access track in local metres and low stone edge are inferred. The shelter now has overlapping roof boards and a continuous ridge beam.
+
+**Checks.** The bust and column measure 3.29 px mean symmetric edge distance, the civic roofs 2.13 px and the khan in the 1938 enclosure view 5.69 px. The Hebron road foreground measures 78.79 px and remains a poor match. The metric includes activity and vegetation in the scans that the structural pass omits. Compare the same crop across runs. The Main Street fence changed from 11.35 to 10.78 px and the boulevard from 8.11 to 8.12 px.
+
+All 16 Spring structural images, overlays and score files match `output/phase3b-listening` byte for byte. On the final capture six garden pixels and three fountain pixels varied by one channel level. The other 14 normal views match exactly. Build, tests, the eight-stop walk and repeated live and fixture switches passed at 1440×900 and in 390×844 touch emulation. No previous layer buffers, vertex arrays, uploaded textures or audio nodes remained. The renderer reused five textures, three framebuffers and twelve programs.
 
 ### Milestone 4A-1 evidence
 
@@ -247,6 +261,7 @@ The photo overlays and station views show the local 2F baseline preserved in Pha
 
 ## Known Open Items
 
+- **1930 photos.** The bust likeness and orientation, southern approach and near edge of the Hebron road remain approximate. Keep the 1938 livestock fence separate from the 1930 plan.
 - **1930 layout.** A4, individual roof outlines, and the two warehouse identities remain uncertain.
 - **1938 aerial.** The road fork and market foreground still differ. Avoid backdating later construction to improve the score.
 - **Publication.** Kluger D1-033 is public domain in Israel. Commons lists no US status. Check US rights before any US publication.
@@ -278,10 +293,10 @@ The photo overlays and station views show the local 2F baseline preserved in Pha
 - `npm test` runs the Python tests, TypeScript checks and railway geometry and train motion checks.
 - `npm run build` — production static build into `dist/`.
 - `npm run test:browser` builds and checks both eras, Places, overlays, and switching. Set `BR7_OUTPUT` to a fresh directory for screenshots.
-- Run `npm run generate` to compile both bundles. Run `python tools/mandate_plan.py` for the two plan overlays. It writes to `output/4a1-final/plans`.
+- Run `npm run generate` to compile both bundles. The two existing plan overlays are in `output/4a1-final/plans`. The default `tools/mandate_plan.py` output would overwrite them.
 - After building, run `node tools/exploration.mjs` for draw calls and memory. Use `node tools/thumbnails.mjs 1930` after visible changes to that era, then rebuild.
 - `node tools/walk.mjs --mandate dist output/4a2-final/1930/walk` checks the khan arch, posts, and yard.
-- `python tools/photo_diff.py --era 1930 --out output/4a2-final/1930 --baseline output/4a1-final/1930 --activity` checks the two Mandate views.
+- `python tools/photo_diff.py --era 1930 --out output/4a2-final/1930 --baseline output/4a1b-final/1930 --activity` checks the six Mandate views.
 
 - `node tools/eras.mjs` reruns the production timeline and disposal checks included in `npm run test:browser`.
 - `python tools/photo_diff.py --era 1917 --out output/listening-repeat --baseline output/phase3b-listening` checks unchanged views. It requires identical structural PNGs, overlays, and scores and allows one color level of normal render variation. Add `--activity` only for intentional activity changes. It writes difference masks while still requiring identical structural renders, overlays and scores.

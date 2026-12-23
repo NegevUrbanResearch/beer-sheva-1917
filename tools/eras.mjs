@@ -9,7 +9,7 @@ assert.deepEqual([spring.id, mandate.id], ['1917', '1930'])
 const town = JSON.parse(await readFile('dist/eras/1930/world.json', 'utf8'))
 assert.equal(town.era, mandate.id)
 assert.ok(!('train' in town.config))
-assert.ok(town.cameras.length >= 2 && town.cameras.length <= 4)
+assert.ok(town.cameras.length >= 6)
 const views = (process.env.BR7_OUTPUT ?? 'output') + '/views/'
 const base = 'dist/eras/' + spring.id + '/'
 const original = JSON.parse(await readFile(base + 'world.json', 'utf8'))
@@ -210,7 +210,22 @@ async function check(browser, url, mobile, other) {
     geometry.set(era, bytes)
     assert.ok(bytes > 0, 'Scene geometry uploaded for ' + era)
     assert.equal(await page.locator('#speaker').isVisible(), world !== town)
-    if (world === town && i === 1) await page.screenshot({ path: views + '1930-home-' + viewport.width + '.png' })
+    if (other === town && i <= 1) {
+      await page.mouse.move(0, 0)
+      const timeline = page.locator('#timeline')
+      const current = timeline.locator('[aria-current]')
+      const available = timeline.locator('button')
+      const decoration = el => getComputedStyle(el).textDecorationLine
+      assert.equal(await current.evaluate(decoration), 'underline')
+      assert.equal(await available.evaluate(decoration), 'none')
+      assert.equal(await timeline.locator('[aria-disabled=true]').count(), 2)
+      await page.screenshot({ path: views + era + '-home-' + viewport.width + '.png' })
+      if (!mobile) {
+        await available.hover()
+        assert.equal(await available.evaluate(decoration), 'underline')
+        await page.mouse.move(0, 0)
+      }
+    }
     await press('#ride')
     await press('#photos')
     const comparisons = world === town ? cameras : cameras.slice(0, 1)

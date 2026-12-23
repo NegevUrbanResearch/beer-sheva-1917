@@ -142,5 +142,37 @@
     "width":3072, "height":2048, "caption":0,
     "position":[649.188,180.27,458.251], "yaw":1.527876, "pitch":-0.222503, "roll":0.021044, "fov":22.55197,
     "note":"Find the arched frontage on the right above the livestock market. Follow the diagonal streets toward the town center. This photograph is eight years later than the plan. It shows additional buildings and market activity."
+  },
+  {
+    "era":"1930", "id":"allenby", "title":"Allenby Garden and Melnikov’s bust", "image":"YBZ-0054-0013.jpg", "public":true,
+    "credit":"Yad Izhak Ben-Zvi · YBZ.0054.0013", "date":"1923–1930",
+    "source":"https://israelalbum.org.il/image-page/?id=YBZ.0054.0013&type=objects",
+    "width":400, "height":339, "caption":0,
+    "position":[-367.298,15.571,178.026], "yaw":2.546435, "pitch":0.207077, "roll":0.021892, "fov":44.81036,
+    "note":"Compare the cap, stepped pedestal and basin rim. The trees frame the monument in the photograph. Their positions and the direction of the portrait are estimates."
+  },
+  {
+    "era":"1930", "id":"mosque-skyline", "title":"The mosque on the skyline", "image":"LOC-matpc-02906-left.png", "public":true,
+    "credit":"American Colony · Library of Congress, Matson 02906", "date":"About 1920–1933",
+    "source":"https://www.loc.gov/item/2019693627/",
+    "width":458, "height":234, "caption":0,
+    "position":[413.7,5.7035,1238], "yaw":0.5615, "pitch":-0.0365, "roll":0.001, "fov":11.873016,
+    "note":"Find the minaret just left of center and the tall building farther left. The southern approach is a possible viewpoint. The road and foreground fence are uncertain. Detail from the left stereo image."
+  },
+  {
+    "era":"1930", "id":"hebron-road", "title":"Hebron road and the edge of town", "image":"19566-36.png", "public":true,
+    "credit":"Biger and Schiller, 1991, p. 50 · Conservation dossier, p. 36", "date":"Late 1930s",
+    "source":"https://storage.nadlancenter.co.il/media/Storage/19566.pdf#page=36",
+    "width":1108, "height":944, "caption":0,
+    "position":[108.773,123.399,754.049], "yaw":0.378927, "pitch":-0.380399, "roll":-0.018, "fov":31.855557,
+    "note":"Follow the road across the foreground to the turn into town. The khan arches are at upper right. This later photograph shows cultivation and shops beyond the 1930 plan."
+  },
+  {
+    "era":"1930", "id":"market-enclosure", "title":"Livestock enclosure and khan courtyard", "image":"19566-38.png", "public":true,
+    "credit":"Tuviyahu Archive · Sefer Be’er Sheva, reproduced in the conservation dossier, p. 38", "date":"1938",
+    "source":"https://storage.nadlancenter.co.il/media/Storage/19566.pdf#page=38",
+    "width":1369, "height":888, "caption":0,
+    "position":[663.308,243.699,135.394], "yaw":1.884639, "pitch":-0.3241, "roll":0.068146, "fov":18.769697,
+    "note":"Compare the open courtyard above the right edge of the livestock enclosure and the streets behind it. The 1938 stock fence and dense outer blocks are absent from the reconstruction."
   }
 ]

@@ -154,6 +154,21 @@ def shadow_volumes(building):
         yield -w, -d, w, d, heights.get(form or building["kind"], 4)
 
 
+def grade_goods_yard(buildings, x, z, ground):
+    sheds = [b for b in buildings if b["kind"] == "shed"]
+    center = np.mean([b["at"] for b in sheds], axis=0)
+    bearing = sheds[0]["bearing"]
+    c, s = np.cos(bearing), np.sin(bearing)
+    u, v = x - center[0], z - center[1]
+    along, across = u*c + v*s, v*c - u*s
+    edge = np.maximum(abs(along) - 36, abs(across) - 14)
+    level = ground[edge < 0].mean() + .16 - .006*along - .004*across
+    ground += (level - ground) * np.clip(1 - edge/10, 0, 1)
+    apron = np.array([[-39, -8], [-32, -15], [-6, -16], [29, -15], [37, -9],
+                      [36, 8], [28, 13], [-12, 13], [-39, 10]])
+    return apron @ [[c, s], [-s, c]] + center
+
+
 def generate_terrain(tile, world, output, fallow):
     half = np.r_[np.arange(0, EXTENT, 8), np.arange(EXTENT, 8193, 48)]
     axis = np.r_[-half[:0:-1], half]
@@ -161,6 +176,7 @@ def generate_terrain(tile, world, output, fallow):
     ground = regional_ground(tile, x, z)
     mask = channel_mask(world["channels"], x, z)
     ground -= mask * 4.8
+    yard = grade_goods_yard(world["buildings"], x, z, ground) if world["era"] == "1930" else None
     np.rint(ground * 100).astype("<i2").tofile(output / "ground.bin")
     world.update(axis=axis.tolist(), datum=DATUM, origin=ORIGIN, extent=EXTENT, sun=SUN)
 
@@ -169,6 +185,8 @@ def generate_terrain(tile, world, output, fallow):
 
     surface = Image.new("L", (EXTENT * 2,) * 2)
     draw = ImageDraw.Draw(surface)
+    if yard is not None:
+        draw.polygon([pixel(p) for p in yard], fill=153)
     for line in world["roads"]:
         pts = [pixel(p) for p in line["points"]]
         draw.line(pts, fill=255, width=round(line["width"]), joint="curve")

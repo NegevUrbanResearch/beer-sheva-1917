@@ -88,17 +88,30 @@ h1 {
 .timeline button {
   pointer-events: auto;
   background: transparent;
-  color: #fffdf4;
+  color: #f2efe5;
   font: inherit;
   padding: 0 3px;
   min-height: 36px;
   margin-block: -6px;
-  text-decoration: underline;
+  text-decoration: none;
   text-underline-offset: 3px;
+}
+@media (hover: hover) {
+  .timeline button:hover {
+    text-decoration: underline;
+  }
+}
+.timeline button:focus-visible {
+  text-decoration: underline;
 }
 .timeline [aria-current] {
   color: var(--gold);
   font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.timeline [aria-disabled] {
+  color: #a2ada7;
 }
 .timeline li + li::before {
   content: '';

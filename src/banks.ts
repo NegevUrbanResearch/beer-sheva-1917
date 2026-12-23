@@ -81,5 +81,27 @@ export function bankDetails(scene: T.Scene, world: World, height: Height, main: 
       }
     }
   }
+  if (world.config.railway.lifted) {
+    for (const shed of world.buildings) {
+      if (shed.kind !== 'shed') continue
+      const c = Math.cos(shed.bearing), s = Math.sin(shed.bearing)
+      const [x, z] = shed.at
+      for (const side of [-1, 1]) {
+        for (let u = -shed.width / 2; u < shed.width / 2; u += 0.7) {
+          if (rng() < 0.26) continue
+          const v = side * (shed.depth / 2 + (side > 0 ? 12 : 15) + rng() * 1.2)
+          cluster(x + u * c - v * s, z + u * s + v * c, 0.36 + rng() * 0.4, rng() < 0.21)
+        }
+      }
+    }
+    const goods = world.tracks.goods
+    for (let i = 1; i < goods.length; i++) {
+      const [x, z] = goods[i], [a, b] = goods[i - 1]
+      const offset = (2.1 + rng() * 1.7) / Math.hypot(x - a, z - b)
+      const u = x - (z - b) * offset, v = z + (x - a) * offset
+      cluster(u, v, 0.21 + rng() * 0.32, rng() < 0.41)
+      if (rng() < 0.13) plants.shrub(u - 1, v + 1, 0.78 + rng() * 0.82)
+    }
+  }
   rocks.draw(scene).name = 'ground-detail'
 }

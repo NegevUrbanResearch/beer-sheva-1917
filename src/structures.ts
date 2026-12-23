@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { surface } from './facades'
+import { finishes, surface } from './facades'
 import { ceremonialGate, landmark, size, stoneMaterial } from './landmarks'
 import type { Scenery } from './scenery'
 import { random, type Building, type Terrain } from './world'
@@ -82,6 +82,7 @@ function buildingParts() {
     timber: new Batch(new T.BoxGeometry(), surface('boards')),
     sacks: new Batch(sackGeometry()),
     detail: new Batch(),
+    limestone: new Batch(new T.BoxGeometry(), surface('limestone')),
   }
 }
 
@@ -118,11 +119,17 @@ function roof(b: Building, y: number, h: number, color: number, parts: Parts, ga
       part(0x936049, 0, d * 0.063, (sign * d) / 4, w + 0.42, 0.22, d * 0.54, 0, sign * 0.25)
     return
   }
-  const parapet = b.inferredForm === 'shopfront' ? 0.15 + rng() * 0.07 : 0.12 + rng() * 0.56
+  const finish = b.inferredFacade && finishes[b.inferredFacade]
+  const parapet = finish ? finish.parapet + rng() * 0.13
+    : b.inferredForm === 'shopfront' ? 0.15 + rng() * 0.07 : 0.12 + rng() * 0.56
   wall(0xae9273, 0, 0, 0, w - 0.32, 0.12, d - 0.32)
   for (const sign of [-1, 1]) {
     wall(color, 0, parapet / 2, sign * (d / 2 - 0.12), w, parapet, 0.24)
     wall(color, sign * (w / 2 - 0.12), parapet / 2, 0, 0.24, parapet, d - 0.48)
+    if (finish && b.inferredFacade !== 'plain') {
+      part(finish.coping, 0, parapet + 0.065, sign * (d / 2 - 0.12), w + 0.12, 0.13, 0.36)
+      part(finish.coping, sign * (w / 2 - 0.12), parapet + 0.065, 0, 0.36, 0.13, d - 0.6)
+    }
   }
   if (gardenHouse) {
     for (const sign of [-1, 1]) {
@@ -133,7 +140,7 @@ function roof(b: Building, y: number, h: number, color: number, parts: Parts, ga
     }
     return
   }
-  if (!b.inferredForm && w > 8 && d > 6 && b.kind !== 'hospital' && rng() < 0.18) {
+  if (!b.inferredFacade && !b.inferredForm && w > 8 && d > 6 && b.kind !== 'hospital' && rng() < 0.18) {
     const u = (rng() < 0.5 ? -1 : 1) * (w * 0.29 - 0.34)
     const v = 1.93 - d / 2
     wall(color, u, 1.24, v, w * 0.42, 2.4, 3.2)
@@ -304,6 +311,14 @@ function groundOpenings(b: Building, gardenHouse: boolean, rng: () => number) {
     door: { width: 1.84, floor: -0.09, top: 3.03 },
     window: { width: 1.22, floor: 1.1, top: 3.6 },
   }
+  if (b.inferredFacade && b.kind === 'house') {
+    const round = b.inferredFacade === 'round'
+    const plain = b.inferredFacade === 'plain'
+    return {
+      door: { width: plain ? 1.54 : 1.28, floor: -0.09, top: round ? 2.37 : 2.7 },
+      window: { width: plain ? 0.87 : 1.18, floor: plain ? 1.38 : 0.93, top: round ? 2.38 : 2.68 },
+    }
+  }
   const width = 0.78 + rng() * 0.37
   const floor = 1.02 + rng() * 0.37
   const shopTop = b.inferredForm === 'shopfront' ? (b.arched ? 2.44 : 2.92) : 2.67
@@ -314,7 +329,9 @@ function groundOpenings(b: Building, gardenHouse: boolean, rng: () => number) {
 }
 
 function build(b: Building, y: number, parts: Parts, scenery: Scenery) {
-  const { walls, detail, sacks, timber } = parts
+  const { detail, sacks, timber } = parts
+  const finish = b.inferredFacade && finishes[b.inferredFacade]
+  const walls = b.inferredFacade === 'lintel' ? parts.limestone : parts.walls
   let seed = scenery.seed
   for (const c of b.id) seed = Math.imul(16777619, seed ^ c.charCodeAt(0))
   const rng = random(seed)
@@ -366,15 +383,17 @@ function build(b: Building, y: number, parts: Parts, scenery: Scenery) {
     : levels === 2 ? 3.55 + rng() * 0.45
     : (arched ? 4.21 : 3.55) + rng() * 0.94
   roof(b, y, levels * h, color, parts, gardenHouse, rng)
-  const trim = institution || shopfront ? 0xe0cbaa : rng() < 0.36 ? color : 0xe1c9a3
-  const shutter = wood[Math.floor(rng() * wood.length)]
+  const trim = finish?.coping ?? (institution || shopfront ? 0xe0cbaa : rng() < 0.36 ? color : 0xe1c9a3)
+  const palette = finish?.shutters ?? wood
+  const shutter = palette[Math.floor(rng() * palette.length)]
   const openings = groundOpenings(b, gardenHouse, rng)
-  const upperWindow = { width: 1.14, floor: 0.86, top: 2.8 }
+  const upperWindow = { width: 1.14, floor: 0.86, top: b.inferredFacade === 'round' ? 2.43 : 2.8 }
   const wallDepth = 0.35
   const frontDepth = shop ? 0.79 : wallDepth
   const bottom = 0.41
   const ceiling = h - 0.18
-  const spacing = kind === 'hospital' || levels === 2 ? 3.2 : 3.3 + rng() * 1.45
+  const spacing = b.inferredFacade === 'plain' ? 5.2
+    : kind === 'hospital' || levels === 2 ? 3.2 : 3.3 + rng() * 1.45
   for (let level = 0; level < levels; level++) {
     for (let side = 0; side < 4; side++) facade(level, side)
   }
@@ -393,7 +412,7 @@ function build(b: Building, y: number, parts: Parts, scenery: Scenery) {
       face(0x94765a, 0, -0.22, edge, length + 0.18, 0.09, 0.22)
       face(trim, 0, -0.08, edge, length + 0.3, 0.22, 0.32)
     }
-    if (upper || institution || (shopfront && frontage)) {
+    if (upper || institution || (shopfront && frontage) || b.inferredFacade === 'lintel') {
       face(trim, 0, h - 0.12, edge, length + 0.17, 0.15, 0.21)
       face(0xb09373, 0, h - 0.25, edge, length + 0.1, 0.1, 0.14)
     }
@@ -447,6 +466,7 @@ function build(b: Building, y: number, parts: Parts, scenery: Scenery) {
       pier(u - opening / 2)
       cursor = u + opening / 2
       const roundHead = (frontage && shopfront && arched) || (institution && door)
+        || (b.inferredFacade === 'round' && !shop && side === 0 && (door || levels === 2))
       const head = roundHead ? top + opening / 2 : top
       wall(color, u, (head + ceiling) / 2, center, opening, ceiling - head, depth)
       if (roundHead) {
@@ -455,6 +475,11 @@ function build(b: Building, y: number, parts: Parts, scenery: Scenery) {
         face(0x282420, u, top + opening / 4, edge - depth + 0.05, opening, opening / 2, 0.05)
         boards(shutter, u, top, center, opening, 0.14, depth - 0.08)
         arch(face, u, top, edge, opening, trim)
+        if (finish && !shop) {
+          for (const theta of [-Math.PI / 4, 0, Math.PI / 4])
+            face(shutter, u - Math.sin(theta) * opening / 4, top + Math.cos(theta) * opening / 4,
+              edge - 0.21, 0.046, opening / 2, 0.055, theta)
+        }
       }
       if (door) {
         base(u - opening / 2)
@@ -476,6 +501,16 @@ function build(b: Building, y: number, parts: Parts, scenery: Scenery) {
       }
       for (const sign of [-1, 1])
         face(trim, u + sign * (opening / 2 + 0.083), mid, edge - 0.13, 0.18, top - floor, 0.36)
+      if (b.inferredFacade === 'lintel' && door && !shop) {
+        for (const sign of [-1, 1]) {
+          for (let row = 0; row < 8; row++) {
+            const width = row % 2 ? 0.28 : 0.44
+            wall(trim, u + sign * (opening + width) / 2, floor + (row + 0.5) * (top - floor) / 8,
+              edge + 0.04, width, (top - floor) / 8 - 0.012, 0.13)
+          }
+        }
+        face(trim, u, top + 0.25, edge + 0.08, opening + 0.95, 0.12, 0.37)
+      }
       if ((frontage && shopfront) || (institution && door)) {
         for (const sign of [-1, 1]) {
           const jamb = u + sign * (opening / 2 + 0.12)
@@ -535,11 +570,14 @@ function courtyard(b: Extract<Building, { inferredForm: 'courtyard' }>, terrain:
   const canopy = b.court.canopy
   if (canopy) {
     const wood = local(parts.timber, x, y, z, bearing)
+    const span = canopy.width / 2, pitch = 0.15
+    const slope = span / Math.cos(pitch)
+    const ridge = 3.39 + span / 2 * Math.tan(pitch)
+    wood(0x58432f, 0, ridge - 0.16, canopy.v, 0.22, 0.28, canopy.depth)
     for (const side of [-1, 1]) {
-      const span = canopy.width / 2
-      wood(0x897257, side * span / 2, 3.39, canopy.v, span + 0.04, 0.16, canopy.depth, -side * 0.15)
+      wood(0x897257, side * span / 2, 3.39, canopy.v, slope + 0.06, 0.16, canopy.depth, -side * pitch)
       for (let j = 1 - canopy.depth / 2; j < canopy.depth / 2; j++)
-        wood(0x564435, side * span / 2, 3.27, canopy.v + j, span, 0.12, 0.1, -side * 0.15)
+        wood(0x564435, side * span / 2, 3.27, canopy.v + j, slope, 0.12, 0.1, -side * pitch)
     }
   }
   for (const { kind, u, v, width, depth } of rectangles) {
@@ -566,6 +604,7 @@ function courtyard(b: Extract<Building, { inferredForm: 'courtyard' }>, terrain:
     const at: Building['at'] = [x + c * u - s * v, z + s * u + c * v]
     build({
       id: b.id + '.' + kind + Math.sign(u),
+      inferredFacade: b.inferredFacade,
       ...(kind === 'shop'
         ? { kind: 'shop', inferredForm: 'shopfront', arched: true } as const
         : { kind: 'house' } as const),
@@ -664,8 +703,7 @@ export function structures(scene: T.Scene, { world, height }: Terrain, annex: T.
   const { scenery } = world.config
   const { annex: plan, clothShop, counterOffset } = scenery
   const parts = buildingParts()
-  const { walls, detail, timber, sacks } = parts
-  const compound = new Batch(new T.BoxGeometry(), surface('limestone'))
+  const { walls, detail, timber, sacks, limestone } = parts
   const footprints: ((x: number, z: number) => boolean)[] = []
   for (const b of world.buildings) {
     if (b.inferredForm === 'courtyard') {
@@ -679,7 +717,7 @@ export function structures(scene: T.Scene, { world, height }: Terrain, annex: T.
     if (kind === 'mosque' || kind === 'residence' || kind === 'gabled' ||
         kind === 'palace' || kind === 'station' || kind === 'waterTower' || kind === 'railwayHouse') {
       if (b.id === scenery.enclosure?.building)
-        footprints.push(enclosure(scene, b, height, compound, detail, scenery.enclosure))
+        footprints.push(enclosure(scene, b, height, limestone, detail, scenery.enclosure))
       const model = landmark(kind, width, depth, scenery.ottomanFlag)
       model.position.set(x, y, z)
       model.rotation.y = -b.bearing
@@ -749,7 +787,7 @@ export function structures(scene: T.Scene, { world, height }: Terrain, annex: T.
   }
   timber.draw(scene)
   sacks.draw(scene)
-  compound.draw(scene)
+  limestone.draw(scene)
   walls.draw(scene)
   detail.draw(scene)
   parts.gables.draw(scene)

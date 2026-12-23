@@ -1,5 +1,12 @@
 import * as T from 'three'
 import { noise, reliefNormal } from './relief'
+import type { Building } from './world'
+
+export const finishes = {
+  plain: { shutters: [0x6e5540, 0x665747, 0x554333], coping: 0xc4ac89, parapet: 0.13 },
+  round: { shutters: [0x536455, 0x735138, 0x526165], coping: 0xe4cda8, parapet: 0.39 },
+  lintel: { shutters: [0x455e61, 0x626f5d, 0x7c5c47], coping: 0xe8d6b7, parapet: 0.58 },
+} satisfies Record<NonNullable<Building['inferredFacade']>, { shutters: number[], coping: number, parapet: number }>
 
 const stone = `
   float fine = grain(p * 86.) * (1. - smoothstep(.005,.027,pixel));

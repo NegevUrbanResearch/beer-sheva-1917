@@ -2,61 +2,62 @@
   "warehouses": ["shed-16", "shed-17"],
   "planBlocks": {
     "A1": [
-      ["tiled", 339, 210, 23, 10, 2],
-      ["courtyard", 390, 221, 25, 22, 2],
-      ["house", 402, 268, 18, 10, 3],
-      ["house", 386, 296, 24, 9, 0]
+      ["tiled", 339, 210, 23, 10, 2, "round"],
+      ["courtyard", 390, 221, 25, 22, 2, "lintel"],
+      ["house", 402, 268, 18, 10, 3, "plain"],
+      ["house", 386, 296, 24, 9, 0, "lintel"]
     ],
     "A2": [
-      ["courtyard", 474, 225, 25, 21, 2],
-      ["twoStorey", 531, 217, 21, 10, 2],
-      ["house", 544, 252, 17, 10, 3],
-      ["house", 461, 276, 13, 10, 1],
-      ["courtyard", 525, 292, 26, 17, 0]
+      ["courtyard", 474, 225, 25, 21, 2, "plain"],
+      ["twoStorey", 531, 217, 21, 10, 2, "round"],
+      ["house", 544, 252, 17, 10, 3, "lintel"],
+      ["house", 461, 276, 13, 10, 1, "plain"],
+      ["courtyard", 525, 292, 26, 17, 0, "round"]
     ],
     "A3": [
-      ["house", 595, 263, 21, 9, 1],
-      ["tiled", 606, 305, 22, 10, 0],
-      ["house", 659, 309, 21, 8, 0]
+      ["house", 595, 263, 21, 9, 1, "plain"],
+      ["tiled", 606, 305, 22, 10, 0, "round"],
+      ["house", 659, 309, 21, 8, 0, "lintel"]
     ],
     "B1": [
-      ["house", 318, 402, 17, 9, 1],
-      ["tiled", 320, 433, 18, 9, 0],
-      ["courtyard", 375, 419, 25, 23, 0]
+      ["house", 318, 402, 17, 9, 1, "round"],
+      ["tiled", 320, 433, 18, 9, 0, "lintel"],
+      ["courtyard", 375, 419, 25, 23, 0, "plain"]
     ],
     "B4": [
-      ["courtyard", 744, 382, 23, 22, 2],
-      ["house", 794, 375, 19, 12, 2],
-      ["house", 727, 430, 19, 9, 1],
-      ["tiled", 754, 443, 14, 8, 0],
-      ["house", 812, 446, 12, 9, 3]
+      ["courtyard", 744, 382, 23, 22, 2, "lintel"],
+      ["house", 794, 375, 19, 12, 2, "round"],
+      ["house", 727, 430, 19, 9, 1, "plain"],
+      ["tiled", 754, 443, 14, 8, 0, "lintel"],
+      ["house", 812, 446, 12, 9, 3, "round"]
     ],
     "C4": [
-      ["courtyard", 733, 517, 25, 19, 2],
-      ["house", 786, 505, 20, 9, 2],
-      ["house", 797, 540, 13, 9, 3],
-      ["house", 728, 561, 16, 9, 1],
-      ["house", 795, 582, 11, 7, 0]
+      ["courtyard", 733, 517, 25, 19, 2, "plain"],
+      ["house", 786, 505, 20, 9, 2, "lintel"],
+      ["house", 797, 540, 13, 9, 3, "round"],
+      ["house", 728, 561, 16, 9, 1, "plain"],
+      ["house", 795, 582, 11, 7, 0, "lintel"]
     ],
     "C6": [
-      ["courtyard", 1072, 535, 23, 21, 0],
-      ["house", 1002, 571, 17, 10, 1]
+      ["courtyard", 1072, 535, 23, 21, 0, "round"],
+      ["house", 1002, 571, 17, 10, 1, "plain"]
     ],
     "D6": [
-      ["shopfront", 987, 649, 24, 7, 1],
-      ["shopfront", 987, 701, 24, 7, 1]
+      ["shopfront", 987, 649, 24, 7, 1, "lintel"],
+      ["shopfront", 987, 701, 24, 7, 1, "round"]
     ],
     "market-edge": [
-      ["house", 1236, 675, 13, 9, 0],
-      ["house", 1248, 700, 10, 10, 3]
+      ["house", 1236, 675, 13, 9, 0, "plain"],
+      ["house", 1248, 700, 10, 10, 3, "round"]
     ],
     "B5": [
-      ["courtyard", 879, 389, 23, 18, 2],
-      ["house", 878, 426, 14, 10, 1],
-      ["house", 868, 451, 12, 7, 0],
-      ["khan", 932, 410, 45, 26, 3]
+      ["courtyard", 879, 389, 23, 18, 2, "lintel"],
+      ["house", 878, 426, 14, 10, 1, "plain"],
+      ["house", 868, 451, 12, 7, 0, "round"],
+      ["khan", 932, 410, 45, 26, 3, "round"]
     ]
   },
+  "inferredYardAccess": [[-280.91,-167.85],[-290.99,-135.71],[-293.7,-115.9],[-291.5,-101.06],[-283.66,-90.5],[-273,-81.37],[-264.46,-71.52],[-257.35,-64.49],[-255.88,-54.6],[-260.76,-42.55],[-257.14,-27.72],[-247.9,-18.59],[-220.23,-1.07],[-191.8,24.22],[-178.85,37.58]],
   "cemeteryRoad": [[293, 321], [422, 325], [565, 328], [706, 337], [983, 343], [977, 478]],
   "roads": [
     ["north-extension", 8, [[273, 464], [293, 321], [300, 186], [578, 195]]],
@@ -73,6 +74,7 @@
     {"road":"market-road", "segment":3, "along":[20,29,38,47,56], "across":[-7.9,7.9], "height":4.3, "variation":1.6},
     {"road":"market-square", "segment":0, "along":[11,20,29,38,47,56], "across":[-4.8], "height":3.1, "variation":1.1}
   ],
+  "garden": {"railHeight": 1.18, "innerEdging": 5.2, "innerShrubScale": 0.46},
   "trees": [
     ["tamarisk", -377.15, 169.56, 8.9],
     ["tamarisk", -376.29, 208.44, 9.6],
@@ -80,12 +82,14 @@
     ["cypress", -396.87, 189.46, 10],
     ["cypress", -372.18, 170.06, 9.1],
     ["tamarisk", -387.71, 188.38, 7.3],
-    ["tamarisk", -366.46, 188.94, 7.5],
+    ["tamarisk", -365.14, 189.75, 5.9],
+    ["tamarisk", -374.47, 194.96, 8.2],
+    ["tamarisk", -384.95, 184.87, 6.6],
     ["cypress", -369.28, 206.74, 9.4],
     ["cypress", -387.04, 169.95, 9.5]
   ],
   "places": [
-    {"id": "garden", "name": "Allenby Garden", "description": "Avraham Melnikov\u2019s bust stood on the Ottoman column from 1923. Its likeness and the trees are estimates.", "at": [-369.73, 195.44], "target": [-377.08, 188.66], "tilt": 0.235, "pin": {"name": "Garden", "at": [-377.08, 188.66], "dx": -75, "dy": 20}},
+    {"id": "garden", "name": "Allenby Garden", "description": "Avraham Melnikov\u2019s bust stood on the Ottoman column from 1923. Its likeness and the trees are estimates.", "at": [-370.35, 191.24], "target": [-377.08, 188.66], "tilt": 0.195, "pin": {"name": "Garden", "at": [-377.08, 188.66], "dx": -75, "dy": 20}},
     {"id": "khan", "name": "Market khan", "description": "Walk through the shopfronts into the enclosed yard at today\u2019s Gershon Dubenboim 1. The shelter suggests a khan.", "at": [54.18, 306.13], "target": [24.71, 279.69], "tilt": 0.035, "pin": {"name": "Khan", "at": [24.71, 279.69], "dx": 60, "dy": -32}},
     {"id": "market-yard", "name": "Inside the khan", "description": "A timber canopy follows the strip marked on the 1930 plan. Its height and construction are inferred.", "at": [19.64, 294.54], "target": [25.24, 276.82], "tilt": 0.04},
     {"id": "north", "name": "Railway-side blocks", "description": "Compare the new courtyard houses with the open ground in 1917. The outermost plot remains uncertain.", "at": [67.4, 123.97], "target": [-111.01, 126.53], "tilt": -0.55, "altitude": 93, "pin": {"name": "Houses", "at": [-111.01, 126.53], "dx": 15, "dy": -55}},
@@ -94,7 +98,7 @@
     {"id": "palace", "name": "Government palace", "description": "Three arches face the road beside the garden.", "at": [-406.991, 166.51], "target": [-427.8, 186.11], "tilt": 0.16},
     {"id": "residence", "name": "Governor’s residence", "description": "The hipped roof and balcony face the garden. The gabled house stands across the adjoining street.", "at": [-347.2, 156.95], "target": [-331.5, 141.34], "tilt": 0.155},
     {"id": "station", "name": "Former station", "description": "Rail service ended in 1927. The station and platform remain beside the disused track bed.", "at": [-643, -330], "target": [-674.2, -320.66], "tilt": 0.08, "pin": {"name": "Station", "at": [-674.2, -320.66], "dx": 0, "dy": -54}},
-    {"id": "warehouses", "name": "Goods yard", "description": "Two warehouses survived dismantling. Their positions here are provisional.", "at": [-246, -99], "target": [-287, -78], "tilt": -0.21, "altitude": 23},
+    {"id": "warehouses", "name": "Goods yard", "description": "Two warehouses survived the railway closure. Their sites, cart track and yard edges are estimates.", "at": [-278, -29], "target": [-287, -78], "tilt": -0.37, "altitude": 20},
     {"id": "tower", "name": "Water tower", "description": "The twin tanks stand over the former railway yard.", "at": [-394, -259], "target": [-419.7, -240.97], "tilt": 0.11},
     {"id": "bridge", "pin": {"name": "Viaduct", "at": [1038.993976666174, 939.6216277344728], "dx": 0, "dy": 54}, "name": "Stone viaduct", "description": "The stone arches remain across the wadi after the rails came up.", "at": [1001.994, 976.622], "target": [1038.994, 939.622], "tilt": 0.045},
     {"id": "orchard", "pin": {"name": "Orchard", "at": [-272.39, 524], "dx": -20, "dy": 54}, "name": "Orange garden", "description": "The survey marks an orchard above the wadi.", "at": [-260.39, 540], "target": [-232.39, 572], "tilt": 0},

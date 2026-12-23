@@ -194,6 +194,7 @@ def mandate_1930():
         row["height"] += 1.6
     scenery["treeRows"].extend(changes["treeRows"])
     atlas = config["atlas"]
+    atlas["garden"].update(changes["garden"])
     atlas["places"] = changes["places"]
     atlas["labels"].update(garden="Allenby Garden", crossings="Former railway crossing")
     atlas["labels"]["buildings"]["station"]["name"] = "Former station"
@@ -208,10 +209,11 @@ def mandate_1930():
 
     bearing = math.atan2(matrix[1, 0], matrix[0, 0])
     for cell, plots in changes["planBlocks"].items():
-        for i, (form, x, y, width, depth, turn) in enumerate(plots):
+        for i, (form, x, y, width, depth, turn, facade) in enumerate(plots):
             kind = "shop" if form == "shopfront" else "house"
             building = structure(f"mandate-{cell}-{i}", kind, local(x, y), width, depth,
                                  bearing + turn * math.pi / 2)
+            building["inferredFacade"] = facade
             if form in ("courtyard", "khan"):
                 layout = khan if form == "khan" else courtyard
                 building.update(inferredForm="courtyard", court=layout(width, depth))
@@ -219,7 +221,7 @@ def mandate_1930():
                     atlas["labels"]["landmarks"][building["id"]] = dict(name="Khan", reach=75)
                     atlas["labels"]["buildings"][building["id"]] = dict(name="Market khan", radius=45)
             elif form == "shopfront":
-                building.update(inferredForm=form, arched=True)
+                building.update(inferredForm=form, arched=facade == "round")
             elif form != "house":
                 building["inferredForm"] = form
             world["buildings"].append(building)
@@ -233,6 +235,7 @@ def mandate_1930():
             road["points"] = [local(*p) for p in changes["cemeteryRoad"]]
     roads.extend(dict(id=name, width=width, points=[local(*p) for p in points])
                  for name, width, points in changes["roads"])
+    roads.append(dict(id="yard-access", width=6, points=changes["inferredYardAccess"]))
     world["inferredTrees"].extend(changes["trees"])
     return world
 
