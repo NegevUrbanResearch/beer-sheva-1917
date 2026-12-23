@@ -64,7 +64,7 @@ Early `1948` is locked to peak Mandate before the May 1948 British withdrawal. S
 - [x] **4B-1 (`fa6861c`):** Crop and stitch north+south Tegart vertical aerials, register wide 1945 aerial, obliques, and `19566.pdf` pp. 39–40; enable early `1948` (89 occupied blocks, 522 buildings, 65 roads, 1942 Tegart fortress, 1947 memorial garden, paved streets, 7 anchors, 17 Places).
 - [x] **4B-2 (`1abee93`) & fix1 (`846a081`):** 106 rigged people, Bedouin market square (12 displays, 6 awnings, 7 donkeys, 18 sheep), CC0 1940s saloon + lorry, opt-in `1948` sound, limestone memorial facing, feathered road shoulders, Tegart windows/corbels/courtyard, zero-clip sheep cuffs, faired saloon profile, verified SHA-256 hashes.
 
-## Phase 5 — Visual Polish, Seamless UX & Street-Level Fidelity (Active Next)
+## Phase 5 — Visual Polish, Seamless UX & Street-Level Fidelity (Waves 1 and 2 complete)
 
 Run as two parallel waves off `main` using isolated `git worktree` branches (`1` fresh Neon orchestrator per wave, Codex `gpt-6.3-astra` builders, strict visual-first audits before merging each PR).
 
@@ -88,6 +88,15 @@ Run as two parallel waves off `main` using isolated `git worktree` branches (`1`
   - [x] Tier 1 CV/photogrammetry tools: Three.js `?capture=semantic` / `?capture=depth` passes (with render-layer contact-shadow exclusion), `tools/facade_rectify.py`, `tools/epipolar.py`, `tools/photo_capture.mjs --passes`, `tools/photo_diff.py` metric decode, and 7 CPU unit tests (`tools/test_cv_tools.py`).
   - [x] Optional Tier 2 local GPU vision runner (`tools/gpu_vision.py`) targeting RTX 5070 Ti in gitignored `.venv-cv` (`--check`, `geocalib`, `depth`, `sam2`).
   - [x] Added **4 street-level Mandate anchors** (33 total: `16 / 8 / 9`) with verified SHA-256 provenance & bilingual stories, and refined Serai shutters, Market Road shop/counter/trees, and covered well (`16.25 px → 4.92 px` Chamfer).
+
+## Next development phase · Photo collaboration and spatial accuracy (planned)
+
+See the [pilot plan](photo-collaboration.md) and [kickoff prompt](next-thread.md). Development starts only when the owner gives the go-ahead.
+
+- [ ] **P1** — Draw and correct selective annotations. Link sightings of the same object across photographs and preserve alternative matches.
+- [ ] **P2** — Try reversible camera and lens changes with the existing renderer. P1 and P2 can start independently.
+- [ ] **P3** — Combine both for a joint review of the 1917 garden, gabled house and neighbouring blocks. Check the two arbor candidates and compare block coverage.
+- [ ] Review the tool and evidence together before editing the town. Then address spatial and architectural accuracy by area and era. Expand street life afterwards.
 
 ## Phase 6 · `Today` (Deferred / Last Priority)
 

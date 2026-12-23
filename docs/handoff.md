@@ -1,6 +1,6 @@
 # Current State & Handoff
 
-Entry points: [AGENTS.md](../AGENTS.md) (guardrails & worktree workflow) · [roadmap.md](roadmap.md) (active milestones) · [next-thread.md](next-thread.md) (Wave 1 kickoff prompt).
+[Project instructions](../AGENTS.md) · [Roadmap](roadmap.md) · [Photo collaboration plan](photo-collaboration.md) · [Next session](next-thread.md)
 
 ## Current State Summary
 
@@ -18,12 +18,14 @@ Full Phase 4 overnight logs and audit verdicts live in [overnight-report.md](ove
 
 ## Immediate Next Steps
 
+The [photo collaboration pilot](photo-collaboration.md) is planned. Wait for explicit approval to start development. The owner and agents will try the tool together on the 1917 civic garden and nearby blocks before any saved camera or reconstruction changes. See the [kickoff prompt](next-thread.md).
+
+## Phase 5 close-out
+
 **Phase 5 · Wave 2** is **merged, verified, and published on `origin/main` and `origin/gh-pages`** (including Wave 1, Wave 2 `c0d289a`, and the UX polish pass `4948290`):
 1. **PR 3 · `feat/seamless-eras-evolution` (`ac3fc86`, merge `18845a5`):** **Merged.** Stay-in-place instant era switching, preloaded payloads, persistent single `AudioContext` crossfade (350 ms), live 60 FPS Map scrubber, bilingual Evolution mode (Map + 3D Aerial story pins), 6-stop Guided Tour wired to `[data-slot="guided-tour"]`, aerial landmark labels, softened night glare, and Fix 1 for `390px` Hebrew map leader-line clearance + `200 מ׳` / `500 מ׳` bidi scale bar.
 2. **PR 4 · `feat/cv-tools-street-anchors` (`9341eed`, merge `c0d289a`):** **Merged.** Three.js `?capture=semantic` / `?capture=depth` passes (contact-shadow discs excluded via render layers), `tools/facade_rectify.py`, `tools/epipolar.py`, `tools/gpu_vision.py`, 7 CPU unit tests (`tools/test_cv_tools.py`), **4 new street-level anchors** (`serai-review`, `mosque-assembly` dated 16 Nov 1920; `market-shade`, `watering-place` dated 1 Oct 1946; **33 cameras total**: 16/8/9) with verified SHA-256 hashes, and street-level refinements (Serai shutters, Market Road shop/counter/trees, covered well `16.25 px → 4.92 px` Chamfer).
 3. **UX polish pass (`4948290`):** Kept all 3 catalog eras warm with idle background shader prewarming + 250 ms crossfade (constant WebGL counts, zero fixture leaks); replaced Map year slider with 3-button segmented control (`1917 | 1930 | 1948`); moved **Changes / שינויים** inside Map with *"View changes in 3D"* button + compact 3D *"Exit changes"* pill; defaulted sound ON (auto-unlocking on first gesture, persisting explicit mute in `br7-sound`); added touch-clean Hebrew/English copy with zero desktop key hints on phones; fixed desktop `Q / E Down / Up`. Passed `npm test` (40/40), `npm run build`, `npm run test:browser` (33/33 overlays, 44 switches), and `node tools/sound.mjs` (5/5).
-
-Review live on `http://localhost:5173/`, then decide on follow-up polish, additional street-level Mandate photo sourcing, Phase 6 (`Today`), and whether to push/publish to `gh-pages`.
 
 ## Phase 4 Evidence Summary
 
@@ -34,6 +36,8 @@ Review live on `http://localhost:5173/`, then decide on follow-up polish, additi
 - **4B-2 (`1abee93`) & fix1 (`846a081`):** Added 106 rigged people, Bedouin market square (12 displays, 6 awnings, 7 donkeys, 18 sheep), CC0 1940s saloon (`tools/saloon.py`) + lorry, opt-in `1948` sound, limestone memorial facing, feathered road shoulders, and detailed Tegart windows/courtyard. Fix1 resolved sheep leg-to-fleece clipping (`[16,17,23,26]` → `[0,0,0,0]`), saloon rear-quarter/B-pillar/floorpan silhouette, memorial rear en-dash UV & side proportions, and missing `.py` SHA-256 hashes. Output: `output/4b2-final/` and `output/4b2-audit/`.
 
 ## Known Open Items
+
+- **Garden trial.** The elevated 1917 photograph shows two apparent radial frames. Match the vine-covered arbor to the correct candidate, check the central upper opening in the gabled house and compare roofed areas with the open spaces in the neighbouring blocks.
 
 ### Wave 1 Status (Merged on `main`, `fb86d0e`)
 - **PR 1 (`feat/lighting-day-night`, `bdaf4aa`):** Fixed stray Mosque railing, added AgX/Sky/PMREM/Oklab LUT/CSM/AO/emissive windows/lanterns/Day-Golden-Night. Non-blocking polish noted: warm glare on right Khan lantern (`khan-night.jpg`, `1930-khan-night.jpg`), brightest upper window bloom (`tegart-night.jpg`, `main-night.jpg`), faint 1 px grazing glints on Mosque right wing in Golden Hour, night-only lantern posts, and tall portrait touch stack.
