@@ -18,9 +18,12 @@ Full Phase 4 overnight logs and audit verdicts live in [overnight-report.md](ove
 
 ## Immediate Next Steps
 
-Open a fresh **Neon orchestrator thread** with the exact kickoff prompt in [next-thread.md](next-thread.md) to run **Phase 5 · Wave 1** as two parallel `git worktree` PRs off `main` using Codex (`gpt-6.3-astra`):
-1. **PR 1 · `feat/lighting-day-night`:** Fix stray mosque fence, add `AgX` + Oklab 32³ `Data3DTexture` LUT + analytic `Sky` + PMREM IBL + CSM shadows + contact AO + per-building stone tint + reflective/emissive windows + tree sway/water ripple + Day/Golden Hour/Night toggle (archival daylight locked in Photo Overlay / `?capture`).
-2. **PR 2 · `feat/hebrew-copy-fonts`:** Hebrew RTL default + `עב / EN` toggle, `IBM Plex Sans Hebrew` + `Frank Ruhl Libre` / `Noto Serif Hebrew` typography (zero Heebo), 3-card first-visit Walkthrough, 2-tab `?` Guide & Sources (moving OSM credit off main 3D HUD), and concise historical Place stories in `data/i18n/`.
+**Phase 5 · Wave 1** is complete, verified, and **merged on `main` (`fb86d0e`)** (not yet pushed to `origin` or deployed to `gh-pages`):
+1. **PR 1 · `feat/lighting-day-night` (`bdaf4aa`):** **Merged.** Stray mosque fence removed across all 3 eras, `AgX` + analytic `Sky` + throttled `PMREMGenerator` IBL + Oklab 32³ `Data3DTexture` LUT + 3-cascade CSM (`2048²`) + ground-contact AO + per-building Oklab variation + reflective/emissive windows + tree sway + fountain ripple + Day/Golden/Night toggle (archival daylight locked in Photo Overlay / `?capture`).
+2. **PR 2 · `feat/hebrew-copy-fonts` (`19fd26f`):** **Merged.** Hebrew RTL default + instant `עב / EN` toggle (also wired to localize `.lighting` as `יום / שקיעה / לילה` with RTL-logical CSS), self-hosted OFL `IBM Plex Sans Hebrew` + `IBM Plex Sans` + `Frank Ruhl Libre` (86.9 KB, zero Heebo), 3-card first-visit Walkthrough with disabled `guided-tour` slot, 2-tab `?` Guide & Sources (OSM credit moved off main 3D HUD into Sources + Map footer), and 47 Place stories + 29 photo captions rewritten in `data/i18n/{he,en}.json`.
+3. **Merged `main` verification (`fb86d0e`):** Passed `npm test` (33/33 Python, `tsc`, railway), `npm run build` (382 ms), `browser.mjs` (29/29 overlays ≤ `0.017 CSS px`), and `node tools/eras.mjs` (44 switches, zero leaks).
+
+Open a fresh **Neon orchestrator thread** with the kickoff prompt in [next-thread.md](next-thread.md) for **Phase 5 · Wave 2** (`feat/seamless-eras-evolution` & `feat/cv-tools-street-anchors`).
 
 ## Phase 4 Evidence Summary
 
@@ -32,10 +35,9 @@ Open a fresh **Neon orchestrator thread** with the exact kickoff prompt in [next
 
 ## Known Open Items
 
-### Wave 1 Fixes (`feat/lighting-day-night` & `feat/hebrew-copy-fonts`)
-- **Stray Mosque railing (`data/eras/*.json`):** Two iron-railing runs (`[-51, -2.5, -51, 5, true]` and `[-51, 5, -40.2, 5, true]`) defined in `governor`'s enclosure frame slice diagonally across the Great Mosque's eastern flower bed in all three eras.
-- **Flat lighting & 112 m shadow cutoff:** `NoToneMapping` clips sunlit limestone/sand, `scene.environment` is unset (no IBL), and shadows disappear beyond `±112 m`.
-- **Copy & HUD clutter:** Place cards read like methodology disclaimers; `© OpenStreetMap contributors` permanently sits on the main 3D HUD; English-only UI with system fonts.
+### Wave 1 Status (Merged on `main`, `fb86d0e`)
+- **PR 1 (`feat/lighting-day-night`, `bdaf4aa`):** Fixed stray Mosque railing, added AgX/Sky/PMREM/Oklab LUT/CSM/AO/emissive windows/lanterns/Day-Golden-Night. Non-blocking polish noted: warm glare on right Khan lantern (`khan-night.jpg`, `1930-khan-night.jpg`), brightest upper window bloom (`tegart-night.jpg`, `main-night.jpg`), faint 1 px grazing glints on Mosque right wing in Golden Hour, night-only lantern posts, and tall portrait touch stack.
+- **PR 2 (`feat/hebrew-copy-fonts`, `19fd26f`):** Hebrew RTL default, `עב / EN` toggle, self-hosted OFL fonts, 3-card Walkthrough, 2-tab `?`, OSM moved off main HUD, 47 Place stories + 29 photo captions. Non-blocking polish noted: `הבתים` leader line touches behind `המסגד` pill on `390px` 1948 Hebrew map, `באר שבע` peeks slightly past top-right rounded corner behind mobile `?` dialog, and no trailing period on `"A research project by Negev Urban Research"`.
 
 ### Wave 2 Items (`feat/seamless-eras-evolution` & `feat/cv-tools-street-anchors`)
 - **Jarring era switching:** Loading screen, camera reset to Place 0, and `AudioContext` teardown on era switch.

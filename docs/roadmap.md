@@ -68,16 +68,16 @@ Early `1948` is locked to peak Mandate before the May 1948 British withdrawal. S
 
 Run as two parallel waves off `main` using isolated `git worktree` branches (`1` fresh Neon orchestrator per wave, Codex `gpt-6.3-astra` builders, strict visual-first audits before merging each PR).
 
-### Wave 1 (Parallel Worktrees off `main`)
-- **PR 1 · `feat/lighting-day-night`:**
-  - [ ] Fix stray L-shaped iron railing under `governor` slicing through the Great Mosque's eastern flower bed in `data/eras/*.json`.
-  - [ ] Upgrade renderer to `THREE.AgXToneMapping`, analytic `Sky` scattering + throttled `PMREMGenerator` IBL, **Oklab 32³ `Data3DTexture` LUT** per time-of-day preset, Cascaded Shadow Maps (2–3 cascades) + ground-contact AO.
-  - [ ] Add subtle per-building Oklab stone variation, reflective/emissive windows, gentle tree wind sway, fountain water ripple, and **Day / Golden Hour / Night** mode (starry sky, cool moonlight, warm amber emissive windows, streetlamp pools, thresholded `UnrealBloomPass`). Lock archival daylight in Photo Overlay / `?capture` so all 29 photo comparisons stay reproducible.
-- **PR 2 · `feat/hebrew-copy-fonts`:**
-  - [ ] **Hebrew RTL default** (`dir="rtl"`) + instant `עב / EN` toggle persisted in URL/`localStorage`.
-  - [ ] Upgrade typography to **`IBM Plex Sans Hebrew` + `IBM Plex Sans`** for UI/maps and **`Frank Ruhl Libre` / `Noto Serif Hebrew`** for masthead/titles (zero Heebo).
-  - [ ] Add 3-card **first-visit Walkthrough** (auto-opens once via `localStorage`, replayable) and 2-tab **`?` Guide & Sources** dialog (moving permanent OSM credit off the main 3D HUD into Sources + Map footer).
-  - [ ] Rewrite all Place descriptions and photo captions into concise 1–2 sentence human-readable historical stories (stored in `data/i18n/` to avoid conflicting with PR 1).
+### Wave 1 (Complete & Merged on `main`, `fb86d0e`)
+- **PR 1 · `feat/lighting-day-night` (`bdaf4aa`):**
+  - [x] Fix stray L-shaped iron railing under `governor` slicing through the Great Mosque's eastern flower bed in `data/eras/1917.json` and compiled `public/eras/{1917,1930,1948}/world.json`.
+  - [x] Upgrade renderer to `THREE.AgXToneMapping`, analytic `Sky` scattering + throttled `PMREMGenerator` IBL, **Oklab 32³ `Data3DTexture` LUT** per time-of-day preset, Cascaded Shadow Maps (3 cascades, `2048²`) + ground-contact AO.
+  - [x] Add subtle per-building Oklab stone variation, reflective/emissive windows, gentle tree wind sway, fountain water ripple, and **Day / Golden Hour / Night** mode (starry sky, cool moonlight, warm amber emissive windows, streetlamp pools, thresholded `UnrealBloomPass`). Lock archival daylight in Photo Overlay / `?capture` so all 29 photo comparisons stay reproducible.
+- **PR 2 · `feat/hebrew-copy-fonts` (`19fd26f`):**
+  - [x] **Hebrew RTL default** (`dir="rtl"`) + instant `עב / EN` toggle persisted in URL/`localStorage` (fixed LTR visual order `עב / EN`).
+  - [x] Upgrade typography to self-hosted OFL **`IBM Plex Sans Hebrew` + `IBM Plex Sans`** for UI/maps and **`Frank Ruhl Libre`** (+ Georgia fallback) for masthead/titles (zero Heebo).
+  - [x] Add 3-card **first-visit Walkthrough** (auto-opens once via `localStorage`, replayable, disabled `guided-tour` slot) and 2-tab **`?` Guide & Sources** dialog (moving permanent OSM credit off the main 3D HUD into Sources + Map footer).
+  - [x] Rewrite all 47 Place descriptions and 29 photo captions into concise 1–2 sentence human-readable historical stories (stored in `data/i18n/{he,en}.json`).
 
 ### Wave 2 (Parallel Worktrees off updated `main`)
 - **PR 3 · `feat/seamless-eras-evolution`:**
