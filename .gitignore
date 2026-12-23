@@ -11,3 +11,4 @@ Thumbs.db
 /dist/
 /output/
 __pycache__/
+/.venv-cv/

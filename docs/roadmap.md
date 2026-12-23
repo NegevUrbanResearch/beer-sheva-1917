@@ -1,129 +1,97 @@
 # Roadmap
 
-Chronological plan for Beer Sheva Old City reconstruction. Work one milestone per thread. See [AGENTS.md](../AGENTS.md) for operating guardrails and fresh-thread stop triggers.
+Chronological plan for Beer Sheva Old City reconstruction. See [AGENTS.md](../AGENTS.md) for operating guardrails, worktree PR workflow, and fresh-thread rules.
 
-## Phase 1 — CV Diff Toolkit & 1917 Physical Stage
+## Phase 1 — CV Diff Toolkit & 1917 Physical Stage (complete on `main`)
 
 ### Milestone 1A (complete) · CV diff tooling and civic perimeter
 - [x] Capture all 11 album cameras and overlay CLAHE-normalized Canny edges from Sobel gradients. Export labeled native tiles and provide line-angle and peak-spacing helpers.
-- [x] Fit braced fences, the field opening, the residence wall and railings, street curbs, and worn plot edges to photos 3 through 6. See the [handoff](handoff.md) for evidence and limits.
+- [x] Fit braced fences, the field opening, the residence wall and railings, street curbs, and worn plot edges to photos 3 through 6. See [archive-phase1-3.md](archive-phase1-3.md).
 - [x] Verify the overlays, tile reconstruction, unit tests, browser suite, and both civic walks.
 
 ### Milestone 1B (complete) · Railway, bridges and station yard
 - [x] Connect the five survey lines, sleepers, ballast, fills, five road crossings and three bridge decks. Keep the two groups of five and fifteen stone arches.
 - [x] Add the passenger platform, twin-tank water tower, loading dock and goods shed doors.
-- [x] Check the 1 March 1917 aerial and March 1919 bridge photo separately. Keep the 200 m east-west registration gap. See the [handoff](handoff.md) for the remaining differences.
+- [x] Check the 1 March 1917 aerial and March 1919 bridge photo separately. Keep the 200 m east-west registration gap.
 - [x] Verify track clearance and walking heights with `npm test`. Run `npm run test:browser` and check both fresh overlays.
 
-### Milestone 1C (complete locally) · Photo comparisons and civic and railway corrections
-
+### Milestone 1C (complete) · Photo comparisons and civic and railway corrections
 - [x] Capture the same lens with normal and structural materials. Export filtered edges, annotated line angles and peak spacing, blends, and symmetric Chamfer scores.
 - [x] Add five archive pairs to **Photos**. The 16 comparisons include the station, stone gateway, timber trestle, southern aerial, and official arrival.
 - [x] Rebuild the civic railings, ceremonial gate and kiosk, garden edging, and the Residence roof and shutters. Keep the courthouse lane open.
 - [x] Replace the station platform with packed gravel. Add stonework, a second gable, six-pile timber bents, stepped abutments, graded crossings, and curved turnouts.
-- [x] Check all 16 pairs, both civic walks, and both npm suites. All nine fixed crops improved. The trestle fit remains provisional. The five ramp checks compare mesh and walking heights because the photos do not resolve the crossings. See the [measurements and limits](handoff.md#milestone-1c-evidence).
+- [x] Check all 16 pairs, both civic walks, and both npm suites. All nine fixed crops improved. See [archive-phase1-3.md](archive-phase1-3.md).
 
-## Phase 2 — 1917 Town Kit & Light Living City (~80% 1917 Milestone)
+## Phase 2 — 1917 Town Kit & Light Living City (complete on `main`)
 
-### Milestone 2A (complete locally) · Ottoman buildings and vegetation
-- [x] Compare `wadi`, `arrival`, `aerial`, and `market` before and after the changes. All seven fixed crops improved. The full arrival frame scored slightly worse. See the [measurements and limits](handoff.md#milestone-2a-evidence).
-- [x] Check all 64 modern preservation records against the survey and landmarks. Exclude the malformed date. Use overlaps only to choose between existing wings.
-- [x] Model open courtyard compounds, tiled roofs, two-story stone houses, hospital facades, and market shopfronts. Keep the original plot boundaries, landmarks, and roads.
-- [x] Add date palms, cypresses, and tamarisks. Check the normal renders and keep the citrus rows. No local evidence supported a prickly-pear hedge.
-- [x] Pass both npm suites and the civic and town walks. Check that the courtyard gates open onto walkable yards.
+### Milestone 2A (complete) · Ottoman buildings and vegetation
+- [x] Compare `wadi`, `arrival`, `aerial`, and `market` before and after the changes. All seven fixed crops improved.
+- [x] Check all 64 modern preservation records against the survey and landmarks. Model open courtyard compounds, tiled roofs, two-story stone houses, hospital facades, and market shopfronts.
+- [x] Add date palms, cypresses, and tamarisks. Pass both npm suites and the civic and town walks.
 
-### Milestone 2B (complete locally) · Spring street life and the steam train
-- [x] Animate the gardener and move the cloth seller into the light. Add six walkers, three conversing pairs and three Market Street scenes. Exclude everyday activity from the `arrival` comparison.
-- [x] Park one open two-horse carriage beside the Serai garden lane. Base the carriage on LOC 13709-00139 and the setting on 00138 and 00135.
-- [x] Run the steam locomotive and three wooden boxcars along the graded main line. Keep the chimney end coupled as in LOC 13709-00142. Animate the station stop, viaduct crossings, wheelsets, rods and exhaust.
-- [x] Fill the spandrels and cap all 15 courtyard arches in stone. Add seven tall trees near the ceremonial gate and the Governor's Residence.
-- [x] Merge or instance repeated geometry. Pause continuous rendering in hidden tabs and under dialogs. Freeze animation under reduced motion.
-- [x] Check the close-ups, nine structural comparisons, both npm suites and the breeze and town walks. See [2B evidence and limits](handoff.md#milestone-2b-evidence).
+### Milestone 2B (complete) · Spring street life and the steam train
+- [x] Animate the gardener and cloth seller. Add six walkers, three conversing pairs, Market Street scenes, the open two-horse carriage, and the steam train along the graded main line.
+- [x] Fill spandrels and cap all 15 courtyard arches in stone. Add seven tall trees near the ceremonial gate and Residence.
+- [x] Merge/instance repeated geometry, pause hidden/dialog rendering, and pass close-ups, overlays, suites, and walks.
 
-### Milestone 2C (complete locally) · Negev ground, wadi banks and railway fills
-- [x] Share a matte `MeshStandardMaterial` across terrain, ramps and fills. Blend rotated, mipmapped soil detail at two scales with anisotropic filtering and roughness between 0.85 and 0.98.
-- [x] Bake slope, curvature and runoff from the elevation grid. Add inferred dry braids and six field patches near the wadi. Keep the walking grid unchanged.
-- [x] Blend railway fills into the banks. Add exposed stone, clustered rubble and sparse dry scrub at bluffs, fill edges and pier feet.
-- [x] Inspect close-ups and four archival comparisons. Check crossing profiles, fill heights, GPU time, both npm suites, both walks and the animated scenes. See [2C evidence and limits](handoff.md#milestone-2c-evidence).
+### Milestone 2C (complete) · Negev ground, wadi banks and railway fills
+- [x] Share a matte `MeshStandardMaterial` across terrain, ramps, and fills with baked slope/curvature/runoff landforms, dry braids, six field patches, exposed stone, rubble, and dry scrub.
 
-### Milestone 2D (complete locally) · Exploration and photo comparison
+### Milestone 2D (complete) · Exploration and photo comparison
+- [x] Switch between Walk, Ride, and Fly. Compare 16 photos side by side or over the scene. Fly to landmarks, track the train, add 15 Places thumbnails, and adapt controls for touch.
 
-- [x] Switch between Walk, Ride, and Fly. Ride at 2.25 m and 2.5 times walking speed. Retain the terrain, rail decks, and narrow walking routes.
-- [x] Compare 16 photographs side by side or over the rendered view. Adjust opacity, drag the split, and zoom both layers together.
-- [x] Fly to seven landmarks on the full map. Show the locomotive on both maps. Jump to its current position or follow it. Skip camera transitions and freeze the train under reduced motion.
-- [x] Add 15 Places thumbnails, adapt the controls for touchscreens, and show only 1917 as active on the timeline. Refresh the [gallery](handoff.md#what-to-inspect).
-- [x] Check travel, touch input, memory, draw calls, and all 16 structural overlays. See [2D evidence and limits](handoff.md#milestone-2d-evidence).
+### Milestone 2E (complete) · Mounted travel, map and live photographs
+- [x] Add chestnut horse Ride view, combine Map + 15 Places behind **Map · M**, orbit while following train, live WebGL photo overlays, west gate & hipped trouser fixes.
 
-### Milestone 2E (complete locally) · Mounted travel, map and live photographs
+### Milestone 2F (complete) · Full-screen photo overlay and station loop
+- [x] Center all 16 uncropped scans over full-screen WebGL with synchronized zoom/pan/resize, grade inner station loop, stage photo 12 train position, and verify all 16 overlays.
 
-- [x] Add a chestnut horse, moving ears, tack and reins to Ride. Respond to speed and turning. Freeze the motion under reduced motion.
-- [x] Combine the map and 15 Places behind **Map · M**. Highlight the selected location, fly low on short trips and update the mode and location on arrival.
-- [x] Follow the locomotive and orbit with a mouse, keyboard or touch. Remove the separate jump action.
-- [x] Compare all 16 scans against the main WebGL canvas. Retain the calibrated lens, roll, caption offset, synchronized zoom and native capture.
-- [x] Clear the west gate, preserve street names in the garden, join the trouser mesh at the hips and shift one inferred tamarisk. Refresh the [gallery](handoff.md#what-to-inspect).
-- [x] Verify both npm suites, the three walks, street life, production resource use and all 16 overlays. See [2E evidence and limits](handoff.md#milestone-2e-evidence).
+## Phase 3 — Multi-era Architecture & 1917 Sound (complete on `main`)
 
-### Milestone 2F (complete locally) · Full-screen photo overlay and station loop
+- [x] **Phase 3:** Convert survey pixels to local ITM meters, compile per-era bundles (`public/eras/<era>/`), and implement disposable `EraLayer` switching with zero leaked WebGL/audio objects.
+- [x] **Phase 3B:** Normalize CC0 human, horses, and donkey in Blender 5.3; place 54 people across four districts, nine displays, depth repairs, and five licensed field recordings (`output/phase3b-listening`).
 
-- [x] Center each of the 16 uncropped scans over the full-screen scene. Keep the camera and scan aligned during zoom, pan, and resize. Preserve native captures.
-- [x] Add opacity, navigation, a collapsible caption, and an archive link. Explore from the photo with the button, Escape, or WASD. Use × to return.
-- [x] Grade the gravel between the two tracks. Route the train past the station facade and back to the main line. Stage it for photo 12 and restore the timetable on exit.
-- [x] Check clearances, ramps, all 16 overlays, desktop and touch controls, the walks, and resource use. See [2F evidence and limits](handoff.md#milestone-2f-evidence).
+## Phase 4 — Chronological Era Rollout (complete on `main`, `v0.4-three-eras`)
 
-## Phase 3 (complete locally) · Multi-era architecture
-
-- [x] Convert survey pixels in `tools/survey_1917.py`. Compile each era from local meters relative to the ITM origin.
-- [x] Configure the civic shader, scene references, roads, garden, pedestrians, stalls, map labels, Places, and garden audio in `data/eras/1917.json`. Share distance calculations through `src/spatial.ts`.
-- [x] Load each era's world, elevation grid, and ground textures through the timeline. Dispose of the previous `EraLayer`, including models, instanced and skinned meshes, textures, and audio.
-- [x] Replace Places, thumbnails, pins, and cameras on each switch. Read `hideActivity` and `stageTrain` from camera metadata. Hide train controls when the bundle omits `config.train`.
-- [x] Test repeated switches with a local train-free fixture. Only spring 1917 is available publicly. See the [Phase 3 checks](handoff.md#phase-3-evidence).
-
-## Phase 3B (complete locally) · Spring 1917 street life and positional sound
-
-- [x] Normalize Quaternius's CC0 human, horses and donkey with Blender 5.3. [Source files and licenses](../public/THIRD_PARTY.txt) accompany the exports. The human has head, face, torso and hand sockets and five shared clips for standing, walking, talking, sitting and working.
-- [x] Configure 12 outfits, routes, stalls and animal placements in [1917.json](../data/eras/1917.json). Mask covered skin, fit headgear to the skull, and weight the sleeves and robe hems to moving joints. See [photo evidence and limits](handoff.md#phase-3b-evidence).
-- [x] Place 54 people across four districts, nine market displays in one mesh, a loaded donkey and a two-horse carriage. Cull the rigged crowd outside the camera view or beyond 140 m. Retain the first-person Ride view.
-- [x] Add opt-in spatial sound for the moving train, Ride, market and garden. Dispose of the audio graph, skins, instances and textures on era changes.
-- [x] Repair overlapping arch stones, lintels, courtyard walls, market boards and coach parts. Check 45 views for depth ties, 16 native photo pairs, both npm suites, three walks, crowd motion, wardrobe fit, drawing and memory, audio and train-free switches on desktop and touch.
-- [x] Replace synthesis with five [licensed field recordings](../public/THIRD_PARTY.txt). Leave silence between garden bird calls. Replace the repeated foreground conversation in Mosque and court with a passing porter. The updated local baseline is `output/phase3b-listening`.
-
-## Phase 4 — Chronological Era Rollout (v1 Each, Then Iterate)
-
-Two focused threads per era: **Thread 1** builds the physical town, landmarks, CV/GIS alignment tooling, and era photo anchors; **Thread 2** adds era crowd scale, wardrobe, vehicles, and positional sound. Early `1948` is locked to peak Mandate before the May 1948 British withdrawal. Phase 4C (`Today`) remains deferred.
+Early `1948` is locked to peak Mandate before the May 1948 British withdrawal. See [overnight-report.md](overnight-report.md) for commits, alignment tables, and audit verdicts.
 
 ### Phase 4A · `~1930` (British Mandate)
+- [x] **4A-1 (`290130b`):** Register 1928 tax map & 1930 Survey of Palestine plan, add 35 infill plots, B5 Market Khan, Allenby Garden, closed railway, and 2 photo anchors.
+- [x] **4A-1b (`71d676d`):** Expand to 6 calibrated anchors (incl. Melnikov bust `YBZ-0054-0013.jpg`), refine garden/bust, ground goods yard, vary all 35 Mandate plots, close khan ridge, fix timeline active-underline bug.
+- [x] **4A-2 (`d0a2d82`):** 78 rigged people in 12 Mandate outfits, CC0 late-1920s lorry, 31 khan displays, recessed shelves, organic yard rubble, solid stone dock facing, opt-in `1930` sound (no train).
 
-- **Milestone 4A-1 (complete locally) · Physical town and live switching**
-  - [x] Register the 1928 tax map and 1930 Survey of Palestine plan to local ITM metres. Add the mapped infill in rows A–C and the Gershon Dubenboim 1 market compound. Leave A4 open.
-  - [x] Reconstruct Allenby Garden, remove the Serai flag and wartime airfield, and close the railway. Retain the station, two warehouses, water tower, and viaduct.
-  - [x] Enable the 1930 bundle with 15 Places and two dated comparisons. Keep 1948 and Today disabled. See [alignment and limits](handoff.md#milestone-4a-1-evidence).
-  - [x] Verify 16 Spring 1917 views against `output/phase3b-listening`. Check both eras, the train-free fixture, and disposal on desktop and touch.
+### Phase 4B · Early `1948` before the May withdrawal
+- [x] **4B-1 (`fa6861c`):** Crop and stitch north+south Tegart vertical aerials, register wide 1945 aerial, obliques, and `19566.pdf` pp. 39–40; enable early `1948` (89 occupied blocks, 522 buildings, 65 roads, 1942 Tegart fortress, 1947 memorial garden, paved streets, 7 anchors, 17 Places).
+- [x] **4B-2 (`1abee93`) & fix1 (`846a081`):** 106 rigged people, Bedouin market square (12 displays, 6 awnings, 7 donkeys, 18 sheep), CC0 1940s saloon + lorry, opt-in `1948` sound, limestone memorial facing, feathered road shoulders, Tegart windows/corbels/courtyard, zero-clip sheep cuffs, faired saloon profile, verified SHA-256 hashes.
 
-- **Milestone 4A-1b (complete locally) · Photo comparisons and physical details**
-  - [x] Fit six dated views, including Melnikov’s bust, the mosque skyline and the market. Record source dates and hashes. See the [camera limits and checks](handoff.md#milestone-4a-1b-evidence).
-  - [x] Refine the garden, grade the goods yard, close the khan ridge and vary the openings and roof edges on all 35 new plots. Distinguish the active era on desktop and touch.
+## Phase 5 — Visual Polish, Seamless UX & Street-Level Fidelity (Active Next)
 
-- **Milestone 4A-2 (complete locally) · Street life, wardrobe, lorry and positional sound**
-  - [x] Dress 78 people in 12 outfits. Check all five poses, routes, ground contact, the 140 m limit and camera culling.
-  - [x] Fit a CC0 timber-sided lorry to the road beside the khan. Add displays, recessed shelves, rubble patches and a stone dock facing.
-  - [x] Add opt-in market voices, sparrows and Ride hoofbeats. Keep the railway closed. Check mute, movement and disposal on desktop and touch, including the train-free fixture.
-  - [x] Match all six Mandate and 16 Spring structural comparisons. See the [4A-2 evidence and limits](handoff.md#milestone-4a-2-evidence).
+Run as two parallel waves off `main` using isolated `git worktree` branches (`1` fresh Neon orchestrator per wave, Codex `gpt-6.3-astra` builders, strict visual-first audits before merging each PR).
 
-### Phase 4B (complete locally) · Early `1948` before the May withdrawal
+### Wave 1 (Parallel Worktrees off `main`)
+- **PR 1 · `feat/lighting-day-night`:**
+  - [ ] Fix stray L-shaped iron railing under `governor` slicing through the Great Mosque's eastern flower bed in `data/eras/*.json`.
+  - [ ] Upgrade renderer to `THREE.AgXToneMapping`, analytic `Sky` scattering + throttled `PMREMGenerator` IBL, **Oklab 32³ `Data3DTexture` LUT** per time-of-day preset, Cascaded Shadow Maps (2–3 cascades) + ground-contact AO.
+  - [ ] Add subtle per-building Oklab stone variation, reflective/emissive windows, gentle tree wind sway, fountain water ripple, and **Day / Golden Hour / Night** mode (starry sky, cool moonlight, warm amber emissive windows, streetlamp pools, thresholded `UnrealBloomPass`). Lock archival daylight in Photo Overlay / `?capture` so all 29 photo comparisons stay reproducible.
+- **PR 2 · `feat/hebrew-copy-fonts`:**
+  - [ ] **Hebrew RTL default** (`dir="rtl"`) + instant `עב / EN` toggle persisted in URL/`localStorage`.
+  - [ ] Upgrade typography to **`IBM Plex Sans Hebrew` + `IBM Plex Sans`** for UI/maps and **`Frank Ruhl Libre` / `Noto Serif Hebrew`** for masthead/titles (zero Heebo).
+  - [ ] Add 3-card **first-visit Walkthrough** (auto-opens once via `localStorage`, replayable) and 2-tab **`?` Guide & Sources** dialog (moving permanent OSM credit off the main 3D HUD into Sources + Map footer).
+  - [ ] Rewrite all Place descriptions and photo captions into concise 1–2 sentence human-readable historical stories (stored in `data/i18n/` to avoid conflicting with PR 1).
 
-- **Milestone 4B-1 (complete locally) · Early 1948 physical town and photo comparisons**
-  - [x] Crop and stitch the vertical aerials. Register the wide aerial, both obliques and the prints on pp. 39–40 of `19566.pdf`. Check withheld junctions and roof patterns.
-  - [x] Enable the pre-May town with 89 occupied model cells, the 1942 Tegart compound, the 1947 memorial garden, paved streets, a closed railway yard and an empty market square.
-  - [x] Verify 17 Places, seven photo comparisons, 20 walking stops, three-era switching and all 22 earlier comparisons. See [4B-1 evidence and limits](handoff.md#milestone-4b-1-evidence).
+### Wave 2 (Parallel Worktrees off updated `main`)
+- **PR 3 · `feat/seamless-eras-evolution`:**
+  - [ ] Stay-in-place instant era switching (keep `(x, z, yaw, pitch, mode)`, preload shared GLBs/era payloads, persistent crossfading `AudioContext` without muting or loading screen).
+  - [ ] Live 60 FPS full-screen Map era scrubber (`1917 ↔ 1930 ↔ 1948`) and color-coded **"Changes / Evolution"** mode (Map + 3D Aerial with *"What changed & why"* story pins).
+  - [ ] Add **6-stop Guided Tour** (`1917 → 1930 → 1948`), smooth camera damping, and unobtrusive aerial landmark labels.
+- **PR 4 · `feat/cv-tools-street-anchors`:**
+  - [ ] Tier 1 CV/photogrammetry tools (pure OpenCV/SciPy): `tools/facade_rectify.py`, Three.js `?capture=semantic` / `?capture=depth` passes, `tools/epipolar.py` cross-view 3D triangulation.
+  - [ ] Optional Tier 2 local GPU vision scripts on RTX 5070 Ti in gitignored `.venv-cv`: `GeoCalib`, `Depth Anything V2`, and `Grounded-SAM 2` per-class IoU.
+  - [ ] Mine 4–6 street-level `1930` & `1948` archival photos and run a **second street-level Mandate facade & streetscape pass** grounded directly on those anchors.
 
-- **Milestone 4B-2 (complete locally) · Early 1948 market day and street life**
-  - [x] Place 106 rigged people across nine districts. Add 12 displays, six awnings, seven donkeys and 18 sheep at the square. Keep the market-day photograph explicitly undated.
-  - [x] Park a 1940s saloon on Main Street and an older lorry by the market. Add opt-in voices, garden sparrows and Ride hoofbeats. Keep the railway closed.
-  - [x] Finish the memorial stonework, paved shoulders and police station. Match all 29 structural comparisons and verify three-era disposal on desktop and touch. See [4B-2 evidence and limits](handoff.md#milestone-4b-2-evidence).
+## Phase 6 · `Today` (Deferred / Last Priority)
 
-### Phase 4C · `Today` (Deferred / Last Priority)
-
-- [ ] Modern Beer Sheva overlay using `archives/buildings.json`, `archives/preservation.json`, and `data/streets.json` only after explicit approval to start Phase 4C. Keep `available: false` until then.
+- [ ] Modern Beer Sheva overlay using `archives/buildings.json`, `archives/preservation.json`, and `data/streets.json` only after explicit approval. Keep `available: false` until then.
 
 ## Out of Scope / Do Not Sink Time Into
 
