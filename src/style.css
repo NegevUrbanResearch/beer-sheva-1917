@@ -277,8 +277,7 @@ form button {
     0 1px 4px #151911,
     0 1px 13px #151911;
 }
-#hint,
-#loading {
+#hint {
   pointer-events: none;
   position: fixed;
   left: 50%;
@@ -305,9 +304,53 @@ button:disabled {
     transition: opacity 0.35s;
   }
 }
-#loading {
-  top: 46%;
+#loading:not([hidden]) {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  width: 100vw;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
   margin: 0;
+  border: 0;
+  padding: var(--pad);
+  display: grid;
+  place-items: center;
+  background: #192421;
+  color: inherit;
+  pointer-events: auto;
+}
+.loader-box {
+  width: min(340px, 100%);
+  display: grid;
+  gap: 14px;
+  text-align: center;
+}
+.loader-text {
+  margin: 0;
+  font: 500 16px/1.4 var(--sans);
+  color: #f2efe5;
+}
+.loader-track {
+  height: 6px;
+  border-radius: 999px;
+  background: #344c44;
+  overflow: hidden;
+}
+.loader-fill {
+  height: 100%;
+  width: var(--progress, 0%);
+  border-radius: inherit;
+  background: var(--gold);
+}
+#loading.failed .loader-track {
+  display: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .loader-fill {
+    transition: width 0.16s ease-out;
+  }
 }
 dialog {
   color-scheme: dark;
