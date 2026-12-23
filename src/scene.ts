@@ -4,6 +4,7 @@ import { load, type World } from './world'
 import { byId } from './scenery'
 import { soundscape } from './sound'
 import { createPostPipeline, lightEra } from './lighting'
+import { capturePass, diagnosticMode } from './capture_passes'
 import { landscape } from './landscape'
 import { policeStation } from './tegart'
 import { structures } from './structures'
@@ -63,23 +64,24 @@ function service(parent: T.Group, route: PassengerRoute, world: World) {
 }
 
 export function createRenderer(canvas: HTMLCanvasElement, structural = false, capture = false) {
+  const mode = capture ? diagnosticMode() : undefined
   const renderer = new T.WebGLRenderer({
     canvas,
-    antialias: true,
+    antialias: !mode,
     preserveDrawingBuffer: capture,
     logarithmicDepthBuffer: true,
     powerPreference: 'high-performance',
   })
-  renderer.shadowMap.enabled = !structural
+  renderer.shadowMap.enabled = !structural && !mode
   renderer.shadowMap.type = T.PCFShadowMap
   renderer.outputColorSpace = T.SRGBColorSpace
-  renderer.toneMapping = structural ? T.NoToneMapping : T.AgXToneMapping
-  return { renderer, post: createPostPipeline(renderer) }
+  renderer.toneMapping = structural || mode ? T.NoToneMapping : T.AgXToneMapping
+  return { renderer, mode, post: createPostPipeline(renderer) }
 }
 
 export type EraLayer = Awaited<ReturnType<typeof createEraLayer>>
 
-export async function createEraLayer({ renderer, post }: ReturnType<typeof createRenderer>, era: string) {
+export async function createEraLayer({ renderer, post, mode }: ReturnType<typeof createRenderer>, era: string) {
   const camera = new T.PerspectiveCamera(65, 1, 0.14, 9700)
   const scene = new T.Scene()
   const loader = new GLTFLoader()
@@ -110,11 +112,16 @@ export async function createEraLayer({ renderer, post }: ReturnType<typeof creat
   }
   world.tracks = railPaths(world.tracks)
   const { sky: updateLandscape, groundMaterial, textures } = landscape(scene, terrain)
+  const pass = mode && capturePass(mode, scene, terrain)
+  pass?.mark('terrain')
   const daily = new T.Group()
   const wall = structures(scene, daily, terrain, annex.scene, cloth?.scene)
   const fort = world.config.tegart && policeStation(scene, height, world.config.tegart)
+  pass?.mark('building_wall')
   const { floor, main, route } = railway(scene, world, height, groundMaterial)
+  pass?.mark('railway_bridge')
   const { obstacle, gravel } = planting(scene, terrain, gardener?.scene, fountain?.scene, cloth?.scene.position, main)
+  pass?.mark('fence_wall')
   function sky(lens: T.PerspectiveCamera) {
     updateLandscape(lens)
     const reach = 0.18 * renderer.domElement.height * lens.projectionMatrix.elements[5]
@@ -132,7 +139,8 @@ export async function createEraLayer({ renderer, post }: ReturnType<typeof creat
     era === '1930' || era === '1948' ? height : undefined)
   const trains = service(daily, route, world)
   scene.add(daily)
-  if (!renderer.shadowMap.enabled) {
+  if (pass) pass.apply(gravel, fountain?.scene, collect)
+  else if (!renderer.shadowMap.enabled) {
     scene.background = new T.Color(0xf4f7fa)
     scene.fog = null
     daily.visible = false

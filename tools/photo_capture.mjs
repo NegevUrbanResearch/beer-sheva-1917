@@ -5,9 +5,15 @@ import { parseArgs } from 'node:util'
 import { chromium } from 'playwright-core'
 import { createServer } from 'vite'
 
-const { values: { era }, positionals: [out, ...ids] } = parseArgs({
-  options: { era: { type: 'string', default: '1917' } }, allowPositionals: true,
+const { values: { era, passes }, positionals: [out, ...ids] } = parseArgs({
+  options: {
+    era: { type: 'string', default: '1917' },
+    passes: { type: 'string', default: 'canvas,structural' },
+  }, allowPositionals: true,
 })
+const queries = { canvas: 'capture', structural: 'capture&structural', semantic: 'capture=semantic', depth: 'capture=depth' }
+const requested = new Set(passes.split(','))
+for (const pass of requested) assert.ok(Object.hasOwn(queries, pass), 'Unknown capture pass: ' + pass)
 const cameras = JSON.parse(await readFile(`public/eras/${era}/world.json`, 'utf8')).cameras
 const selected = cameras.filter(c => !ids.length || ids.includes(c.id))
 assert.ok(out && selected.length, 'Expected output folder and optional camera IDs')
@@ -22,11 +28,11 @@ try {
   page.on('console', message => {
     if (message.type() === 'error') errors.push(message.text())
   })
-  for (const structural of [false, true]) await capture(structural)
+  for (const pass of requested) await capture(pass)
 
-  async function capture(structural) {
-    const file = structural ? 'structural.png' : 'canvas.png'
-    await page.goto(server.resolvedUrls.local[0] + '?capture&era=' + era + '&photo=' + selected[0].id + (structural ? '&structural' : ''))
+  async function capture(pass) {
+    const file = pass + '.png'
+    await page.goto(server.resolvedUrls.local[0] + '?' + queries[pass] + '&era=' + era + '&photo=' + selected[0].id)
     await page.waitForSelector('#album:visible')
     for (const camera of cameras.slice(cameras.indexOf(selected[0]))) {
       const { id, image, width, height, caption } = camera
