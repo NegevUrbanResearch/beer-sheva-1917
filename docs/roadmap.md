@@ -95,6 +95,10 @@ Run as two parallel waves off `main` using isolated `git worktree` branches (`1`
 - [x] Reversed depth buffer (`EXT_clip_control`), `ShaderMaterial` contact shading, `CSM` reversed-depth frustum bounds, 4× MSAA `EffectComposer` target (`alpha: false` live view, byte-exact `?capture`), `3.7M`-pixel resolution budget with one-way adaptive fallback, `?perf` readout, and `tools/perf.mjs`.
 - [ ] Verify real-device FPS on GTX 970 (`1440p`) and Samsung A73 (`?perf`), then decide on follow-up shadow/LUT/lantern tuning.
 
+## Horse Turbo (local review)
+
+- [x] Add an optional carrot on a stick in Ride. T or the touch button raises the riding speed to 36 km/h and the sprint speed to 90 km/h. The horse catches the carrot when Turbo ends after at least 12 seconds of movement.
+
 ## Next development phase · Photo collaboration and spatial accuracy (planned)
 
 See the [pilot plan](photo-collaboration.md) and [kickoff prompt](next-thread.md). Development starts only when the owner gives the go-ahead.

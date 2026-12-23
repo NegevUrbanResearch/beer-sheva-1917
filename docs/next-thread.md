@@ -1,6 +1,14 @@
-# Next session · 1917 photo collaboration
+# Next session · Horse Turbo review
 
-## Current state summary
+The local build is in `.scratch/turbo` on `feat/horse-turbo`. The photo pilot below remains separate and awaits approval.
+
+### Kickoff prompt for a new thread
+
+```text
+Continue the local Horse Turbo playtest on feat/horse-turbo in .scratch/turbo. Keep changes local.
+```
+
+## 1917 photo collaboration status
 
 Planning is complete. Implementation has not started. The existing viewer has 33 comparisons across spring 1917, around 1930 and early 1948. The [plan](photo-collaboration.md) is the current direction. `Today` remains deferred.
 
@@ -12,7 +20,7 @@ The owner wants agents to interpret the photographs first. The owner then draws 
 
 Wait for the owner to explicitly start development. Then read the [project instructions](../AGENTS.md), [roadmap](roadmap.md), [handoff](handoff.md) and [pilot plan](photo-collaboration.md). Capture the existing garden views before implementing the first approved unit. Stop for actual joint review before changing the reconstruction.
 
-### Kickoff prompt for a new thread
+### Photo pilot kickoff
 
 Use this prompt when ready to begin development.
 

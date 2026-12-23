@@ -18,6 +18,12 @@ Full Phase 4 overnight logs and audit verdicts live in [overnight-report.md](ove
 
 ## Immediate Next Steps
 
+Horse Turbo is ready for local review on `feat/horse-turbo` in `.scratch/turbo`. Run `npm run dev` there. In spring 1917, choose Market Street on the map. Press R, then T, and ride straight with W. Shift sprints. On touchscreens, tap the carrot while mounted.
+
+Turn Turbo off early to see the horse follow the carrot and snort. After 12 seconds of movement in Turbo, the horse gets the carrot and the empty string swings back. Standing still and pushing against a wall do not count. Both sound effects use Web Audio and respect mute. Reduced motion uses still poses. The speeds and carrot are playful additions to the rider view. The historical scenes and photo cameras are unchanged.
+
+Local checks covered desktop Chrome, emulated touch, a short ride at the mosque, the catch on Market Street, speeds, wall collisions, dismounting, and the opening flight. A physical phone check remains open. No push or deployment.
+
 The [photo collaboration pilot](photo-collaboration.md) is planned. Wait for explicit approval to start development. The owner and agents will try the tool together on the 1917 civic garden and nearby blocks before any saved camera or reconstruction changes. See the [kickoff prompt](next-thread.md).
 
 ## Phase 5 close-out
