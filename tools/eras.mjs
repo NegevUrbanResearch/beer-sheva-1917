@@ -2,6 +2,8 @@ import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import { chromium } from 'playwright-core'
 import { preview } from 'vite'
+import en from '../data/i18n/en.json' with { type: 'json' }
+import he from '../data/i18n/he.json' with { type: 'json' }
 
 const catalog = JSON.parse(await readFile('dist/eras/index.json', 'utf8'))
 const available = catalog.filter(item => item.available)
@@ -215,11 +217,24 @@ async function check(browser, url, mobile, fixture) {
   })
   page.on('response', r => { if (!r.ok() && r.status() !== 304) errors.push(r.url()) })
   await page.addInitScript(observe)
+  await page.addInitScript(() => localStorage.setItem('br7-walkthrough-seen', '1'))
   const gate = fixture ? await mockEra(page) : undefined
   const cycle = fixture ? [original, local] : [original, town, late, original, late, town]
   const switches = fixture ? 10 : 2 * cycle.length
   await page.goto(url)
   const press = selector => mobile ? page.locator(selector).tap() : page.locator(selector).click()
+  await page.waitForSelector('#scene[data-view]')
+  assert.ok(await page.locator('html[lang="he"][dir="rtl"]').count())
+  assert.ok(await page.locator('#walkthrough').isHidden())
+  assert.equal(await page.title(), 'באר שבע · אביב 1917')
+  assert.equal(await page.locator('#near').textContent(), he.places['1917'].mosque.name)
+  if (!fixture) assert.deepEqual(await page.locator('#timeline li').allTextContents(), ['אביב 1917', '1930', '1948', 'היום'])
+  const initialBytes = await page.evaluate(() => window.geometryBytes())
+  await press('#language')
+  assert.ok(await page.locator('html[lang="en"][dir="ltr"]').count())
+  assert.equal(await page.title(), 'Beer Sheva · Spring 1917')
+  assert.equal(await page.locator('[aria-current=date]').textContent(), 'Spring 1917')
+  assert.equal(await page.evaluate(() => window.geometryBytes()), initialBytes)
   const samples = new Map()
   const geometry = new Map()
   const voices = new Map()
@@ -229,6 +244,7 @@ async function check(browser, url, mobile, fixture) {
     const label = world === local ? 'Test' : catalog.find(item => item.id === world.era).label
     const { era, config, cameras } = world
     const { places } = config.atlas
+    const name = place => en.places[era]?.[place.id].name ?? place.name
     if (i === 1 && gate) {
       await press('#unfollow')
       const box = await page.locator('#photos').boundingBox()
@@ -245,7 +261,7 @@ async function check(browser, url, mobile, fixture) {
     } else if (i) await press('#timeline button:text-is("' + label + '")')
     await page.waitForFunction(([label, name]) =>
       document.querySelector('[aria-current=date]')?.textContent === label &&
-      document.querySelector('#near').textContent === name, [label, places[0].name])
+      document.querySelector('#near').textContent === name, [label, name(places[0])])
     assert.deepEqual(errors, [])
     assert.equal(new URL(page.url()).searchParams.get('era'), world === original ? null : era)
     assert.equal(await page.locator('[aria-current=date]').textContent(), label)
@@ -267,7 +283,7 @@ async function check(browser, url, mobile, fixture) {
       if (index) await press('#next')
       await page.locator('#archive').evaluate(img => img.decode())
       assert.equal(await page.locator('#count').textContent(), (index + 1) + ' / ' + cameras.length)
-      assert.equal(await page.locator('#subject').textContent(), camera.title)
+      assert.equal(await page.locator('#subject').textContent(), en.photos[camera.id]?.title ?? camera.title)
       assert.equal(new URL(page.url()).searchParams.get('photo'), camera.id)
     }
     await press('#restore')
@@ -275,16 +291,19 @@ async function check(browser, url, mobile, fixture) {
     assert.equal(await page.locator('#sound').isChecked(), false)
     assert.deepEqual(recordings, [], 'No recordings before opt-in')
     assert.equal(await page.locator('#train-help').isVisible(), Boolean(config.train))
+    assert.ok(await page.locator('#sound').isVisible())
+    await press('#sources-tab')
+    assert.ok(await page.locator('#sound-help').isVisible())
+    assert.ok(await page.locator('#guide').isHidden())
     if (!fixture) {
       assert.equal(await page.locator('#about [data-era]:visible h3').count(), 1)
-      assert.ok(await page.locator('#about h3:visible').textContent().then(title => title.includes(era)))
+      assert.ok((await page.locator('#about [data-era]:visible h3').textContent()).includes(era))
     }
-    assert.ok(await page.locator('#sound').isVisible())
-    assert.ok(await page.locator('#sound-help').isVisible())
     if (world === late && !samples.has(era)) {
       await page.locator('#about [data-era="1948"]').scrollIntoViewIfNeeded()
       await page.screenshot({ path: views + era + '-help-' + viewport.width + '.png' })
     }
+    await press('#guide-tab')
     assert.ok(await page.locator('#sound').isEnabled())
     await press('#sound')
     await page.waitForFunction(() => audio.sources > 0 && audio.sources === audio.panners)
@@ -310,7 +329,8 @@ async function check(browser, url, mobile, fixture) {
     assert.equal(await page.locator('#speaker').getAttribute('aria-pressed'), 'true')
     await press('#menu form button')
     await press('#open-map')
-    assert.deepEqual(await page.locator('#plan .landmark').allTextContents(), places.flatMap(p => p.pin ? [p.pin.name] : []))
+    assert.deepEqual(await page.locator('#plan .landmark').allTextContents(),
+      places.filter(p => p.pin).map(p => en.places[era]?.[p.id].pin ?? p.pin.name))
     assert.deepEqual(await page.locator('#list img').evaluateAll(images =>
       Promise.all(images.map(async img => { await img.decode(); return img.getAttribute('src') }))),
       places.map(p => './places/' + era + '/' + p.id + '.jpg'))
@@ -322,7 +342,7 @@ async function check(browser, url, mobile, fixture) {
     } else {
       if (!samples.has(era)) await page.screenshot({ path: views + era + '-' + viewport.width + '.png' })
       await press('#list button:last-child')
-      await page.waitForFunction(name => document.querySelector('#near').textContent === name, places.at(-1).name)
+      await page.waitForFunction(name => document.querySelector('#near').textContent === name, name(places.at(-1)))
       assert.ok(await page.locator('#mini-train').isHidden())
     }
     await page.evaluate(() => new Promise(requestAnimationFrame))
@@ -367,7 +387,7 @@ async function check(browser, url, mobile, fixture) {
   await page.waitForFunction(() => window.finishDecode !== undefined)
   assert.deepEqual(await page.evaluate(() => window.audio), { contexts: 1, sources: 0, connectedSources: 1, panners: 1, gains: 2 })
   await press('#timeline button')
-  await page.waitForFunction(name => document.querySelector('#near').textContent === name, original.config.atlas.places[0].name)
+  await page.waitForFunction(name => document.querySelector('#near').textContent === name, en.places['1917'].mosque.name)
   await page.evaluate(() => {
     window.finishDecode()
     return new Promise(requestAnimationFrame)

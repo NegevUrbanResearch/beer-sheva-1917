@@ -1,25 +1,25 @@
 <!doctype html>
-<html lang="en">
+<html lang="he" dir="rtl">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
     <meta name="theme-color" content="#222823" />
     <meta
       name="description"
-      content="Walk, ride or fly through Ottoman Beer Sheva. Compare the reconstructed Old City with historical photographs."
+      content="סיור בבאר שבע בשנים 1917, 1930 ו־1948 והשוואה לתצלומי ארכיון."
     />
-    <meta property="og:title" content="Beer Sheva · Spring 1917" />
+    <meta property="og:title" content="באר שבע · אביב 1917" />
     <meta property="og:type" content="website" />
     <meta
       property="og:description"
-      content="Walk the streets of the Old City, fly over the wadi and compare the reconstruction with 1917 photos. A prototype by Negev Urban Research."
+      content="סיור ברחובות העיר העתיקה של באר שבע והשוואה ל־29 תצלומי ארכיון."
     />
     <meta property="og:image" content="https://negevurbanresearch.github.io/beer-sheva-1917/preview.jpg" />
     <meta
       property="og:image:alt"
-      content="The Great Mosque and its planted court in the reconstruction of Beer Sheva."
+      content="המסגד הגדול וחצרו בשחזור באר שבע."
     />
-    <title>Beer Sheva · Spring 1917</title>
+    <title>באר שבע · אביב 1917</title>
     <link rel="icon" href="data:," />
     <link rel="stylesheet" href="/src/style.css" />
   </head>
@@ -27,20 +27,20 @@
     <canvas
       id="scene"
       tabindex="0"
-      aria-label="Explore Beer Sheva. Use WASD to move and arrow keys to look."
+      data-aria="scene"
     ></canvas>
     <header>
       <div class="identity">
-        <h1>Beer Sheva</h1>
-        <ol class="timeline" id="timeline" aria-label="Timeline"></ol>
+        <h1 data-text="city">באר שבע</h1>
+        <ol class="timeline" id="timeline" data-aria="timeline"></ol>
       </div>
-      <nav aria-label="Explore">
-        <div class="modes" role="group" aria-label="Travel mode">
-          <button id="walk" aria-pressed="true">Walk</button>
-          <button id="ride" aria-pressed="false" title="Ride on horseback (R)">Ride</button>
-          <button id="fly" aria-pressed="false" title="Fly (F)">Fly</button>
+      <nav data-aria="nav">
+        <div class="modes" role="group" data-aria="travel">
+          <button id="walk" aria-pressed="true" data-text="walk">הליכה</button>
+          <button id="ride" aria-pressed="false" data-title="rideTitle" data-text="ride">רכיבה</button>
+          <button id="fly" aria-pressed="false" data-title="flyTitle" data-text="fly">טיסה</button>
         </div>
-        <button id="photos" aria-controls="album" aria-label="Compare historical photos">
+        <button id="photos" aria-controls="album" data-aria="compare">
           <svg
             width="20"
             height="20"
@@ -54,9 +54,9 @@
               d="M3 6.5h4l2-3h6l2 3h4a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1v-12a1 1 0 0 1 1-1Z"
             />
             <circle cx="12" cy="13" r="4" /></svg
-          ><span>Photos</span>
+          ><span data-text="photos">תצלומים</span>
         </button>
-        <button id="speaker" aria-pressed="false" aria-label="Town sounds" title="Town sounds">
+        <button id="speaker" aria-pressed="false" data-aria="sounds" data-title="sounds">
           <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor"
                stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">
             <path d="M3 9h4l5-5v16l-5-5H3Z" />
@@ -64,11 +64,12 @@
             <path class="playing" d="M16 8a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14" />
           </svg>
         </button>
-        <button id="help" aria-label="Controls and sources" aria-haspopup="dialog">?</button>
+        <button id="help" data-aria="help" aria-haspopup="dialog">?</button>
+        <button id="language" class="language" dir="ltr" data-aria="language"><span lang="he">עב</span> / <span lang="en">EN</span></button>
       </nav>
     </header>
     <div id="location">
-      <button id="open-map" aria-label="Open Town Map &amp; Places" aria-haspopup="dialog" aria-keyshortcuts="M">
+      <button id="open-map" data-aria="openMap" aria-haspopup="dialog" aria-keyshortcuts="M">
         <canvas id="map" width="288" height="288" aria-hidden="true"></canvas>
         <span id="mini-train" hidden>
           <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -80,25 +81,20 @@
             <use href="#engine"/>
           </svg>
         </span>
-        <span class="map-label">Map · M</span>
+        <span class="map-label" data-text="map">מפה · M</span>
       </button>
       <div class="locality">
         <div id="near"></div>
-        <div id="today" hidden>
-          Today · near <span id="english"></span> <bdi id="hebrew" lang="he" dir="rtl"></bdi>
-          <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener"
-            >© OpenStreetMap contributors</a
-          >
-        </div>
+        <div id="today" hidden><span data-text="near"></span> <bdi></bdi></div>
       </div>
     </div>
-    <button id="unfollow" hidden>Stop following</button>
+    <button id="unfollow" hidden data-text="stop">הפסקת מעקב</button>
     <div id="hint"></div>
-    <div id="stick" aria-label="Drag to move"><i></i></div>
+    <div id="stick" data-aria="move"><i></i></div>
     <div id="vertical" hidden>
-      <button aria-label="Rise">↑</button><button aria-label="Descend">↓</button>
+      <button data-aria="rise">↑</button><button data-aria="descend">↓</button>
     </div>
-    <section id="album" aria-label="Historical photographs" hidden>
+    <section id="album" data-aria="album" hidden>
       <div id="scan" tabindex="-1">
         <img id="archive" alt="" draggable="false" />
         <span id="photo-status" role="status"></span>
@@ -107,163 +103,130 @@
         <summary id="subject" aria-live="polite"></summary>
         <div id="date"></div>
         <p id="comparison"></p>
-        <a id="credit" target="_blank" rel="noopener"></a>
+        <a id="credit" dir="ltr" target="_blank" rel="noopener"></a>
       </details>
-      <button id="restore" aria-label="Return to previous view" title="Return to previous view">×</button>
+      <div class="album-actions">
+        <button class="language" dir="ltr" data-aria="language"><span lang="he">עב</span> / <span lang="en">EN</span></button>
+        <button id="restore" data-aria="restore" data-title="restore">×</button>
+      </div>
       <div class="album-tools">
         <div class="paging">
-          <button id="prev" aria-label="Previous photograph">←</button>
-          <span id="count" aria-live="polite"></span>
-          <button id="next" aria-label="Next photograph">→</button>
+          <button id="prev" data-aria="previous">←</button>
+          <span id="count" dir="ltr" aria-live="polite"></span>
+          <button id="next" data-aria="next">→</button>
         </div>
         <label id="adjust">
-          <span id="setting">Opacity</span>
+          <span id="setting" data-text="opacity">אטימות</span>
           <input type="range" aria-labelledby="setting" min="0" max="100" value="50" />
           <output>50%</output>
         </label>
-        <div class="magnification" role="group" aria-label="Zoom photo and scene">
-          <button id="smaller" aria-label="Zoom out">−</button>
-          <button id="fit" aria-label="Reset zoom" title="Reset zoom">1×</button>
-          <button id="larger" aria-label="Zoom in">+</button>
+        <div class="magnification" role="group" data-aria="zoom">
+          <button id="smaller" data-aria="out">−</button>
+          <button id="fit" data-aria="reset" data-title="reset">1×</button>
+          <button id="larger" data-aria="in">+</button>
         </div>
-        <button id="explore">Explore from here</button>
+        <button id="explore" data-text="explore">להמשיך מכאן</button>
       </div>
     </section>
-    <dialog id="menu" aria-label="Explore Beer Sheva">
-      <form method="dialog"><button aria-label="Close">×</button></form>
+    <dialog id="menu" data-aria="help">
+      <div class="dialog-actions">
+        <button class="language" dir="ltr" data-aria="language"><span lang="he">עב</span> / <span lang="en">EN</span></button>
+        <form method="dialog"><button data-aria="close">×</button></form>
+      </div>
       <section id="atlas" hidden>
-        <h2>Town Map &amp; Places</h2>
+        <h2 data-text="atlas">מפת העיר ואתרים</h2>
         <div id="plan">
-          <canvas aria-label="Beer Sheva, north up"></canvas>
+          <canvas data-aria="northUp"></canvas>
           <span id="place-pin" hidden></span>
-          <button id="train-pin" aria-label="Follow locomotive" title="Follow train">
+          <button id="train-pin" data-aria="train" data-title="follow">
             <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#engine"/></svg>
           </button>
         </div>
-        <button id="follow"><svg width="22" height="22" aria-hidden="true"><use href="#engine"/></svg><span>Follow train</span></button>
-        <div id="list" role="group" aria-label="Places"></div>
+        <button id="follow"><svg width="22" height="22" aria-hidden="true"><use href="#engine"/></svg><span data-text="follow">מעקב אחר הרכבת</span></button>
+        <div id="list" role="group" data-aria="places"></div>
+        <footer><a dir="ltr" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a></footer>
       </section>
-      <section id="about">
-        <h2>Explore Beer Sheva</h2>
-        <label id="sound-option">
-          <input type="checkbox" id="sound" autocomplete="off" />
-          Play town sounds
-        </label>
-        <p>
-          Move with WASD. Drag or use the arrow keys to look around. Hold Shift to move faster. Double-click
-          for mouse look. Escape releases the pointer.
-        </p>
-        <p>
-          Press R to ride on horseback or dismount. Walk through narrow gates and courtyards.
-          Press F to fly or land on foot. Use E to rise or Q to descend. Press H to hide or show the controls.
-        </p>
-        <p>Open the small map or press M. Choose a pin or a place to fly there. Move to skip the flight.</p>
-        <p id="train-help">Select the locomotive or Follow train to travel alongside it. Drag to orbit the train.
-          Use WASD, Escape or Stop following to leave it.</p>
-        <p>
-          On touchscreens, move with the left pad and drag the view to look. Use the arrows to change height
-          in flight.
-        </p>
-        <div data-era="1930" hidden>
-          <h3>British Mandate, around 1930</h3>
-          <p>The <a href="https://storage.nadlancenter.co.il/media/Storage/19566.pdf#page=26"
-            target="_blank" rel="noopener">1928 tax map and 1930 town plan</a> guide the new
-            blocks near the railway and market. Earlier streets and buildings remain where
-            evidence is limited. The khan, the surviving warehouses and the bust in Allenby
-            Garden are approximate reconstructions.</p>
-          <p>The railway closed in 1927. The people, their clothing, the stalls and the lorry
-            are inferred. Turn on <strong>Town sounds</strong> to hear voices at the market and
-            sparrows in the garden. In Ride, you can hear hoofbeats as you move.
-            Each photograph shows its own date or catalogue range. The later aerials
-            include buildings and market activity beyond the 1930 plan.</p>
+      <section id="about" hidden>
+        <div role="tablist" data-aria="help">
+          <button id="guide-tab" role="tab" aria-controls="guide" aria-selected="true" data-text="guide"></button>
+          <button id="sources-tab" role="tab" aria-controls="sources" aria-selected="false" tabindex="-1" data-text="sources"></button>
         </div>
-        <div data-era="1948" hidden>
-          <h3>British Mandate, early 1948</h3>
-          <p>This view shows Beer Sheva before the British withdrawal in May and the Israeli
-            capture of the town in October. Compare it with 1930 to see new blocks near the
-            former railway, the fortified Tegart police station built in 1942 and the stone
-            memorial in Allenby Garden, redesigned in 1947.</p>
-          <p>The <a href="https://storage.nadlancenter.co.il/media/Storage/19566.pdf#page=39"
-            target="_blank" rel="noopener">1945 and 1948 aerial photographs</a> guide the street
-            grid. The 1948 photograph has no known flight date. Building heights, individual
-            courtyards and the extent of paving are estimates.</p>
-          <p>An undated market-day photograph guides the crowds and livestock in the Bedouin
-            market square. The stalls, traders, police patrols, lorry and saloon car are
-            reconstructions. The railway closed in 1927.</p>
-          <p>Turn on <strong>Town sounds</strong> to hear voices in the square, at the khan
-            and along Main Street. Listen for sparrows in the memorial garden and hoofbeats
-            as you move in Ride.</p>
-        </div>
-        <div data-era="1917">
-        <h3>Spring 1917 under Ottoman rule</h3>
-        <p>
-          The
-          <a
-            href="https://commons.wikimedia.org/wiki/File:Beersheba_1917.JPG"
-            target="_blank"
-            rel="noopener"
-            >map reproduced in June 1917</a
-          >
-          and a
-          <a
-            href="https://storage.nadlancenter.co.il/media/Storage/19566.pdf#page=33"
-            target="_blank"
-            rel="noopener"
-            >March aerial</a
-          >
-          guide this reconstruction. The courtyards, upper floors, roof tiles, colors and tree species
-          are estimates. Modern preservation records help locate possible buildings but cannot confirm
-          which stood in spring 1917. The eastern routes and airfield are particularly uncertain.
-        </p>
-        </div>
-        <p>
-          The location label gives the nearest mapped modern street in the garden.
-          Elsewhere it shows streets within 25 metres. Historical map
-          alignment varies, especially in the east. The original street names are uncertain.
-        </p>
-        <p>
-          Terrain produced using
-          <a href="https://registry.opendata.aws/copernicus-dem/" target="_blank" rel="noopener"
-            >Copernicus WorldDEM-30</a
-          >
-          © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by
-          the European Union and ESA&#59; all rights reserved.
-        </p>
-        <p>
-          Reference coordinates ©
-          <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener"
-            >OpenStreetMap contributors</a
-          >
-          and Beer Sheva municipality. Download the
-          <a id="street-data" download="streets.json">modern street data</a> under the
-          <a href="https://opendatacommons.org/licenses/odbl/1-0/" target="_blank" rel="noopener"
-            >Open Database License</a
-          >.
-        </p>
-        <p>
-          In Photos, adjust opacity to compare a scan with the town. Select a detail to zoom, then drag
-          or use the arrows to pan. Open the title for the caption and archive link.
-          Choose Explore from here, press Escape or use WASD to fly from the photograph.
-          Select × to return to your previous view. The camera angles are estimates.
-          <span data-era="1917">November photographs show the town after the battle.
-          The gardener, traders and passersby are imagined. Wartime photographs guide the horse carriage
-          and steam train. Their colors, journeys and timing are inferred. The procession appears only
-          in the archive photograph.</span>
-        </p>
-        <p>
-          <span id="sound-help">Modern field recordings suggest how the town might have sounded<span data-era="1917"> in 1917</span>.
-          The market voices and footsteps were recorded in Gaza in 2016.</span> See the
-          <a href="./THIRD_PARTY.txt" target="_blank" rel="noopener">asset credits and licenses</a>.
-        </p>
-        <p>
-          A research prototype by
-          <a href="https://github.com/NegevUrbanResearch" target="_blank" rel="noopener"
-            >Negev Urban Research</a
-          >.
-        </p>
+        <section id="guide" role="tabpanel" aria-labelledby="guide-tab">
+          <label id="sound-option">
+            <input type="checkbox" id="sound" autocomplete="off" />
+            <span data-text="play"></span>
+          </label>
+          <p data-text="movement"></p>
+          <p data-text="modes"></p>
+          <p data-text="touch"></p>
+          <p data-text="mapHelp"></p>
+          <p id="train-help" data-text="trainHelp"></p>
+          <p data-text="photoHelp"></p>
+          <button id="replay" data-text="replay"></button>
+        </section>
+        <section id="sources" role="tabpanel" aria-labelledby="sources-tab" hidden>
+          <div data-era="1917">
+            <h3 data-text="ottoman"></h3>
+            <a href="https://commons.wikimedia.org/wiki/File:Beersheba_1917.JPG" target="_blank" rel="noopener" data-text="map1917"></a> ·
+            <a href="https://storage.nadlancenter.co.il/media/Storage/19566.pdf#page=33" target="_blank" rel="noopener" data-text="aerial1917"></a>
+            <p data-text="notes1917"></p>
+          </div>
+          <div data-era="1930" hidden>
+            <h3 data-text="early"></h3>
+            <a href="https://storage.nadlancenter.co.il/media/Storage/19566.pdf#page=26" target="_blank" rel="noopener" data-text="plan1930"></a>
+            <p data-text="notes1930"></p>
+          </div>
+          <div data-era="1948" hidden>
+            <h3 data-text="late"></h3>
+            <a href="https://storage.nadlancenter.co.il/media/Storage/19566.pdf#page=39" target="_blank" rel="noopener" data-text="aerial1948"></a>
+            <p data-text="notes1948"></p>
+          </div>
+          <p data-text="alignment"></p>
+          <h3 data-text="credits"></h3>
+          <p><span data-text="streetSource"></span> <a dir="ltr" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a> ·
+            <a id="street-data" download="streets.json" data-text="download"></a>
+            <a href="https://opendatacommons.org/licenses/odbl/1-0/" target="_blank" rel="noopener">ODbL</a>
+          </p>
+          <p><span data-text="terrain"></span> ·
+            <a href="https://registry.opendata.aws/copernicus-dem/" target="_blank" rel="noopener">Copernicus WorldDEM-30</a>
+            <bdi lang="en">© DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by
+            the European Union and ESA. All rights reserved.</bdi>
+          </p>
+          <p><span data-text="archive"></span> <span id="sound-help" data-text="audio"></span>
+            <a href="./THIRD_PARTY.txt" target="_blank" rel="noopener" data-text="licenses"></a>
+          </p>
+          <p><span data-text="project"></span>
+            <a href="https://github.com/NegevUrbanResearch" target="_blank" rel="noopener">Negev Urban Research</a>
+          </p>
+        </section>
       </section>
     </dialog>
-    <p id="loading" role="status">Preparing the town…</p>
+    <dialog id="walkthrough" aria-labelledby="welcome">
+      <div class="dialog-actions">
+        <button class="language" dir="ltr" data-aria="language"><span lang="he">עב</span> / <span lang="en">EN</span></button>
+        <form method="dialog"><button data-aria="close">×</button></form>
+      </div>
+      <h2 id="welcome" data-text="welcome"></h2>
+      <div class="cards">
+        <article>
+          <svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="18" cy="5" r="2.5"/><path d="m6 18 3-6 7-2 5 7 6 1M16 10l-2 10-7 9m7-10 6 4 2 6"/></svg>
+          <div><h3 data-text="moveCard"></h3><p data-text="moveIntro"></p></div>
+        </article>
+        <article>
+          <svg viewBox="0 0 32 32" aria-hidden="true"><path d="m3 8 8-4 10 4 8-4v20l-8 4-10-4-8 4zM11 4v20M21 8v20"/></svg>
+          <div><h3 data-text="timeCard"></h3><p data-text="timeIntro"></p></div>
+        </article>
+        <article>
+          <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M3 10h6l3-5h8l3 5h6v16H3z"/><circle cx="16" cy="17" r="5.5"/></svg>
+          <div><h3 data-text="photoCard"></h3><p data-text="photoIntro"></p></div>
+        </article>
+      </div>
+      <footer>
+        <button id="start-exploring" autofocus data-text="start"></button>
+        <button data-slot="guided-tour" disabled><span data-text="tour"></span> · <small data-text="soon"></small></button>
+      </footer>
+    </dialog>
+    <p id="loading" role="status" data-text="loading">העיר נטענת…</p>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>
