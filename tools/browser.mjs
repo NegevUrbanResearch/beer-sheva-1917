@@ -138,7 +138,7 @@ async function open(options) {
   await intro.waitFor()
   assert.ok(await page.locator('html[lang="he"][dir="rtl"]').count())
   assert.equal(await intro.locator('article').count(), 3)
-  assert.ok(await intro.locator('[data-slot="guided-tour"]').isDisabled())
+  assert.ok(await intro.locator('[data-slot="guided-tour"]').isEnabled())
   assert.equal(await intro.locator('#start-exploring').innerText(), 'להתחיל לחקור')
   const fonts = await page.evaluate(async () => {
     await document.fonts.ready

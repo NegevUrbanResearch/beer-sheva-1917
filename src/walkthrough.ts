@@ -2,7 +2,7 @@ import { readPreference, savePreference } from './i18n'
 
 const seen = 'br7-walkthrough-seen'
 
-export function walkthrough(menu: HTMLDialogElement, params: URLSearchParams) {
+export function walkthrough(menu: HTMLDialogElement, params: URLSearchParams, startTour: () => void) {
   const dialog = document.querySelector<HTMLDialogElement>('#walkthrough')!
   const tabs = Array.from(menu.querySelectorAll<HTMLButtonElement>('[role=tab]'))
   function select(active: HTMLButtonElement) {
@@ -27,6 +27,11 @@ export function walkthrough(menu: HTMLDialogElement, params: URLSearchParams) {
   const markSeen = () => { savePreference(seen, '1') }
   dialog.oncancel = markSeen
   dialog.onsubmit = markSeen
+  dialog.querySelector<HTMLButtonElement>('[data-slot="guided-tour"]')!.onclick = () => {
+    markSeen()
+    dialog.close()
+    startTour()
+  }
   document.getElementById('start-exploring')!.onclick = () => {
     markSeen()
     dialog.close()

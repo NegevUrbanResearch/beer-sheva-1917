@@ -105,18 +105,57 @@ export async function eras() {
   return timeline.parse(await (await asset('./eras/index.json')).json())
 }
 
-export async function load(era: string) {
-  const root = './eras/' + eraId.parse(era) + '/'
-  const textures = new T.TextureLoader()
-  const [json, binary, surface, landforms] = await Promise.all([
-    asset(root + 'world.json').then(r => r.json()),
-    asset(root + 'ground.bin').then(r => r.arrayBuffer()),
-    textures.loadAsync(root + 'surface.png'),
-    textures.loadAsync(root + 'landforms.png'),
+T.Cache.enabled = true
+const binary = new T.FileLoader<ArrayBuffer>().setResponseType('arraybuffer')
+const images = new T.ImageLoader()
+const snapshots = new Map<string, Promise<World>>()
+
+function eraRoot(era: string) {
+  return './eras/' + eraId.parse(era) + '/'
+}
+
+export function snapshot(era: string): Promise<World> {
+  const path = eraRoot(era) + 'world.json'
+  const cached = snapshots.get(path)
+  if (cached) return cached
+  const pending = asset(path).then(async response => {
+    const world = schema.parse(await response.json())
+    if (world.era !== era || world.cameras.some(view => view.era !== era)) throw Error('Era mismatch')
+    return world
+  })
+  snapshots.set(path, pending)
+  pending.catch(() => snapshots.delete(path))
+  return pending
+}
+
+function payload(era: string) {
+  const root = eraRoot(era)
+  return Promise.all([
+    snapshot(era),
+    binary.loadAsync(root + 'ground.bin'),
+    images.loadAsync(root + 'surface.png'),
+    images.loadAsync(root + 'landforms.png'),
   ])
-  const world = schema.parse(json)
-  if (world.era !== era || world.cameras.some(view => view.era !== era)) throw Error('Era mismatch')
-  const heights = new Int16Array(binary)
+}
+
+export function preload(eras: string[]) {
+  async function warm(era: string) {
+    const { config: { models, scenery } } = await snapshot(era)
+    const paths = [...Object.values(models), scenery.lorry?.model, scenery.saloon?.model, scenery.square?.sheepModel]
+    await Promise.all([payload(era), ...paths.map(path => path && binary.loadAsync('./' + path))])
+  }
+  const start = () => Promise.allSettled(eras.map(warm))
+  if (window.requestIdleCallback) window.requestIdleCallback(start, { timeout: 2000 })
+  else setTimeout(start, 0)
+}
+
+export async function load(era: string) {
+  const [cachedWorld, grid, surfaceImage, landformsImage] = await payload(era)
+  const world = { ...cachedWorld }
+  const heights = new Int16Array(grid)
+  const surface = new T.Texture(surfaceImage)
+  const landforms = new T.Texture(landformsImage)
+  surface.needsUpdate = landforms.needsUpdate = true
   return { world, height: terrainHeight(world.axis, heights), surface, landforms, heights }
 }
 

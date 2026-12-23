@@ -1,0 +1,65 @@
+{
+  "ui": {
+    "photoIntro": "Compare archival photographs with the 3D streets, or take a six-stop tour through three eras.",
+    "timeIntro": "Switch years to see the same spot in another era. On the map, drag the timeline to watch the town grow.",
+    "guidedTour": "Guided tour",
+    "changes": "Changes",
+    "why": "What changed and why?",
+    "tourBack": "Previous",
+    "tourNext": "Next",
+    "tourExit": "Exit tour",
+    "tourFinish": "Finish",
+    "visit": "Fly to",
+    "core": "Ottoman town · 1917",
+    "infill": "Mandate additions · 1930",
+    "lateGrowth": "Later additions · 1948",
+    "lifted": "Railway removed"
+  },
+  "stories": {
+    "civic": [
+      "Garden",
+      "The garden and the Great Mosque",
+      "The Ottomans laid out a public garden between the mosque and the government offices. Paths led from its gates to a fountain at the center."
+    ],
+    "station": [
+      "Station",
+      "The Hejaz Railway yard",
+      "During the First World War, the Ottomans extended a branch of the Hejaz Railway to supply the southern front. Steam engines took on water from the twin tanks beside the yard."
+    ],
+    "allenby": [
+      "Allenby",
+      "A new face in the garden",
+      "In 1923 the town honored General Allenby with a bust by Avraham Melnikov. It stood on the column of the old Ottoman fountain."
+    ],
+    "khan": [
+      "Khan",
+      "The khan and the closed railway",
+      "The British closed the line to Rafah in 1927. Trade continued at the weekly market, where a new khan gave merchants a walled yard and shops facing the square."
+    ],
+    "fort": [
+      "Police",
+      "The Tegart police fortress",
+      "In 1942 the British built a fortified police station beside the government quarter. Corner towers gave the police a view along both streets."
+    ],
+    "market": [
+      "Market",
+      "Market day and the memorial garden",
+      "Bedouin herders brought sheep to the square on Wednesdays. Across town, a stone memorial replaced the bust of Allenby in 1947."
+    ],
+    "closed": [
+      "Station",
+      "The tracks disappear",
+      "When the British closed the Rafah line in 1927, the tracks came up. The stone station and water tower still marked the route."
+    ],
+    "memorial": [
+      "Memorial",
+      "Four paths to the memorial",
+      "In 1947 the town replaced Allenby’s bust and the old fountain column with a stone memorial. Four paths met at its raised platform."
+    ],
+    "homes": [
+      "Houses",
+      "Homes near the railway",
+      "As the town grew, courtyard houses filled vacant plots between the old center and the railway yard. The new streets followed the Ottoman grid."
+    ]
+  }
+}

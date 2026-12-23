@@ -108,7 +108,7 @@ export function windowGlass(uniformGlow?: number) {
       vec3 seed = fract(center * vec3(.1031,.11369,.13787));
       seed += dot(seed, seed.yzx + 19.19);
       float light = fract((seed.x + seed.y) * seed.z);
-      occupancy = light < .55 ? 0. : (light < .88 ? .18 + (light - .55) * .85 : .65 + (light - .88) * 5.0);
+      occupancy = light < .55 ? 0. : (light < .88 ? .18 + (light - .55) * .85 : .65 + (light - .88) * 3.8);
     `)
     shader.fragmentShader = 'uniform float windowLight; varying float occupancy;\n' +
       shader.fragmentShader.replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance *= windowLight * occupancy;')
@@ -267,7 +267,7 @@ function lanterns({ world, height }: Terrain) {
     }
   }
   if (world.era === '1930' || world.era === '1948') {
-    addSpill(35, 290, 2.7, 9, 10)
+      addSpill(35, 290, 2.7, 7.5, 10)
   }
   if (world.config.tegart) {
     const { at: [x, z], bearing, depth } = world.config.tegart
