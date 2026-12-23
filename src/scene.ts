@@ -64,28 +64,37 @@ function service(parent: T.Group, route: PassengerRoute, world: World) {
   return { locomotive, show, advance, stageStation }
 }
 
+function probeReversedDepth() {
+  const probe = document.createElement('canvas')
+  const gl = probe.getContext('webgl2')
+  const supported = Boolean(gl?.getExtension('EXT_clip_control'))
+  gl?.getExtension('WEBGL_lose_context')?.loseContext()
+  return supported
+}
+
 export function createRenderer(canvas: HTMLCanvasElement, structural = false, capture = false) {
   const mode = capture ? diagnosticMode() : undefined
+  const reversedDepth = !capture && probeReversedDepth()
   const renderer = new T.WebGLRenderer({
     canvas,
-    antialias: structural && !mode,
+    alpha: capture,
+    antialias: capture ? !mode : structural,
     preserveDrawingBuffer: capture,
-    // Keep logarithmic depth until src/facades.ts (footprintShade) stops writing
-    // log gl_FragDepth unconditionally and CSM frustums handle reversed depth.
-    logarithmicDepthBuffer: true,
+    reversedDepthBuffer: reversedDepth,
+    logarithmicDepthBuffer: !reversedDepth,
     powerPreference: 'high-performance',
   })
   renderer.shadowMap.enabled = !structural && !mode
   renderer.shadowMap.type = T.PCFShadowMap
   renderer.outputColorSpace = T.SRGBColorSpace
   renderer.toneMapping = structural || mode ? T.NoToneMapping : T.AgXToneMapping
-  return { renderer, mode, post: createPostPipeline(renderer) }
+  return { renderer, mode, reversedDepth, post: createPostPipeline(renderer) }
 }
 
 export type EraLayer = Awaited<ReturnType<typeof createEraLayer>>
 
 export async function createEraLayer(
-  { renderer, post, mode }: ReturnType<typeof createRenderer>,
+  { renderer, post, mode, reversedDepth }: ReturnType<typeof createRenderer>,
   era: string,
   step: (fraction: number) => Promise<void>,
 ) {
@@ -168,7 +177,7 @@ export async function createEraLayer(
       }
     })
   }
-  const lighting = lightEra(renderer, post, scene, camera, terrain)
+  const lighting = lightEra(renderer, post, scene, camera, terrain, reversedDepth)
   const solid = (x: number, z: number) =>
     wall(x, z) || obstacle(x, z) || parked.blocked(x, z) || stalls(x, z) || !!fort?.(x, z)
   const tend = gardener && gardenWork(gardener.scene)

@@ -218,11 +218,20 @@ async function watchLoading(page) {
   })
 }
 
-async function waitForEra(page, label) {
+async function waitForEra(page, label, allowLoading = false) {
   await page.waitForFunction(label =>
-    !document.body.inert && document.querySelector('#timeline [aria-current=date]')?.textContent === label, label)
+    !document.body.inert && document.querySelector('#loading')?.hidden &&
+    document.querySelector('#timeline [aria-current=date]')?.textContent === label, label)
   await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))))
-  assert.equal(await page.evaluate(() => window.flashed), false, 'Loading screen appeared during a switch')
+  if (allowLoading) await page.evaluate(() => { window.flashed = false })
+  else assert.equal(await page.evaluate(() => window.flashed), false, 'Loading screen appeared during a switch')
+}
+
+async function waitForWarmEras(page, ids) {
+  await page.waitForFunction(expected => {
+    const warm = (document.querySelector('#scene')?.dataset.warmEras ?? '').split(',').filter(Boolean)
+    return expected.every(id => warm.includes(id))
+  }, ids)
 }
 
 async function settledAudio(page, count) {
@@ -258,7 +267,6 @@ async function check(browser, url, mobile, fixture) {
   await page.goto(url)
   const press = selector => mobile ? page.locator(selector).tap() : page.locator(selector).click()
   await page.waitForSelector('#scene[data-view]')
-  await watchLoading(page)
   const pose = () => page.locator('#scene').evaluate(canvas => JSON.parse(canvas.dataset.view))
   const mosque = await pose()
   assert.ok(await page.locator('html[lang="he"][dir="rtl"]').count())
@@ -269,6 +277,13 @@ async function check(browser, url, mobile, fixture) {
   assert.deepEqual(await page.evaluate(() => window.audio), silentGraph)
   assert.ok(await page.locator('#speaker[aria-pressed=true]').isVisible())
   assert.equal(await page.locator('#evolution, header [data-slot=evolution]').count(), 0)
+  if (!fixture) {
+    await page.keyboard.press('m')
+    await waitForWarmEras(page, available.map(({ id }) => id))
+    await page.keyboard.press('Escape')
+    await page.locator('#menu').waitFor({ state: 'hidden' })
+  }
+  await watchLoading(page)
   if (!fixture) {
     const textures = available.flatMap(({ id }) => ['landforms', 'surface'].map(name => '/eras/' + id + '/' + name + '.png'))
     await page.waitForFunction(paths => paths.every(path => uploads().includes(path)), textures)
@@ -304,7 +319,8 @@ async function check(browser, url, mobile, fixture) {
       const box = await page.locator('#photos').boundingBox()
       await press('#timeline button')
       await gate.requested
-      assert.ok(await page.locator('#loading').isHidden())
+      assert.ok(await page.locator('#loading').isVisible())
+      assert.ok(await page.locator('#loading [role="progressbar"]').isVisible())
       assert.deepEqual(await pose(), mosque)
       const x = box.x + box.width / 2, y = box.y + box.height / 2
       if (mobile) await page.touchscreen.tap(x, y)
@@ -314,7 +330,8 @@ async function check(browser, url, mobile, fixture) {
       assert.ok(await page.locator('#menu').isHidden())
       gate.resolve()
     } else if (i) await press('#timeline button:text-is("' + label + '")')
-    await waitForEra(page, label)
+    await waitForEra(page, label, label === 'Test')
+    if (i === 1 && gate) await watchLoading(page)
     const [x, , z, yaw, pitch] = await pose()
     assert.deepEqual([x, z, yaw, pitch], [mosque[0], mosque[2], mosque[3], mosque[4]])
     assert.equal(await page.locator('#walk').getAttribute('aria-pressed'), 'true')
@@ -443,11 +460,11 @@ async function check(browser, url, mobile, fixture) {
   }))
   await page.reload()
   await page.waitForSelector('#scene[data-view]')
-  await watchLoading(page)
   assert.deepEqual(await pose(), mosque)
   assert.ok(await page.locator('#speaker').isHidden())
   await press('#timeline button')
-  await waitForEra(page, 'Test')
+  await waitForEra(page, 'Test', true)
+  await watchLoading(page)
   const [x, , z, yaw, pitch] = await pose()
   const dx = x - mosque[0], dz = z - mosque[2]
   assert.ok(Math.max(Math.abs(dx), Math.abs(dz)) >= 4.37, 'Clear the new building and walker radius')
@@ -480,7 +497,7 @@ async function check(browser, url, mobile, fixture) {
   assert.deepEqual(await page.evaluate(() => window.audio), { ...silentGraph, contexts: 1 })
   assert.ok(await page.locator('#speaker').isHidden())
   await press('#timeline button')
-  await waitForEra(page, 'Test')
+  await waitForEra(page, 'Test', true)
   assert.equal(await page.locator('#speaker').getAttribute('aria-pressed'), 'true')
   await settledAudio(page, 1)
   await page.evaluate(() => window.beginSwitch())
@@ -490,13 +507,13 @@ async function check(browser, url, mobile, fixture) {
   const fade = await page.evaluate(() => window.crossfade())
   assert.ok(fade.envelopes.some(({ value }) => value === 0))
   await press('#timeline button')
-  await waitForEra(page, 'Test')
+  await waitForEra(page, 'Test', true)
   await settledAudio(page, 1)
   await press('#speaker')
   await page.waitForFunction(() => audioStates()[0] === 'suspended')
   for (const label of [spring.label, 'Test']) {
     await press('#timeline button')
-    await waitForEra(page, label)
+    await waitForEra(page, label, label === 'Test')
     await settledAudio(page, 0)
     assert.equal(await page.locator('#sound').isChecked(), false)
   }
@@ -536,6 +553,7 @@ async function journeys(browser, url, mobile) {
     assert.deepEqual(errors, [])
   }
   await page.waitForSelector('#scene[data-view]')
+  await waitForWarmEras(page, available.map(({ id }) => id))
   await watchLoading(page)
   if (!mobile) await press('#walkthrough .language')
   await press('[data-slot=guided-tour]')

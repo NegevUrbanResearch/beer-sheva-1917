@@ -291,12 +291,21 @@ function lanterns({ world, height }: Terrain) {
   }
 }
 
-function cascades(scene: T.Scene, camera: T.PerspectiveCamera) {
+function cascades(scene: T.Scene, camera: T.PerspectiveCamera, reversedDepth: boolean) {
+  if (reversedDepth && !camera.reversedDepth) {
+    ;(camera as T.PerspectiveCamera & { _reversedDepth?: boolean })._reversedDepth = true
+    camera.updateProjectionMatrix()
+  }
   const csm = new CSM({
     camera, parent: scene, cascades: 3, maxFar: 580, shadowMapSize: 2048,
     mode: 'custom', customSplitsCallback: (_, __, far, splits) => splits.push(52 / far, 185 / far, 1),
     lightNear: 1, lightFar: 1900, lightMargin: 150, shadowBias: -0.000045,
   })
+  if (reversedDepth) {
+    csm.mainFrustum.zNear = 1
+    csm.mainFrustum.zFar = 0
+    csm.updateFrustums()
+  }
   csm.fade = true
   for (const [i, light] of csm.lights.entries()) {
     light.shadow.normalBias = [0.034, 0.085, 0.2][i]
@@ -355,7 +364,7 @@ function cascades(scene: T.Scene, camera: T.PerspectiveCamera) {
 }
 
 export function lightEra(renderer: T.WebGLRenderer, post: ReturnType<typeof createPostPipeline>,
-  scene: T.Scene, camera: T.PerspectiveCamera, terrain: Terrain) {
+  scene: T.Scene, camera: T.PerspectiveCamera, terrain: Terrain, reversedDepth = false) {
   const daylight = new T.Vector3(...terrain.world.sun).normalize()
   const fill = new T.HemisphereLight(presets.day.fill, presets.day.ground, presets.day.ambient)
   scene.add(fill)
@@ -381,7 +390,7 @@ export function lightEra(renderer: T.WebGLRenderer, post: ReturnType<typeof crea
   const stars = starfield()
   const lamps = lanterns(terrain)
   scene.add(sky, stars, lamps.group)
-  const { csm, setup, update } = cascades(scene, camera)
+  const { csm, setup, update } = cascades(scene, camera, reversedDepth)
   const directions = {
     day: daylight,
     golden: new T.Vector3(-1, 0.16, 0.29).normalize(),
