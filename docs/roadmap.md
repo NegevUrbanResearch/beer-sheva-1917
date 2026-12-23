@@ -89,9 +89,33 @@ Chronological plan for Beer Sheva Old City reconstruction. Work one milestone pe
 
 ## Phase 4 — Chronological Era Rollout (v1 Each, Then Iterate)
 
-- [ ] **~1930 (British Mandate), next** Use 1928/1930 plans and 1938 aerial already in `archives/19566.pdf` and `archives/6054227.pdf`, add Mandate block infill, Allenby bust on the column, and updated railway state.
-- [ ] **~1948 (Late Mandate / Eve of Statehood):** Use 1945/1948 aerials, 1942 Tegart police fortress, 1947 garden redesign, and ~85 built blocks.
-- [ ] **Today (Last Priority):** Modern Beer Sheva overlay using `archives/buildings.json`, `archives/preservation.json`, and `data/streets.json`.
+Two focused threads per era: **Thread 1** builds the physical town, landmarks, CV/GIS alignment tooling, and era photo anchors; **Thread 2** adds era crowd scale, wardrobe, vehicles, and positional sound. Early `1948` is locked to peak Mandate before the May 1948 British withdrawal. `Today` stays deferred until after `1948`.
+
+### Phase 4A · `~1930` (British Mandate)
+
+- **Milestone 4A-1 (active next) · `~1930` Physical town, landmarks, photo anchors and timeline switch**
+  - [ ] Targeted research (within 80/20 cap, no research spirals): extract 1919–1930 changes from the 1928 tax map and 1930 Survey of Palestine plans in `archives/19566.pdf` (pp. 24–28), `archives/6054227.pdf`, [mandate-evidence.md](mandate-evidence.md), and [mandate-map.md](mandate-map.md). Keep post-1942 Tegart aerials in `archives/mandate/` strictly out of `1930` (see `archives/mandate/README.md`). Check public-domain 1920s/1930s Beersheba photographs (e.g., Library of Congress Matson Collection) for 2–4 dated `~1930` photo anchors.
+  - [ ] Evolve CV/GIS tooling as needed (OpenCV homography/RANSAC plan registration, change-detection masks, upgraded `photo_diff.py`, or open-source Python CV/GIS helpers) to align the 1928/1930 plans onto local ITM meters.
+  - [ ] Compile `public/eras/1930/` (`world.json`, `ground.bin`, `surface.png`, `landforms.png`) and set `1930` to `available: true` in `public/eras/index.json`. Add 1919–1930 Mandate block infill (rows A–C, Gershon Dubenboim 1 market block and khan), update Civic Garden to Allenby Garden (Avraham Melnikov's bust on the Ottoman column, mature trees, Ottoman flag removed), and reflect the 1927 railway closure (omit `config.train`, remove wartime airfield hangars and dismantled workshops, retain station shell, two warehouses, and water tower).
+  - [ ] Generate `public/places/1930/*.jpg`, wire 2–4 dated `era: "1930"` photo comparison cameras in `data/cameras.json` verified with `tools/photo_diff.py` (`output/4a1-final/`), and verify live `1917 ↔ 1930` switching and disposal in `tools/eras.mjs`.
+  - **Done when:** `1917 ↔ 1930` switches cleanly with zero retained resources, `1930` photo overlays align cleanly, all 16 `1917` comparisons stay intact against `output/phase3b-listening`, and both npm suites plus browser/walk checks pass.
+
+- **Milestone 4A-2 (up next after 4A-1) · `~1930` Street life, Mandate wardrobe, vehicles and positional sound**
+  - [ ] Populate `1930` (~65–80 people clustered across Market/khan, Allenby Garden, Mosque, and new blocks, frustum/140 m culled) on the modular CC0 rig using 1930 Mandate wardrobe presets (local robes/keffiyehs/fezzes, British Mandate khaki/pith helmets/European suits, market women).
+  - [ ] Add 1–2 normalized CC0 late-1920s cars or a Mandate lorry/bus, expanded market displays around the 1930 khan, and 1930 positional audio (market, sparrows, hooves, no steam train).
+
+### Phase 4B · Early `1948` (Peak British Mandate, Eve of Statehood)
+
+- **Milestone 4B-1 · Early `1948` Physical town, Tegart fortress, 1947 garden and aerial/photo anchors**
+  - [ ] Georeference and stitch `archives/mandate/mandate-vertical-north-tegart.jpg` and `mandate-vertical-south-tegart.jpg` (plus `mandate-aerial-wide-1945.jpg`, `mandate-town-oblique-tegart.jpg`, `mandate-civic-oblique-garden.jpg`, and `archives/19566.pdf` pp. 39–40) onto local ITM meters using CV/GIS tools.
+  - [ ] Compile `public/eras/1948/` and activate `1948` on the timeline: ~85 built blocks, 1942 Tegart fortified police station, 1947 garden redesign (inscribed stone memorial, raised platform, four paths, stone enclosure with two gates, mature trees), paved main streets, `public/places/1948/*.jpg`, and 3–5 `era: "1948"` photo comparison cameras (including oblique town and aerial views) verified with `tools/photo_diff.py`.
+
+- **Milestone 4B-2 · Early `1948` Street life, Bedouin market square, vehicles and positional sound**
+  - [ ] Populate `1948` (~80–110 people, frustum/140 m culled) with late-Mandate civilian/police/Bedouin wardrobe, the Bedouin market square scene (`archives/mandate/mandate-bedouin-market-oblique.jpg` with stalls, donkeys/livestock), 1940s trucks/buses/cars on paved streets, and 1948 positional audio.
+
+### Phase 4C · `Today` (Deferred / Last Priority)
+
+- [ ] Modern Beer Sheva overlay using `archives/buildings.json`, `archives/preservation.json`, and `data/streets.json` (plan threads later, after `1948`).
 
 ## Out of Scope / Do Not Sink Time Into
 

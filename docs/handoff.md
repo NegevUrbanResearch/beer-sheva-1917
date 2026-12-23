@@ -4,13 +4,13 @@ Entry points: [AGENTS.md](../AGENTS.md) (guardrails & thread-stop rules) · [roa
 
 ## Current State Summary
 
-Phase 3B is complete locally on `codex/spring-1917`. Spring 1917 remains the only available era. **Next is Phase 4, circa 1930 only.** The spring 1917 viewer now overlays 16 complete scans on the live scene. The train uses the inner station track and stops beside the facade. The scene retains the dry wadi, railway fills and two-horse carriage. It now includes 54 people, nine market displays and a pack donkey. The 4 km square terrain, 34 roads and surveyed building locations remain fixed. The mosque faces south. The Serai retains the 15 m garden cut based on the May 1918 aerial. The Governor's Residence and the gabled house across the garden are separate buildings.
+Phase 3B is complete locally on `codex/spring-1917`. Spring 1917 remains the only available era. **Next is Milestone 4A-1 (`~1930` physical town, landmarks, photo anchors, and live `1917 ↔ 1930` switch)**, followed by `4A-2` (1930 life/wardrobe/vehicles/sound), `4B-1` and `4B-2` (early 1948 peak Mandate), and `Today` deferred. Seven manager-supplied Mandate images are archived locally in `archives/mandate/` (gitignored) with strict date separation in `archives/mandate/README.md` (post-1942 Tegart aerials belong to `1948`, not `1930`). The spring 1917 viewer overlays 16 complete scans on the live scene, runs the train on the inner station track, and includes 54 people, nine market displays, a loaded donkey, and five licensed field recordings. The 4 km square terrain, 34 roads and surveyed building locations remain fixed. The mosque faces south. The Serai retains the 15 m garden cut based on the May 1918 aerial. The Governor's Residence and the gabled house across the garden are separate buildings.
 
 The [published viewer](https://negevurbanresearch.github.io/beer-sheva-1917/) remains at the earlier nine-photo build. Keep all work local unless the user approves publishing.
 
 ## Immediate Next Steps
 
-The 1917 sound revision is ready for local listening. When the user wants to proceed, use the [Phase 4 kickoff](next-thread.md) and the [roadmap](roadmap.md). Start with the 1928 and 1930 plans. Date later evidence separately. Keep the spring baseline in `output/phase3b-listening` intact and use a new directory for comparisons.
+Start **Milestone 4A-1** using the [kickoff prompt](next-thread.md) and the two-thread-per-era plan in the [roadmap](roadmap.md). Build the `~1930` physical town, landmarks, CV/GIS plan alignment, and 2–4 dated `era: "1930"` photo anchors first; keep `~1930` street life, vehicles, and sound for **Milestone 4A-2**. Keep post-1942 Tegart aerials in `archives/mandate/` strictly for **Phase 4B** (`early 1948`). Keep the spring baseline in `output/phase3b-listening` intact and use `output/4a1-final` for the new run.
 
 ## Important Context
 
