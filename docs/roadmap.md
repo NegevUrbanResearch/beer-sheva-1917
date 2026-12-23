@@ -79,15 +79,15 @@ Run as two parallel waves off `main` using isolated `git worktree` branches (`1`
   - [x] Add 3-card **first-visit Walkthrough** (auto-opens once via `localStorage`, replayable, disabled `guided-tour` slot) and 2-tab **`?` Guide & Sources** dialog (moving permanent OSM credit off the main 3D HUD into Sources + Map footer).
   - [x] Rewrite all 47 Place descriptions and 29 photo captions into concise 1–2 sentence human-readable historical stories (stored in `data/i18n/{he,en}.json`).
 
-### Wave 2 (Parallel Worktrees off updated `main`)
-- **PR 3 · `feat/seamless-eras-evolution`:**
-  - [ ] Stay-in-place instant era switching (keep `(x, z, yaw, pitch, mode)`, preload shared GLBs/era payloads, persistent crossfading `AudioContext` without muting or loading screen).
-  - [ ] Live 60 FPS full-screen Map era scrubber (`1917 ↔ 1930 ↔ 1948`) and color-coded **"Changes / Evolution"** mode (Map + 3D Aerial with *"What changed & why"* story pins).
-  - [ ] Add **6-stop Guided Tour** (`1917 → 1930 → 1948`), smooth camera damping, and unobtrusive aerial landmark labels.
-- **PR 4 · `feat/cv-tools-street-anchors`:**
-  - [ ] Tier 1 CV/photogrammetry tools (pure OpenCV/SciPy): `tools/facade_rectify.py`, Three.js `?capture=semantic` / `?capture=depth` passes, `tools/epipolar.py` cross-view 3D triangulation.
-  - [ ] Optional Tier 2 local GPU vision scripts on RTX 5070 Ti in gitignored `.venv-cv`: `GeoCalib`, `Depth Anything V2`, and `Grounded-SAM 2` per-class IoU.
-  - [ ] Mine 4–6 street-level `1930` & `1948` archival photos and run a **second street-level Mandate facade & streetscape pass** grounded directly on those anchors.
+### Wave 2 (Built & Verified in Local Worktrees — Pending User Review & Merge)
+- **PR 3 · `feat/seamless-eras-evolution` (`ac3fc86`):**
+  - [x] Stay-in-place instant era switching (keep `(x, z, yaw, pitch, mode)`, AGL in `fly`, lighting preset, collision nudge, preloaded GLBs/era payloads, persistent crossfading single `AudioContext` with 350 ms ramps, zero `#loading` flash).
+  - [x] Live 60 FPS full-screen Map era scrubber (`1917 ↔ 1930 ↔ 1948`) and color-coded **"Changes / Evolution"** mode (Map + 3D Aerial with bilingual *"What changed & why"* story pins in `data/i18n/evolution-{he,en}.json`).
+  - [x] **6-stop Guided Tour** (`1917 → 1930 → 1948`) wired into `[data-slot="guided-tour"]` and HUD with smooth camera damping, unobtrusive aerial landmark labels, night glare polish, and `390px` Hebrew leader-line/bidi fixes.
+- **PR 4 · `feat/cv-tools-street-anchors` (`9341eed`):**
+  - [x] Tier 1 CV/photogrammetry tools: Three.js `?capture=semantic` / `?capture=depth` passes (with render-layer contact-shadow exclusion), `tools/facade_rectify.py`, `tools/epipolar.py`, `tools/photo_capture.mjs --passes`, `tools/photo_diff.py` metric decode, and 7 CPU unit tests (`tools/test_cv_tools.py`).
+  - [x] Optional Tier 2 local GPU vision runner (`tools/gpu_vision.py`) targeting RTX 5070 Ti in gitignored `.venv-cv` (`--check`, `geocalib`, `depth`, `sam2`).
+  - [x] Added **4 street-level Mandate anchors** (33 total: `16 / 8 / 9`) with verified SHA-256 provenance & bilingual stories, and refined Serai shutters, Market Road shop/counter/trees, and covered well (`16.25 px → 4.92 px` Chamfer).
 
 ## Phase 6 · `Today` (Deferred / Last Priority)
 

@@ -1,21 +1,10 @@
-Orchestrate **Phase 5 · Wave 2** on `c:/Users/owner/Desktop/Projects/BR7_old_city` (starting from `main` at `e484db6` with Wave 1 + Night/Photos fixes merged) as **two parallel, non-overlapping `git worktree` PRs** using Codex CLI (`gpt-6.3-astra` ONLY via `C:\Users\owner\.codex\plugins\.plugin-appserver\codex.exe` and `output/overnight/run_codex.py` — NEVER `.sandbox-bin\codex.exe` and NEVER fall back to another model). Read `AGENTS.md`, `docs/roadmap.md`, `docs/handoff.md`, and `docs/next-thread.md` first. Follow `$pstack:poteto-mode`.
+Merge and verify **Phase 5 · Wave 2** on `c:/Users/owner/Desktop/Projects/BR7_old_city` after user review of both local worktree branches:
+- **PR 3 · `feat/seamless-eras-evolution`** (`ac3fc86`, `.scratch/wave2-evolution`)
+- **PR 4 · `feat/cv-tools-street-anchors`** (`9341eed`, `.scratch/wave2-cv`)
 
-## Parallel Worktrees (Zero File Overlap)
-Create two fresh worktrees off updated `main` (e.g., under `.scratch/wave2-evolution` and `.scratch/wave2-cv`):
-
-1. **PR 3 · `feat/seamless-eras-evolution`** *(owns era switching, audio persistence, Map scrubber, Evolution mode, Guided Tour)*:
-   - Stay-in-place instant era switching: preserve `(x, z, yaw, pitch, mode)`, preload shared GLBs and era payloads, and keep a persistent crossfading `AudioContext` without muting or showing a full loading screen.
-   - Live 60 FPS full-screen Map era scrubber (`1917 ↔ 1930 ↔ 1948`) and color-coded **"Changes / Evolution"** mode (Map + 3D Aerial with *"What changed & why"* story pins in Hebrew + English via `data/i18n/`).
-   - Wire the **6-stop Guided Tour** (`1917 → 1930 → 1948`) into the existing `data-slot="guided-tour"` button in the Walkthrough and HUD, with smooth camera damping and unobtrusive aerial landmark labels.
-   - Optionally tune Wave 1 PR 1/PR 2 minor polish notes (Khan lantern glare, brightest upper window bloom, `390px` 1948 Hebrew map `הבתים` leader line).
-
-2. **PR 4 · `feat/cv-tools-street-anchors`** *(owns CV/photogrammetry tools, semantic/depth capture modes, Mandate street-level anchors & facade refinements)*:
-   - Tier 1 CV/photogrammetry tools (pure OpenCV/SciPy): `tools/facade_rectify.py`, Three.js `?capture=semantic` / `?capture=depth` render passes, and `tools/epipolar.py` cross-view 3D triangulation.
-   - Optional Tier 2 local GPU vision scripts on RTX 5070 Ti in gitignored `.venv-cv`: `GeoCalib`, `Depth Anything V2`, and `Grounded-SAM 2` per-class IoU against semantic renders.
-   - Mine 4–6 street-level `1930` & `1948` archival photos and run a **second street-level Mandate facade & streetscape pass** grounded directly on those anchors (update `public/THIRD_PARTY.txt` with exact provenance & SHA-256 hashes).
-
-## Strict Visual-First Review Gate (Run on BOTH PRs)
-- Run `npm test`, `npm run build`, `npm run test:browser`, and `node tools/eras.mjs` in each worktree.
-- Spawn a fresh, skeptical `research` auditor per PR to inspect desktop (`1440×900`) and touch (`390×844`) captures and CV diagnostics.
-- Perform orchestrator firsthand `read_file` spot-checks before accepting PASS. Apply up to 2 fix passes if a PR fails.
-- Keep both PR branches cleanly committed locally and **present live preview instructions & screenshots for user review before merging to `main` or publishing to `gh-pages`**. Update `docs/handoff.md`, `docs/roadmap.md`, and `docs/next-thread.md` at close.
+## Steps
+1. Read `AGENTS.md`, `docs/roadmap.md`, `docs/handoff.md`, and `docs/next-thread.md`.
+2. Merge `feat/seamless-eras-evolution` and `feat/cv-tools-street-anchors` into `main` (only `tools/browser.mjs` touches both branches, on disjoint lines 141 and 17).
+3. Run integrated verification on merged `main`: `npm test`, `npm run build`, and `npm run test:browser` (confirming 40/40 Python tests, 33 photo overlays, guided-tour enabled, 44 era switches, zero leaks).
+4. Spot-check the combined desktop (`1440×900`) and touch (`390×844`) views and optionally apply quick polish (e.g., `Q / E Down / up` capitalization in `data/i18n/en.json`, `seraiShutters` in `1948`, or semantic bevel flecks in `src/capture_passes.ts`).
+5. Update `docs/handoff.md`, `docs/roadmap.md`, and `docs/next-thread.md`. Do **NOT** push to `origin` or deploy to `gh-pages` without explicit user approval (note unverified US copyright status on `GPO-D1-033.jpg`, `JNF-025765.jpg`, and `JNF-025766.jpg` before any public publish).
