@@ -1,3 +1,4 @@
+import { mapLabels, placeText, streetName, t } from './i18n.ts'
 import { civicGarden } from './garden.ts'
 import { streetDistance } from './spatial.ts'
 import { tegartPlan } from './tegartPlan.ts'
@@ -9,14 +10,14 @@ export function destinations(world: World) {
 
 export type Place = ReturnType<typeof destinations>[number]
 
-export function nearby(world: World) {
-  const { labels, garden: { approaches } } = world.config.atlas
+export function nearby(world: World, labels = { ...world.config.atlas.labels, tegart: 'Tegart police station' }) {
+  const { approaches } = world.config.atlas.garden
   const sites = world.buildings.flatMap(({ id, kind, at }) => {
     const label = labels.buildings[id] ?? labels.buildings[kind]
     return label ? [{ ...label, at }] : []
   })
   const { tegart } = world.config
-  if (tegart) sites.push({ at: tegart.at, name: 'Tegart police station', radius: 60, priorityRadius: 40 })
+  if (tegart) sites.push({ at: tegart.at, name: labels.tegart, radius: 60, priorityRadius: 40 })
   for (const at of world.wells) sites.push({ name: labels.wells, at })
   for (const { at } of world.crossings) sites.push({ name: labels.crossings, at })
   const market = world.roads.find(r => r.id === world.config.scenery.marketRoad)
@@ -170,18 +171,20 @@ function context(canvas: HTMLCanvasElement | null) {
   return ctx
 }
 
+const mapFont = "'IBM Plex Sans Hebrew', 'IBM Plex Sans', sans-serif"
+
 type Position = { x: number; z: number }
 
 export function mapView(world: World, canvas: HTMLCanvasElement, streets: Street[], train: Position | undefined) {
   const ctx = context(canvas)
-  const locate = nearby(world)
+  const labels = mapLabels(world)
+  const locate = nearby(world, labels)
   const garden = civicGarden(world)
-  const { labels } = world.config.atlas
   const landmarks = world.buildings.flatMap(({ at, id }) => {
     const label = labels.landmarks[id]
     return label ? [{ at, ...label }] : []
   })
-  if (world.config.tegart) landmarks.push({ at: world.config.tegart.at, name: 'Tegart', reach: 95 })
+  if (world.config.tegart) landmarks.push({ at: world.config.tegart.at, name: labels.tegart, reach: 95 })
   const plots = world.gardens.filter(g => g.kind === 'orchard').map((g) => {
     const path = new Path2D()
     for (const p of g.points) path.lineTo(...p)
@@ -190,8 +193,7 @@ export function mapView(world: World, canvas: HTMLCanvasElement, streets: Street
   })
   const label = element('near')
   const today = element('today')
-  const english = element('english')
-  const hebrew = element('hebrew')
+  const streetLabel = today.querySelector('bdi')!
   const marker = element('mini-train')
   marker.hidden = true
   function track(x: number, z: number, scale: number) {
@@ -219,7 +221,7 @@ export function mapView(world: World, canvas: HTMLCanvasElement, streets: Street
     drawPlan(ctx, world, garden, scale, altitude < 35)
     ctx.restore()
     ctx.fillStyle = '#fffcec'
-    ctx.font = 'bold 25px Segoe UI'
+    ctx.font = '700 25px ' + mapFont
     ctx.textAlign = 'center'
     if (altitude < 35 && canvas.clientWidth >= 100) {
       ctx.strokeStyle = '#172420'
@@ -236,8 +238,8 @@ export function mapView(world: World, canvas: HTMLCanvasElement, streets: Street
     }
     ctx.strokeStyle = '#172420'
     ctx.lineWidth = 5
-    ctx.strokeText('N', 144, 32)
-    ctx.fillText('N', 144, 32)
+    ctx.strokeText(t('north'), 144, 32)
+    ctx.fillText(t('north'), 144, 32)
     direction(ctx, 144, 144, yaw, 1)
     let nearest = locate(x, z)
     for (const path of plots) {
@@ -248,10 +250,7 @@ export function mapView(world: World, canvas: HTMLCanvasElement, streets: Street
     const radius = nearest === labels.garden ? Infinity : undefined
     const street = altitude < 60 ? modernStreet(streets, x, z, radius) : undefined
     today.hidden = !street
-    if (street && english.textContent !== street.name) {
-      english.textContent = street.name
-      hebrew.textContent = street.he
-    }
+    if (street && streetLabel.textContent !== streetName(street)) streetLabel.textContent = streetName(street)
   }
 }
 
@@ -283,7 +282,6 @@ export function townMap(world: World, places: Place[], train: Position | undefin
   const list = element('list')
   for (const button of plan.querySelectorAll('.landmark')) button.remove()
   list.replaceChildren()
-  list.scrollTop = 0
   highlight.hidden = true
   delete highlight.dataset.place
   marker.hidden = !train
@@ -296,8 +294,8 @@ export function townMap(world: World, places: Place[], train: Position | undefin
     image.src = `./places/${world.era}/${place.id}.jpg`
     const label = document.createElement('span')
     const description = document.createElement('small')
-    description.textContent = place.description
-    label.append(place.name, description)
+    const title = document.createElement('strong')
+    label.append(title, description)
     card.append(image, label)
     card.dataset.place = place.id
     card.onclick = () => go(place)
@@ -306,14 +304,27 @@ export function townMap(world: World, places: Place[], train: Position | undefin
     if (place.pin) {
       button = document.createElement('button')
       button.className = 'landmark'
-      button.textContent = place.pin.name
       button.dataset.place = place.id
       button.onclick = card.onclick
       plan.append(button)
     }
-    return { place, card, button, at: place.pin?.at ?? place.at }
+    return { place, card, button, title, description, at: place.pin?.at ?? place.at }
   })
+  function translate() {
+    for (const { place, title, description, button } of sites) {
+      const copy = placeText(world.era, place)
+      title.textContent = copy.name
+      description.textContent = copy.description
+      if (button) button.textContent = copy.pin
+    }
+  }
+  translate()
+  let firstDraw = true
   function draw(x: number, z: number, yaw: number) {
+    if (firstDraw) {
+      list.scrollTop = 0
+      firstDraw = false
+    }
     const w = plan.clientWidth, h = plan.clientHeight
     const density = Math.min(devicePixelRatio, 2)
     ctx.canvas.width = w * density
@@ -332,13 +343,13 @@ export function townMap(world: World, places: Place[], train: Position | undefin
     ctx.scale(scale, scale)
     drawPlan(ctx, world, garden, scale, false)
     ctx.restore()
-    ctx.font = 'bold 14px Segoe UI'
+    ctx.font = '700 14px ' + mapFont
     ctx.fillStyle = '#fff5d9'
     ctx.textAlign = 'center'
-    ctx.fillText('↑ N', w - 27, 26)
+    ctx.fillText('↑ ' + t('north'), w - 27, 26)
     const metres = scale > 0.25 ? 200 : 500
     ctx.fillRect(16, h - 14, metres * scale, 2)
-    ctx.fillText(metres + ' m', 16 + metres * scale / 2, h - 21)
+    ctx.fillText(metres + ' ' + t('metres'), 16 + metres * scale / 2, h - 21)
     const locations: Point[] = sites.map(({ at }) => [left + at[0] * scale, top + at[1] * scale])
     const route = world.tracks.main.map(([a, b]) => [left + a * scale, top + b * scale])
     const labels: Point[] = []
@@ -406,5 +417,5 @@ export function townMap(world: World, places: Place[], train: Position | undefin
     track()
     return track
   }
-  return draw
+  return { draw, translate }
 }

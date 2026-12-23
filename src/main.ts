@@ -8,6 +8,8 @@ import { album } from './album'
 import { destinations, mapView, townMap, type Place } from './map'
 import { civicGarden } from './garden'
 import { mount } from './mount'
+import { eraLabel, initLanguage, onLanguageChange, placeText, t } from './i18n'
+import { walkthrough } from './walkthrough'
 
 const canvas = document.querySelector<HTMLCanvasElement>('#scene')!
 const loading = document.querySelector<HTMLElement>('#loading')!
@@ -16,10 +18,10 @@ const hint = document.querySelector<HTMLElement>('#hint')!
 const $ = (id: string) => document.getElementById(id)!
 
 const modes = {
-  walk: { eye: 1.68, speed: 2.05, fast: 6.1, hint: 'WASD  Move     Drag  Look     R  Ride     F  Fly' },
-  ride: { eye: 2.25, speed: 2.05 * 2.5, fast: 6.1 * 2.5, hint: 'WASD  Ride     Shift  Faster     R  Dismount' },
-  fly: { eye: 1.68, speed: 27, fast: 104, hint: 'WASD  Move     Q / E  Down / up     F  Land' },
-}
+  walk: { eye: 1.68, speed: 2.05, fast: 6.1, hint: 'walkHint' },
+  ride: { eye: 2.25, speed: 2.05 * 2.5, fast: 6.1 * 2.5, hint: 'rideHint' },
+  fly: { eye: 1.68, speed: 27, fast: 104, hint: 'flyHint' },
+} as const
 type Mode = keyof typeof modes
 
 const params = new URLSearchParams(location.search)
@@ -74,9 +76,10 @@ function explore(renderer: T.WebGLRenderer, layer: EraLayer, descend: boolean) {
   }
   addEventListener('resize', resize, { signal })
   resize()
-  const map = mapView(world, document.querySelector<HTMLCanvasElement>('#map')!, streets, trains?.locomotive.position)
+  const mini = document.querySelector<HTMLCanvasElement>('#map')!
+  let map = mapView(world, mini, streets, trains?.locomotive.position)
   const places = destinations(world)
-  const drawMap = townMap(world, places, trains?.locomotive.position, flyTo)
+  const atlas = townMap(world, places, trains?.locomotive.position, flyTo)
   let trackTrain: (() => void) | undefined
   const unfollow = $('unfollow')
   const orbit = new T.Vector2()
@@ -85,7 +88,7 @@ function explore(renderer: T.WebGLRenderer, layer: EraLayer, descend: boolean) {
   const p = new T.Vector3()
   let horse: ReturnType<typeof mount> | undefined
   let mode: Mode = 'walk'
-  let eye = modes.walk.eye
+  let eye: number = modes.walk.eye
   let stride = 0
   const keys = new Set<string>()
   const stick = new T.Vector2()
@@ -123,7 +126,7 @@ function explore(renderer: T.WebGLRenderer, layer: EraLayer, descend: boolean) {
     }
     for (const id of Object.keys(modes)) $(id).setAttribute('aria-pressed', String(mode === id))
     $('vertical').hidden = mode !== 'fly'
-    hint.textContent = modes[mode].hint
+    hint.textContent = t(modes[mode].hint)
     hint.style.opacity = '1'
     hideAt = performance.now() + 7800
   }
@@ -149,19 +152,19 @@ function explore(renderer: T.WebGLRenderer, layer: EraLayer, descend: boolean) {
     sound.listen(0, 0)
     if (document.pointerLockElement) document.exitPointerLock()
   }
-  const sections = { atlas: 'Town Map & Places', about: 'Controls and sources' }
+  const sections = { atlas: 'atlas', about: 'help' } as const
   function open(section: keyof typeof sections) {
     pauseTravel()
     for (const id of Object.keys(sections)) $(id).hidden = id !== section
     menu.className = section
-    menu.setAttribute('aria-label', sections[section])
+    menu.setAttribute('aria-label', t(sections[section]))
     menu.showModal()
     menu.scrollTop = 0
-    if (section === 'atlas') trackTrain = drawMap(p.x, p.z, yaw)
+    if (section === 'atlas') trackTrain = atlas.draw(p.x, p.z, yaw)
   }
   $('open-map').onclick = () => open('atlas')
   addEventListener('resize', () => {
-    if (menu.open && !$('atlas').hidden) trackTrain = drawMap(p.x, p.z, yaw)
+    if (menu.open && !$('atlas').hidden) trackTrain = atlas.draw(p.x, p.z, yaw)
   }, { signal })
   function trainView(dt: number) {
     orbit.x += dt * 1.68 * (down('ArrowLeft') - down('ArrowRight') - stick.x)
@@ -182,17 +185,17 @@ function explore(renderer: T.WebGLRenderer, layer: EraLayer, descend: boolean) {
     if (active && !trains) return
     if (active) setMode('fly')
     unfollow.hidden = !active
-    $('follow').querySelector('span')!.textContent = active ? 'Stop following' : 'Follow train'
+    $('follow').querySelector('span')!.textContent = t(active ? 'stop' : 'follow')
     for (const button of document.querySelectorAll<HTMLButtonElement>('nav .modes button, #photos, #list button, .landmark'))
       button.disabled = active
     $('vertical').hidden = active || mode !== 'fly'
     if (active) {
       destination = undefined
       orbit.set(0, camera.aspect < 1 ? 0.23 : 0.33)
-      hint.textContent = 'Drag to orbit     WASD or Esc to stop following'
+      hint.textContent = t('trainHint')
       menu.close()
     } else {
-      hint.textContent = modes[mode].hint
+      hint.textContent = t(modes[mode].hint)
     }
     if (!menu.open) canvas.focus()
   }
@@ -232,7 +235,7 @@ function explore(renderer: T.WebGLRenderer, layer: EraLayer, descend: boolean) {
       photos.explore()
       return
     }
-    if (menu.open) return
+    if (menu.open || document.querySelector('#walkthrough[open]')) return
     if (!unfollow.hidden) {
       if (e.code === 'Escape' || /^Key[WASD]$/.test(e.code)) follow(false)
       else if (/^Key[FREQ]$/.test(e.code)) return
@@ -257,7 +260,7 @@ function explore(renderer: T.WebGLRenderer, layer: EraLayer, descend: boolean) {
     if (photo) return
     if (!document.pointerLockElement && matchMedia('(pointer:fine)').matches) {
       canvas.requestPointerLock?.().catch(() => {
-        hint.textContent = 'Drag to look around'
+        hint.textContent = t('lookHint')
         hint.style.opacity = '1'
         hideAt = performance.now() + 3000
       })
@@ -469,6 +472,24 @@ function explore(renderer: T.WebGLRenderer, layer: EraLayer, descend: boolean) {
     resize()
   }
   const photos = album(canvas, world.cameras, signal, pauseTravel, lockPhoto, releasePhoto)
+  function destinationName() {
+    return destination && placeText(world.era, destination).name
+  }
+  function redrawMaps() {
+    if (signal.aborted) return
+    map(p.x, p.z, yaw, p.y - height(p.x, p.z), true, destinationName())
+    if (menu.open && !$('atlas').hidden) trackTrain = atlas.draw(p.x, p.z, yaw)
+  }
+  onLanguageChange(() => {
+    hint.textContent = t(unfollow.hidden ? modes[mode].hint : 'trainHint')
+    $('follow').querySelector('span')!.textContent = t(unfollow.hidden ? 'follow' : 'stop')
+    menu.setAttribute('aria-label', t($('atlas').hidden ? 'help' : 'atlas'))
+    map = mapView(world, mini, streets, trains?.locomotive.position)
+    atlas.translate()
+    redrawMaps()
+    document.fonts.ready.then(redrawMaps)
+  }, signal)
+  document.fonts.ready.then(redrawMaps)
   let last = performance.now(),
     lastMap = 0,
     mapDirty = true
@@ -548,7 +569,7 @@ function explore(renderer: T.WebGLRenderer, layer: EraLayer, descend: boolean) {
         const [x, z] = destination.at
         if (Math.hypot(p.x - x, p.z - z, agl - (destination.altitude ?? eye)) > 1) destination = undefined
       }
-      map(p.x, p.z, yaw, agl, mapDirty, destination?.name)
+      map(p.x, p.z, yaw, agl, mapDirty, destinationName())
       if (mapDirty) {
         reportView(p, yaw, pitch)
         if (!transition) canvas.removeAttribute('aria-busy')
@@ -563,6 +584,7 @@ function explore(renderer: T.WebGLRenderer, layer: EraLayer, descend: boolean) {
 }
 
 async function start() {
+  initLanguage()
   $('street-data').setAttribute('href', streetUrl)
   const graphics = createRenderer(canvas, structural, capture)
   const catalog = await eras()
@@ -576,14 +598,14 @@ async function start() {
     if (document.body.inert || current?.terrain.world.era === era.id) return
     document.body.inert = true
     loading.hidden = false
-    loading.textContent = 'Preparing the town…'
+    loading.textContent = t('loading')
     let next: EraLayer
     try {
       next = await createEraLayer(graphics, era.id)
     } catch (error) {
       document.body.inert = false
       if (!current) throw error
-      loading.textContent = 'Unable to switch eras. Try again.'
+      loading.textContent = t('switchFailed')
       console.error(error)
       return
     }
@@ -596,29 +618,34 @@ async function start() {
     if (era === available[0]) url.searchParams.delete('era')
     else url.searchParams.set('era', era.id)
     history.replaceState(null, '', url)
-    document.title = 'Beer Sheva · ' + era.label
-    document.querySelector('#plan canvas')?.setAttribute('aria-label', 'Beer Sheva in ' + era.label + ', north up')
-    timeline.replaceChildren(...catalog.map(item => {
-      const li = document.createElement('li')
-      if (item.available && item !== era) {
-        const button = document.createElement('button')
-        button.textContent = item.label
-        button.onclick = () => select(item)
-        li.append(button)
-      } else {
-        li.textContent = item.label
-        if (item === era) li.setAttribute('aria-current', 'date')
-        else li.setAttribute('aria-disabled', 'true')
-      }
-      return li
-    }))
+    function translateTimeline() {
+      document.title = t('city') + ' · ' + eraLabel(era)
+      document.querySelector('#plan canvas')?.setAttribute('aria-label', document.title + ', ' + t('northUp'))
+      timeline.replaceChildren(...catalog.map(item => {
+        const li = document.createElement('li')
+        if (item.available && item !== era) {
+          const button = document.createElement('button')
+          button.textContent = eraLabel(item)
+          button.onclick = () => select(item)
+          li.append(button)
+        } else {
+          li.textContent = eraLabel(item)
+          if (item === era) li.setAttribute('aria-current', 'date')
+          else li.setAttribute('aria-disabled', 'true')
+        }
+        return li
+      }))
+    }
+    translateTimeline()
+    onLanguageChange(translateTimeline, next.signal)
     explore(graphics.renderer, next, first)
     loading.hidden = true
   }
   await select(initial)
+  walkthrough(menu, params)
 }
 
 start().catch((error) => {
-  loading.textContent = 'Unable to load the town. Check WebGL and reload the page.'
+  loading.textContent = t('loadFailed')
   console.error(error)
 })

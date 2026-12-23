@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { onLanguageChange, photoText, t } from './i18n'
 import type { View } from './world'
 
 export function album(
@@ -20,8 +21,14 @@ export function album(
   const smaller = el('smaller') as HTMLButtonElement
   const larger = el('larger') as HTMLButtonElement
   const fit = el('fit')
-  const query = new URL(location.href)
-  let index = photographs.findIndex(view => view.id === query.searchParams.get('photo'))
+  const initial = new URL(location.href).searchParams.get('photo')
+  let index = photographs.findIndex(view => view.id === initial)
+  function setPhotoParam(id?: string) {
+    const url = new URL(location.href)
+    if (id) url.searchParams.set('photo', id)
+    else url.searchParams.delete('photo')
+    history.replaceState(null, '', url)
+  }
   let zoom = 1, x = 0, y = 0
 
   signal.addEventListener('abort', () => {
@@ -34,7 +41,7 @@ export function album(
     status.hidden = true
   }
   archive.onerror = () => {
-    status.textContent = 'Photo unavailable. Open the title for the archive link.'
+    status.textContent = t('photoFailed')
   }
 
   function adjust() {
@@ -87,8 +94,9 @@ export function album(
     if (e.target === range || e.altKey || e.ctrlKey || e.metaKey || !e.key.startsWith('Arrow')) return
     e.preventDefault()
     if (zoom === 1) {
-      if (e.key === 'ArrowRight') show(index + 1)
-      if (e.key === 'ArrowLeft') show(index - 1)
+      const forward = document.dir === 'rtl' ? -1 : 1
+      if (e.key === 'ArrowRight') show(index + forward)
+      if (e.key === 'ArrowLeft') show(index - forward)
       return
     }
     if (e.key === 'ArrowRight') pan(x - 0.15, y)
@@ -97,25 +105,31 @@ export function album(
     if (e.key === 'ArrowDown') pan(x, y - 0.15)
   }
 
+  function translate() {
+    if (comparison.hidden) return
+    const { title, date, note } = photoText(photographs[index])
+    el('subject').textContent = title
+    el('date').textContent = date
+    el('comparison').textContent = note
+    archive.alt = title + ', ' + date
+    status.textContent = t(archive.complete && !archive.naturalWidth ? 'photoFailed' : 'photoLoading')
+  }
+  onLanguageChange(translate, signal)
+
   function show(i: number) {
     index = (i + photographs.length) % photographs.length
     const view = photographs[index]
-    const { width, height, caption, title } = view
-    el('subject').textContent = title
-    el('date').textContent = view.date
-    el('comparison').textContent = view.note
+    const { width, height, caption } = view
     el('count').textContent = index + 1 + ' / ' + photographs.length
     credit.href = view.source
-    credit.textContent = view.credit + ' ↗'
+    credit.textContent = view.credit + '\u00a0↗'
     status.hidden = false
-    status.textContent = 'Loading photograph…'
     archive.style.visibility = 'hidden'
     archive.src = './photographs/' + view.image
     archive.style.setProperty('--aspect', String(width / (height + caption)))
-    archive.alt = title + ', ' + view.date
+    translate()
     magnify(1)
-    query.searchParams.set('photo', view.id)
-    history.replaceState(null, '', query)
+    setPhotoParam(view.id)
   }
 
   function launch() {
@@ -133,8 +147,7 @@ export function album(
     comparison.hidden = true
     comparison.inert = false
     canvas.inert = false
-    query.searchParams.delete('photo')
-    history.replaceState(null, '', query)
+    setPhotoParam()
     release(explore)
     canvas.focus()
   }
@@ -147,9 +160,6 @@ export function album(
   const explore = () => close(true)
   el('explore').onclick = explore
   if (index >= 0) launch()
-  else if (query.searchParams.has('photo')) {
-    query.searchParams.delete('photo')
-    history.replaceState(null, '', query)
-  }
+  else if (initial !== null) setPhotoParam()
   return { explore }
 }

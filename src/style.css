@@ -1,11 +1,51 @@
+@font-face {
+  font-family: 'IBM Plex Sans';
+  src: url('/fonts/ibm-plex-sans-latin.woff2') format('woff2');
+  font-weight: 100 700;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'IBM Plex Sans Hebrew';
+  src: url('/fonts/ibm-plex-sans-hebrew-400.woff2') format('woff2');
+  font-weight: 400;
+  font-display: swap;
+  unicode-range: U+0307-0308, U+0590-05FF, U+200C-2010, U+20AA, U+25CC, U+FB1D-FB4F;
+}
+@font-face {
+  font-family: 'IBM Plex Sans Hebrew';
+  src: url('/fonts/ibm-plex-sans-hebrew-500.woff2') format('woff2');
+  font-weight: 500;
+  font-display: swap;
+  unicode-range: U+0307-0308, U+0590-05FF, U+200C-2010, U+20AA, U+25CC, U+FB1D-FB4F;
+}
+@font-face {
+  font-family: 'IBM Plex Sans Hebrew';
+  src: url('/fonts/ibm-plex-sans-hebrew-600.woff2') format('woff2');
+  font-weight: 600;
+  font-display: swap;
+  unicode-range: U+0307-0308, U+0590-05FF, U+200C-2010, U+20AA, U+25CC, U+FB1D-FB4F;
+}
+@font-face {
+  font-family: 'IBM Plex Sans Hebrew';
+  src: url('/fonts/ibm-plex-sans-hebrew-700.woff2') format('woff2');
+  font-weight: 700;
+  font-display: swap;
+  unicode-range: U+0307-0308, U+0590-05FF, U+200C-2010, U+20AA, U+25CC, U+FB1D-FB4F;
+}
+@font-face {
+  font-family: 'Frank Ruhl Libre';
+  src: url('/fonts/frank-ruhl-libre-hebrew.woff2') format('woff2');
+  font-weight: 300 900;
+  font-display: swap;
+  unicode-range: U+0307-0308, U+0590-05FF, U+200C-2010, U+20AA, U+25CC, U+FB1D-FB4F;
+}
 * {
   box-sizing: border-box;
 }
 :root {
-  font:
-    15px/1.45 'Segoe UI',
-    system-ui,
-    sans-serif;
+  --sans: 'IBM Plex Sans Hebrew', 'IBM Plex Sans', sans-serif;
+  --serif: 'Frank Ruhl Libre', Georgia, serif;
+  font: 15px/1.45 var(--sans);
   color: #fffdf4;
   --ink: rgba(20, 34, 31, 0.91);
   --gold: #ffda91;
@@ -13,7 +53,13 @@
   --bottom: max(var(--pad), env(safe-area-inset-bottom));
   --left: max(var(--pad), env(safe-area-inset-left));
   --right: max(var(--pad), env(safe-area-inset-right));
+  --start: var(--left);
+  --end: var(--right);
   --pad: clamp(16px, 2.5vw, 34px);
+}
+:root:dir(rtl) {
+  --start: var(--right);
+  --end: var(--left);
 }
 body {
   margin: 0;
@@ -37,7 +83,7 @@ canvas {
 header,
 #location {
   position: fixed;
-  left: var(--left);
+  inset-inline-start: var(--start);
   display: flex;
   align-items: center;
   pointer-events: none;
@@ -45,7 +91,7 @@ header,
 }
 header {
   top: var(--top);
-  right: var(--right);
+  inset-inline-end: var(--end);
   align-items: flex-start;
   justify-content: space-between;
 }
@@ -65,10 +111,7 @@ h3 {
   margin: 0;
 }
 h1 {
-  font:
-    normal clamp(25px, 2.5vw, 39px)/1 Georgia,
-    serif;
-  letter-spacing: -0.04em;
+  font: 500 clamp(25px, 2.65vw, 40px)/1.08 var(--serif);
 }
 .timeline {
   display: flex;
@@ -133,9 +176,7 @@ button {
   cursor: pointer;
   padding: 0 17px;
   min-height: 44px;
-  font:
-    600 14px 'Segoe UI',
-    sans-serif;
+  font: 600 14px var(--sans);
   touch-action: manipulation;
 }
 button:hover {
@@ -219,17 +260,8 @@ form button {
   font-size: 13px;
   line-height: 1.5;
 }
-#hebrew {
-  display: inline-block;
-  margin-left: 5px;
-  color: #ffdc99;
-}
-#today a {
-  pointer-events: auto;
-  display: block;
-  margin-top: 3px;
-  font-size: 11px;
-  color: #d7ded9;
+#today bdi {
+  color: var(--gold);
 }
 #near {
   font-weight: 600;
@@ -275,9 +307,11 @@ dialog {
   scrollbar-color: #778c82 #192722;
   scrollbar-width: thin;
   position: fixed;
-  inset: calc(var(--top) + 56px) var(--right) auto auto;
+  inset: auto;
+  inset-block-start: calc(var(--top) + 56px);
+  inset-inline-end: var(--end);
   margin: 0;
-  width: min(385px, calc(100vw - var(--left) - var(--right)));
+  width: min(456px, calc(100vw - var(--left) - var(--right)));
   max-height: calc(100dvh - 118px);
   background: #202a27f7;
   color: inherit;
@@ -290,7 +324,7 @@ dialog::backdrop {
   background: #18201f30;
 }
 dialog h2 {
-  font: 27px Georgia;
+  font: 500 28px/1.15 var(--serif);
   margin: 0 0 16px;
 }
 dialog h3 {
@@ -305,9 +339,12 @@ dialog p:last-child {
 a {
   color: #ffdc99;
 }
-form {
-  float: right;
-  margin: -7px -9px 0 0;
+.dialog-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  float: inline-end;
+  margin-inline-end: -6px;
 }
 form button {
   background: transparent;
@@ -327,7 +364,7 @@ form button {
   text-align: start;
   padding: 9px;
   background: transparent;
-  font: 600 16px/1.25 'Segoe UI', sans-serif;
+  font: 600 16px/1.25 var(--sans);
   outline-offset: -3px;
 }
 #list button:is(:hover, :focus-visible) {
@@ -343,7 +380,7 @@ form button {
 }
 #list small {
   display: block;
-  font: 400 13px/1.4 'Segoe UI', sans-serif;
+  font: 400 13px/1.4 var(--sans);
   color: #dbe1da;
   margin-top: 4px;
 }
@@ -357,17 +394,17 @@ dialog.atlas {
   padding: var(--top) var(--right) var(--bottom) var(--left);
   background: #192e2a;
 }
-dialog.atlas form {
+dialog.atlas .dialog-actions {
   position: absolute;
   top: var(--top);
-  right: var(--right);
+  inset-inline-end: var(--end);
   margin: 0;
 }
 #atlas:not([hidden]) {
   display: grid;
   height: 100%;
   grid-template-columns: minmax(0, 1fr) clamp(300px, 30vw, 406px);
-  grid-template-rows: auto minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr) auto;
   gap: 16px;
 }
 #atlas h2 {
@@ -431,7 +468,7 @@ dialog.atlas form {
 #follow {
   grid-area: 1 / 2;
   justify-self: end;
-  margin-inline-end: 56px;
+  margin-inline-end: 126px;
   display: flex;
   align-items: center;
   gap: 8px;
@@ -468,9 +505,10 @@ dialog.atlas form {
 #unfollow {
   position: fixed;
   top: calc(var(--top) + 58px);
-  left: 50%;
-  transform: translateX(-50%);
+  inset-inline-start: 50%;
+  translate: -50% 0;
 }
+#unfollow:where(:dir(rtl)) { translate: 50% 0; }
 .clean #unfollow,
 #stick,
 #vertical,
@@ -484,7 +522,8 @@ body.clean #vertical {
 @media (max-width: 1240px) {
   #hint {
     left: auto;
-    right: var(--pad);
+    inset-inline-start: auto;
+    inset-inline-end: var(--pad);
     transform: none;
   }
 }
@@ -515,7 +554,7 @@ body.clean #vertical {
     padding: 6px 9px;
     position: fixed;
     top: calc(var(--top) + 51px);
-    left: var(--left);
+    inset-inline-start: var(--start);
     margin: 0;
   }
   .timeline li + li::before {
@@ -532,7 +571,7 @@ body.clean #vertical {
   nav .modes {
     position: fixed;
     bottom: var(--bottom);
-    right: var(--right);
+    inset-inline-end: var(--end);
   }
   nav .modes button {
     min-height: 44px;
@@ -545,23 +584,24 @@ body.clean #vertical {
   #hint {
     display: none;
   }
-  dialog:not(.atlas) {
-    inset: var(--top) var(--right) auto auto;
+  dialog.about {
+    inset-block-start: var(--top);
     max-height: calc(100dvh - var(--top) - var(--bottom));
     padding: 16px;
+    background: #18221ffb;
   }
 }
 @media (max-width: 680px) {
   #atlas:not([hidden]) {
     grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: auto minmax(300px, 51%) auto minmax(130px, 1fr);
+    grid-template-rows: auto minmax(300px, 51%) auto minmax(130px, 1fr) auto;
     gap: 8px;
   }
   #atlas:not([hidden]):has(#follow[hidden]) {
-    grid-template-rows: auto minmax(300px, 51%) minmax(130px, 1fr);
+    grid-template-rows: auto minmax(300px, 51%) minmax(130px, 1fr) auto;
   }
   #atlas h2 {
-    margin-inline-end: 44px;
+    margin-inline-end: 118px;
     font-size: 23px;
   }
   #follow {
@@ -575,14 +615,14 @@ body.clean #vertical {
 }
 @media (pointer: coarse) {
   #stick,
-  #vertical:not([hidden]) {
+  #vertical:where(:not([hidden])) {
     display: flex;
     position: fixed;
     bottom: max(25px, var(--bottom));
     touch-action: none;
   }
   #stick {
-    left: max(22px, var(--left));
+    inset-inline-start: max(22px, var(--start));
     width: 118px;
     height: 118px;
     background: #19251e50;
@@ -598,7 +638,7 @@ body.clean #vertical {
     border-radius: 50%;
   }
   #vertical {
-    right: var(--right);
+    inset-inline-end: var(--end);
     gap: 6px;
     flex-direction: column;
   }
@@ -607,16 +647,13 @@ body.clean #vertical {
     touch-action: none;
   }
   #location {
-    left: auto;
-    right: var(--right);
-    top: calc(var(--top) + 51px);
-    bottom: auto;
-    flex-direction: column;
-    align-items: flex-end;
+    bottom: calc(var(--bottom) + 151px);
+    flex-direction: column-reverse;
+    align-items: flex-start;
     gap: 6px;
   }
   .locality {
-    text-align: right;
+    text-align: start;
     padding: 6px 10px;
   }
   #map {
@@ -627,13 +664,24 @@ body.clean #vertical {
     display: none;
   }
 }
-@media (pointer: coarse) and (max-width: 780px), (pointer: coarse) and (max-height: 490px) {
+@media (pointer: coarse) and (min-height: 491px) {
+  #location {
+    flex-direction: row;
+    align-items: center;
+    gap: 12px;
+  }
   .locality {
-    position: fixed;
-    top: calc(var(--top) + 94px);
-    left: var(--left);
-    text-align: start;
-    max-width: min(280px, 62vw);
+    max-width: min(220px, 56vw);
+  }
+}
+@media (pointer: coarse) and (max-height: 490px) {
+  #location {
+    inset-inline-start: auto;
+    inset-inline-end: var(--end);
+    top: calc(var(--top) + 51px);
+    bottom: auto;
+    flex-direction: row-reverse;
+    align-items: center;
   }
 }
 @media (pointer: coarse) and (max-width: 780px) {
@@ -648,25 +696,29 @@ body.clean #vertical {
   }
   #vertical {
     bottom: var(--bottom);
-    right: calc(var(--right) + 76px);
+    inset-inline-end: calc(var(--end) + 78px);
   }
 }
 @media (max-width: 940px) {
   #unfollow {
     top: auto;
     bottom: calc(var(--bottom) + 64px);
-    left: auto;
-    right: calc(var(--right) + 64px);
-    transform: none;
+    inset-inline-start: auto;
+    inset-inline-end: calc(var(--end) + 64px);
+    translate: none;
   }
 }
 @media (max-width: 580px) {
   #unfollow {
-    right: var(--right);
-    bottom: calc(var(--bottom) + 166px);
+    inset-inline-end: var(--end);
+    bottom: calc(var(--bottom) + 266px);
   }
 }
 @media (max-width: 365px) {
+  h1 {
+    font-size: 18px;
+    white-space: nowrap;
+  }
   .timeline {
     font-size: 11px;
   }
@@ -680,7 +732,7 @@ body.clean #vertical {
   #stick {
     width: 102px;
     height: 102px;
-    left: var(--left);
+    inset-inline-start: var(--start);
   }
 }
 #photos {
@@ -743,8 +795,8 @@ body:has(#album:not([hidden])) > :is(header, #location, #hint, #stick, #vertical
 #album details {
   position: absolute;
   top: var(--top);
-  left: var(--left);
-  max-width: min(420px, 100vw - var(--left) - var(--right) - 54px);
+  inset-inline-start: var(--start);
+  max-width: min(420px, 100vw - var(--left) - var(--right) - 122px);
   max-height: calc(100dvh - var(--space) - var(--top));
   overflow-y: auto;
   padding: 0 16px;
@@ -766,10 +818,14 @@ body:has(#album:not([hidden])) > :is(header, #location, #hint, #stick, #vertical
   display: block;
   padding-block: 12px;
 }
-#restore {
+.album-actions {
+  display: flex;
+  gap: 6px;
   position: absolute;
   top: var(--top);
-  right: var(--right);
+  inset-inline-end: var(--end);
+}
+#restore {
   width: 44px;
   padding: 0;
   font-size: 25px;
@@ -863,5 +919,174 @@ body:has(#album:not([hidden])) > :is(header, #location, #hint, #stick, #vertical
   #setting {
     position: absolute;
     clip-path: inset(50%);
+  }
+}
+
+
+.language {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25em;
+  padding-inline: 10px;
+  color: #c9d2cd;
+  font-size: 13px;
+}
+:root[lang=he] .language [lang=he],
+:root[lang=en] .language [lang=en] {
+  color: var(--gold);
+  font-weight: 700;
+}
+:root[dir=rtl] :is(#next, #prev) {
+  transform: scaleX(-1);
+}
+#list strong {
+  font: 700 19px/1.15 var(--serif);
+}
+#list small {
+  font-size: 14px;
+  text-wrap: pretty;
+}
+#atlas footer {
+  grid-column: 1 / -1;
+  font-size: 12px;
+}
+#atlas footer a {
+  color: #ccd9d1;
+}
+[role=tablist] {
+  display: flex;
+  gap: 4px;
+  margin-bottom: 18px;
+}
+[role=tab] {
+  border-radius: 0;
+  padding-inline: 11px;
+  background: none;
+  font-size: 17px;
+}
+[role=tab][aria-selected=true] {
+  color: var(--gold);
+  box-shadow: inset 0 -2px var(--gold);
+}
+#sound-option:not([hidden]) {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-weight: 600;
+  cursor: pointer;
+}
+#sound {
+  margin: 0;
+  inline-size: 19px;
+  block-size: 19px;
+  accent-color: var(--gold);
+}
+#sources {
+  user-select: text;
+}
+#sources h3 {
+  margin-block-end: 6px;
+}
+.osm-credit {
+  white-space: nowrap;
+}
+.copyright-en {
+  display: block;
+  text-align: start;
+}
+#replay {
+  color: var(--gold);
+  background: #344c44;
+}
+#walkthrough {
+  inset: 0;
+  margin: auto;
+  width: min(790px, calc(100vw - var(--start) - var(--end)));
+  max-height: calc(100dvh - var(--top) - var(--bottom));
+  padding: clamp(18px, 3vw, 30px);
+}
+#walkthrough::backdrop {
+  background: #121d1b66;
+}
+#walkthrough h2 {
+  font-size: clamp(25px, 3vw, 34px);
+  line-height: 44px;
+}
+.cards {
+  clear: both;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 24px;
+  padding-block: 12px 26px;
+}
+.cards svg {
+  width: 32px;
+  height: 32px;
+  stroke: var(--gold);
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  fill: none;
+  margin-bottom: 8px;
+}
+.cards h3 {
+  font-size: 17px;
+}
+.cards p {
+  margin-top: 6px;
+  text-wrap: pretty;
+}
+#walkthrough footer {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+#start-exploring {
+  background: var(--gold);
+  color: #17211f;
+}
+#start-exploring:hover {
+  background: #ffeac6;
+}
+[data-slot=guided-tour]:disabled {
+  opacity: 1;
+  color: #b8c3bb;
+  background: transparent;
+}
+@media (max-width: 690px) {
+  .cards {
+    grid-template-columns: 1fr;
+    gap: 20px;
+  }
+  .cards article {
+    display: flex;
+    gap: 14px;
+  }
+  .cards svg {
+    flex-shrink: 0;
+  }
+  #walkthrough h2 {
+    clear: both;
+    margin-bottom: 4px;
+    padding-top: 6px;
+  }
+  #walkthrough footer button {
+    padding-inline: 10px;
+  }
+}
+@media (max-width: 365px) {
+  header {
+    gap: 4px;
+  }
+  nav {
+    gap: 3px;
+  }
+  nav .language {
+    padding-inline: 6px;
+  }
+  [role=tab] {
+    padding-inline: 6px;
+    font-size: 15px;
   }
 }

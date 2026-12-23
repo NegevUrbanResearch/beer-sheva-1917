@@ -1,0 +1,573 @@
+{
+  "timeline": {
+    "1917": "Spring 1917",
+    "1930": "1930",
+    "1948": "1948",
+    "today": "Today"
+  },
+  "ui": {
+    "city": "Beer Sheva",
+    "timeline": "Timeline",
+    "nav": "Explore",
+    "travel": "Travel mode",
+    "walk": "Walk",
+    "ride": "Ride",
+    "fly": "Fly",
+    "rideTitle": "Ride on horseback (R)",
+    "flyTitle": "Fly (F)",
+    "photos": "Photos",
+    "compare": "Compare historical photos",
+    "sounds": "Town sounds",
+    "help": "Guide and sources",
+    "language": "מעבר לעברית",
+    "scene": "Explore Beer Sheva. Use WASD to move and arrow keys to look.",
+    "map": "Map · M",
+    "atlas": "Town Map & Places",
+    "openMap": "Open Town Map & Places",
+    "north": "N",
+    "northUp": "north up",
+    "metres": "m",
+    "near": "Today · near",
+    "stop": "Stop following",
+    "follow": "Follow train",
+    "train": "Follow locomotive",
+    "places": "Places",
+    "move": "Drag to move",
+    "rise": "Rise",
+    "descend": "Descend",
+    "album": "Historical photographs",
+    "restore": "Return to previous view",
+    "previous": "Previous photograph",
+    "next": "Next photograph",
+    "opacity": "Opacity",
+    "zoom": "Zoom photo and scene",
+    "out": "Zoom out",
+    "reset": "Reset zoom",
+    "in": "Zoom in",
+    "explore": "Explore from here",
+    "close": "Close",
+    "loading": "Preparing the town…",
+    "loadFailed": "Unable to load the town. Check WebGL and reload the page.",
+    "switchFailed": "Unable to switch eras. Try again.",
+    "photoLoading": "Loading photograph…",
+    "photoFailed": "Photo unavailable. Open the title for the archive link.",
+    "walkHint": "WASD  Move     Drag  Look     R  Ride     F  Fly",
+    "rideHint": "WASD  Ride     Shift  Faster     R  Dismount",
+    "flyHint": "WASD  Move     Q / E  Down / up     F  Land",
+    "trainHint": "Drag to orbit     WASD or Esc to stop following",
+    "lookHint": "Drag to look around",
+    "welcome": "Welcome to Beer Sheva",
+    "moveCard": "Move & Explore",
+    "moveIntro": "Walk, ride a horse or fly over town. Drag to look around and move with WASD or the touch pad.",
+    "timeCard": "Time & Map",
+    "timeIntro": "Switch between 1917, 1930 and 1948. Open the map and choose a place to go there.",
+    "photoCard": "Photos & Guided Tour",
+    "photoIntro": "Compare 29 archival photographs with the town beneath them. A guided tour is coming soon.",
+    "start": "Start Exploring",
+    "tour": "Start Tour",
+    "soon": "Coming soon",
+    "replay": "Replay walkthrough",
+    "guide": "Guide",
+    "sources": "Sources",
+    "play": "Play town sounds",
+    "movement": "Move with WASD and hold Shift to speed up. Drag or use the arrows to look. Double-click to lock the pointer and press Esc to release it. Press H to hide or show controls.",
+    "modes": "Press R to ride or dismount and F to fly or land. In flight, E takes you up and Q takes you down.",
+    "touch": "On a touchscreen, use the round pad to move and drag the view to look around. Tap the arrows to change height in flight.",
+    "mapHelp": "Press M to open the map and choose a pin or place. Move to skip the flight.",
+    "trainHelp": "Select the locomotive on the map to follow the train. Drag to orbit it. Press Esc or WASD to stop following.",
+    "photoHelp": "In Photos, adjust opacity and open the title for the story and source. Tap to zoom and drag to pan. Choose × to return or press Esc to fly from the camera position.",
+    "ottoman": "Ottoman rule, spring 1917",
+    "early": "British Mandate, around 1930",
+    "late": "British Mandate, early 1948",
+    "map1917": "June 1917 map",
+    "aerial1917": "March aerial photograph",
+    "plan1930": "1928 tax map and 1930 town plan",
+    "aerial1948": "1945 and 1948 aerial photographs",
+    "notes1917": "The map and aerial photograph guide the streets. Later conservation records cannot establish which houses stood in spring. Courtyards, roofs, planting, the airfield and eastern routes are partly conjectural. November photographs postdate the battle. The train timetable, passing loop, timber crossing and carriage route are estimates.",
+    "notes1930": "Rail service ended in 1927. The plans document growth near the railway and market. The khan, warehouses and Allenby bust include conjectural details. Later photographs show buildings and stalls beyond the 1930 plan.",
+    "notes1948": "The scene predates the British withdrawal in May. It includes the 1942 police station and 1947 memorial. The print marked 1948 has no flight month. Building heights, courtyards and paving limits are estimates. An undated photograph guided the Bedouin market scene.",
+    "alignment": "Camera angles are estimates. In the east the historical map and railway bridge differ by about 200 metres. Modern street names appear within 25 metres, or for the nearest street in the garden.",
+    "credits": "Data and credits",
+    "terrain": "Terrain",
+    "streetSource": "Street coordinates also use data from Beer Sheva municipality.",
+    "download": "Download street data",
+    "archive": "Each photograph has its own date and credit. The people, vehicles and stall locations illustrate daily life.",
+    "audio": "The sounds are modern field recordings. The market voices were recorded in Gaza in 2016.",
+    "lighting": "Time of day",
+    "day": "Day",
+    "golden": "Golden",
+    "night": "Night",
+    "licenses": "Asset credits and licenses",
+    "project": "A research project by"
+  },
+  "places": {
+    "1917": {
+      "mosque": {
+        "name": "Great Mosque",
+        "pin": "Mosque",
+        "description": "Pairs of marble columns flank the south gate. Through it, worshippers entered the courtyard beside the domed prayer hall."
+      },
+      "garden": {
+        "name": "The Ottoman garden",
+        "pin": "Garden",
+        "description": "Paths crossed at a fountain in the middle of the garden. A circular walk linked the flower beds between the mosque and the government offices."
+      },
+      "market": {
+        "name": "Market Street",
+        "pin": "Market",
+        "description": "Shops opened straight onto the main street. A low curb separated the storefronts from the road where carts passed."
+      },
+      "orchard": {
+        "name": "Orange grove",
+        "pin": "Grove",
+        "description": "Rows of orange trees grew on the bank above the wadi, where the last blocks of houses gave way to farmland."
+      },
+      "station": {
+        "name": "Railway station",
+        "pin": "Station",
+        "description": "During the First World War, steam trains brought supplies to the Ottoman garrison in Beer Sheva. The passenger platform stood beside the stone station building."
+      },
+      "bridge": {
+        "name": "Railway bridge",
+        "pin": "Bridge",
+        "description": "Twenty stone arches carried the railway over Wadi Beer Sheva. The builders grouped five arches on the north side and fifteen on the south."
+      },
+      "well": {
+        "name": "Town wells",
+        "pin": "Wells",
+        "description": "Surveyors marked five wells around Beer Sheva in 1917. Water from the wells supplied both the town and the troops stationed here."
+      },
+      "airfield": {
+        "name": "Wartime airfield",
+        "pin": "Airfield",
+        "description": "In 1916, photographers recorded aircraft hangars and a camp outside Beer Sheva. A road linked the airfield to the town."
+      },
+      "residence": {
+        "name": "Governor’s residence",
+        "pin": "Residence",
+        "description": "The Ottoman governor could look out over the garden from an upstairs balcony. Four pointed arches framed the entrance below."
+      },
+      "palace": {
+        "name": "Government house",
+        "pin": "Saraya",
+        "description": "The Ottoman administration had its offices in the Saraya beside the garden. Three arches marked the entrance facing the road."
+      },
+      "palace-street": {
+        "name": "The road to the Saraya",
+        "pin": "Saraya road",
+        "description": "A narrow road ran along the garden fence to the government offices. Across the road, low rows of plants filled an open plot."
+      },
+      "fountain": {
+        "name": "Garden fountain",
+        "pin": "Fountain",
+        "description": "A tall column rose from the fountain basin where the garden paths met. It stood between the government offices and the mosque."
+      },
+      "court": {
+        "name": "Above the mosque courtyard",
+        "pin": "Courtyard",
+        "description": "An arcade shaded the entrance to the prayer hall. Across the open courtyard stood a low row of rooms."
+      },
+      "trestle": {
+        "name": "Timber railway bridge",
+        "pin": "Timber bridge",
+        "description": "Railway builders also used timber to cross dry channels. Diagonal braces held the tall wooden supports steady under the track."
+      },
+      "overview": {
+        "name": "Above the Old City",
+        "pin": "Old City",
+        "description": "The Ottomans laid out straight streets in a grid above the wadi. In spring 1917, open ground still separated much of the town from the railway."
+      }
+    },
+    "1930": {
+      "garden": {
+        "name": "Allenby Garden",
+        "pin": "Garden",
+        "description": "In March 1923 the town unveiled Avraham Melnikov’s bust of General Allenby. It stood on the old Ottoman fountain column."
+      },
+      "khan": {
+        "name": "Market khan",
+        "pin": "Khan",
+        "description": "By 1928 a new row of shops and a walled courtyard occupied this corner of the market. The arched storefronts faced the square."
+      },
+      "market-yard": {
+        "name": "Inside the khan",
+        "pin": "Courtyard",
+        "description": "Behind the shops, a narrow strip of shade ran along the edge of the courtyard. The center of the yard lay open to the sun."
+      },
+      "north": {
+        "name": "Houses near the railway",
+        "pin": "Houses",
+        "description": "Families built houses around courtyards on ground that lay open in 1917. The new blocks brought the town closer to the railway."
+      },
+      "main": {
+        "name": "Main Street",
+        "pin": "Main Street",
+        "description": "The broad main street led out of the government quarter past Allenby Garden and the shops, down toward the wadi."
+      },
+      "mosque": {
+        "name": "Great Mosque",
+        "pin": "Mosque",
+        "description": "During the British Mandate, worshippers from across the Negev continued to gather at the Ottoman mosque. Its minaret rose above the low roofs of the town."
+      },
+      "palace": {
+        "name": "The Ottoman Saraya",
+        "pin": "Saraya",
+        "description": "The three arches of the old Ottoman government house still faced the garden. Beyond them, a bust of the British general Allenby now stood among the trees."
+      },
+      "residence": {
+        "name": "Governor’s residence",
+        "pin": "Residence",
+        "description": "After British forces took Beer Sheva in 1917, a British staff officer moved into the Ottoman governor’s house beside the mosque."
+      },
+      "station": {
+        "name": "Former railway station",
+        "pin": "Station",
+        "description": "The last rail link, to Rafah, closed in 1927. The stone station and its empty platform still stood beside the track bed."
+      },
+      "warehouses": {
+        "name": "Goods yard",
+        "pin": "Warehouses",
+        "description": "The British dismantled the railway workshops. Two warehouses survived in the yard where trains once unloaded goods."
+      },
+      "tower": {
+        "name": "Railway water tower",
+        "pin": "Water tower",
+        "description": "Two tanks once held water for steam locomotives. They still stood high above the yard three years after rail service ended."
+      },
+      "bridge": {
+        "name": "Stone railway bridge",
+        "pin": "Bridge",
+        "description": "The British dismantled the railway south of Beer Sheva after the war. The stone arches still spanned the wadi."
+      },
+      "orchard": {
+        "name": "Orange grove",
+        "pin": "Grove",
+        "description": "As new houses went up toward the railway, orange trees still grew on the opposite side of town above the wadi."
+      },
+      "well": {
+        "name": "Town wells",
+        "pin": "Wells",
+        "description": "During the Mandate the municipality began pumping water from public wells to homes. Even with pipes, residents still faced shortages."
+      },
+      "overview": {
+        "name": "Above the Old City",
+        "pin": "Old City",
+        "description": "The streets still followed the Ottoman grid. By 1930 new courtyard houses filled some of the gaps between the center and the former railway."
+      }
+    },
+    "1948": {
+      "garden": {
+        "name": "Memorial garden",
+        "pin": "Garden",
+        "description": "In 1947 a stone memorial on a raised platform replaced the bust of Allenby and the old fountain column."
+      },
+      "tegart": {
+        "name": "Tegart police station",
+        "pin": "Police",
+        "description": "In 1942 the British built a fortified police station beside the government quarter. The gate led into a courtyard between two long wings."
+      },
+      "fort": {
+        "name": "Above the police station",
+        "pin": "Fort",
+        "description": "From above, a second yard comes into view behind the main courtyard. The two-storey wings overlook the garden across the street."
+      },
+      "paths": {
+        "name": "The four garden paths",
+        "pin": "Paths",
+        "description": "Four paths met at the new memorial. Two gates opened onto the streets around the garden."
+      },
+      "main": {
+        "name": "Main Street",
+        "pin": "Main Street",
+        "description": "By the closing years of the Mandate, a paved road ran past the garden and southeast toward the wadi."
+      },
+      "mosque": {
+        "name": "Great Mosque",
+        "pin": "Mosque",
+        "description": "For worshippers arriving from across the Negev, the minaret marked the mosque among the low houses. The new police fort stood nearby."
+      },
+      "khan": {
+        "name": "Market khan",
+        "pin": "Khan",
+        "description": "The arched shops along the khan faced the open livestock market. Every Wednesday traders came to Beer Sheva from across the Negev."
+      },
+      "square": {
+        "name": "Bedouin market square",
+        "pin": "Market",
+        "description": "On Wednesdays, Bedouin herders brought their flocks to town. Buyers gathered beside the khan to trade livestock and browse the cloth stalls."
+      },
+      "market-yard": {
+        "name": "Inside the khan",
+        "pin": "Courtyard",
+        "description": "A timber canopy shaded one side of the enclosed yard. Just beyond the shopfronts, the weekly market filled the square."
+      },
+      "north": {
+        "name": "Houses near the railway",
+        "pin": "Houses",
+        "description": "By the late Mandate, courtyard houses had spread toward the old railway. Patches of open land still separated the compounds."
+      },
+      "residence": {
+        "name": "School in the governor’s house",
+        "pin": "School",
+        "description": "The Ottoman governor once lived in this house beside the mosque. Under British rule it became a school for Bedouin girls."
+      },
+      "warehouses": {
+        "name": "Former goods yard",
+        "pin": "Warehouses",
+        "description": "Two long warehouses still marked the railway goods yard more than twenty years after the last trains ran."
+      },
+      "station": {
+        "name": "Former railway station",
+        "pin": "Station",
+        "description": "The British opened the line to Rafah in 1918 and closed it in 1927. By early 1948 the platform had stood empty for two decades."
+      },
+      "tower": {
+        "name": "Railway water tower",
+        "pin": "Water tower",
+        "description": "Steam locomotives once drew water here. The tower’s twin tanks still rose above the former station yard."
+      },
+      "bridge": {
+        "name": "Stone railway bridge",
+        "pin": "Bridge",
+        "description": "Decades after the rails came up, two groups of stone arches still marked the route of the Ottoman railway across Wadi Beer Sheva."
+      },
+      "well": {
+        "name": "Town wells",
+        "pin": "Wells",
+        "description": "The municipality fitted three public wells with pumps during the Mandate. Water reached homes through pipes, but shortages persisted."
+      },
+      "overview": {
+        "name": "Above the Old City",
+        "pin": "Old City",
+        "description": "In early 1948, before the British withdrawal in May, paved streets linked the market district to the mosque and the fortified police station."
+      }
+    }
+  },
+  "labels": {
+    "1917": {
+      "town": "Beer Sheva",
+      "district": "Old City",
+      "region": "Negev",
+      "garden": "The Ottoman garden",
+      "orchard": "Orange grove",
+      "wells": "Wells",
+      "crossings": "Railway bridge",
+      "market": "Market Street",
+      "buildings": {
+        "mosque": "Great Mosque",
+        "station": "Railway station",
+        "waterTower": "Railway water tower",
+        "hangar": "Wartime airfield",
+        "hospital": "Hospital area",
+        "residence": "Governor’s residence",
+        "gabled": "Gabled house",
+        "palace": "Government house"
+      },
+      "landmarks": {
+        "great-mosque": "Mosque",
+        "government-palace": "Saraya",
+        "garden-east.0.0": "Shops"
+      },
+      "tegart": "Tegart police station"
+    },
+    "1930": {
+      "town": "Beer Sheva",
+      "district": "Old City",
+      "region": "Negev",
+      "garden": "Allenby Garden",
+      "orchard": "Orange grove",
+      "wells": "Wells",
+      "crossings": "Former railway crossing",
+      "market": "Market Street",
+      "buildings": {
+        "mosque": "Great Mosque",
+        "station": "Former railway station",
+        "waterTower": "Railway water tower",
+        "hospital": "Hospital area",
+        "residence": "Governor’s residence",
+        "gabled": "Gabled house",
+        "palace": "The Ottoman Saraya",
+        "mandate-B5-3": "Market khan"
+      },
+      "landmarks": {
+        "great-mosque": "Mosque",
+        "government-palace": "Saraya",
+        "garden-east.0.0": "Shops",
+        "mandate-B5-3": "Khan"
+      },
+      "tegart": "Tegart police station"
+    },
+    "1948": {
+      "town": "Beer Sheva",
+      "district": "Old City",
+      "region": "Negev",
+      "garden": "Memorial garden",
+      "orchard": "Orange grove",
+      "wells": "Wells",
+      "crossings": "Former railway crossing",
+      "market": "Market Street",
+      "buildings": {
+        "mosque": "Great Mosque",
+        "station": "Former railway station",
+        "waterTower": "Railway water tower",
+        "hospital": "Hospital area",
+        "residence": "Former governor’s house",
+        "gabled": "Gabled house",
+        "mandate-B5-3": "Market khan"
+      },
+      "landmarks": {
+        "great-mosque": "Mosque",
+        "garden-east.0.0": "Shops",
+        "mandate-B5-3": "Khan"
+      },
+      "tegart": "Tegart police station"
+    }
+  },
+  "photos": {
+    "mosque": {
+      "title": "Ambulances at the Great Mosque",
+      "date": "November 1917",
+      "note": "Ambulances stand outside the mosque after the Battle of Beer Sheva. Behind them, round openings sit above the tall pairs of windows."
+    },
+    "residence": {
+      "title": "The gables on Main Street",
+      "date": "8 November 1917",
+      "note": "A row of wooden guards protects young trees along Main Street. Beyond them, two gables rise above the shopfronts."
+    },
+    "garden": {
+      "title": "A view across the Ottoman garden",
+      "date": "1917",
+      "note": "Across the garden from the mosque stands a house with a gabled roof. Farther right, a second planted plot separates the garden from a low house."
+    },
+    "garden-mosque": {
+      "title": "The mosque beyond the garden",
+      "date": "First World War",
+      "note": "The garden fence leads to the mosque gate. To the right, the sloping roof of the governor’s house rises above the enclosure."
+    },
+    "palace": {
+      "title": "A flag above the Saraya",
+      "date": "First World War",
+      "note": "A small flag flies over the Ottoman government offices. A narrow road leads to the three arches between the garden and a cultivated plot."
+    },
+    "fountain": {
+      "title": "At the garden fountain",
+      "date": "First World War",
+      "note": "The fountain column rises between the Saraya on the left and the mosque on the right. The narrow arches at the edge of the photograph mark the government entrance."
+    },
+    "market": {
+      "title": "The shops on Main Street",
+      "date": "30 October 1917, Australian War Memorial catalogue",
+      "note": "Shop doors line one side of the street, opposite a low curb. The archive dates this view to the day before the Battle of Beer Sheva."
+    },
+    "bridge": {
+      "title": "The railway bridge after the war",
+      "date": "March 1919",
+      "note": "The stone arches cross the wadi and meet a raised embankment on the far bank. This view shows the bridge two years after the spring of 1917."
+    },
+    "aerial": {
+      "title": "The Ottoman town from above",
+      "date": "1 March 1917",
+      "note": "Near the bottom of the photograph, a circular garden path breaks up the grid of straight streets. Beyond the last houses lies the wadi."
+    },
+    "portrait": {
+      "title": "Two men beside the mosque",
+      "date": "Undated, possibly before 1917",
+      "note": "Two men pose near the mosque gate. On the right, an arcade supports the balcony of the governor’s house."
+    },
+    "mosque-front": {
+      "title": "The mosque and its courtyard",
+      "date": "Around 1917",
+      "note": "The courtyard wall reaches only partway up the tall windows. Above the dome, a narrow balcony circles the minaret."
+    },
+    "station": {
+      "title": "A train at the platform",
+      "date": "First World War",
+      "note": "A train waits on the track beside the station. In the foreground, the main line runs past the platform."
+    },
+    "gateway": {
+      "title": "A ceremonial arch by the governor’s house",
+      "date": "1900–1915, Library of Congress catalogue",
+      "note": "A decorated arch spans the road for a ceremony. Beyond it stand two stone gateposts and the shuttered upper floor of the governor’s house."
+    },
+    "trestle": {
+      "title": "A timber railway crossing",
+      "date": "Around 1917",
+      "note": "Rows of timber posts carry the track across a dry channel. Diagonal beams form a series of crosses beneath the level deck."
+    },
+    "wadi": {
+      "title": "The southern streets and the wadi",
+      "date": "Around 1917",
+      "note": "The straight streets reach a fork at the eastern edge of town. Beyond the houses, deep shadows cover much of the streambed."
+    },
+    "arrival": {
+      "title": "Enver and Jamal Pasha enter Beer Sheva",
+      "date": "First World War",
+      "note": "A procession accompanies the two Ottoman leaders into town. Low walls and rows of poles line the route."
+    },
+    "main-street": {
+      "title": "Main Street past Allenby Garden",
+      "date": "1932",
+      "note": "Beyond the garden fence, the gabled house still overlooks the broad road down to the wadi. It also appears in photographs from 1917."
+    },
+    "market-air": {
+      "title": "The livestock market from the air",
+      "date": "1 August 1938",
+      "note": "Zoltan Kluger photographed the livestock market below the arches of the khan. Streets lead diagonally away from the square toward the center of town."
+    },
+    "allenby": {
+      "title": "Melnikov’s portrait of Allenby",
+      "date": "1923–1930",
+      "note": "Avraham Melnikov sculpted General Allenby in a peaked cap. The old fountain basin surrounds the base of the monument."
+    },
+    "mosque-skyline": {
+      "title": "The minaret on the skyline",
+      "date": "Around 1920–1933",
+      "note": "Beyond the roadside fence, the minaret rises above the low rooftops just left of center. This detail comes from one half of a stereo photograph."
+    },
+    "hebron-road": {
+      "title": "Approaching town on the Hebron road",
+      "date": "Late 1930s",
+      "note": "The road in the foreground turns toward town past cultivated fields and shops. The arches of the khan appear at the upper right."
+    },
+    "market-enclosure": {
+      "title": "The stock enclosure and the khan",
+      "date": "1938",
+      "note": "A fence separates the livestock market from the surrounding streets. Just above its right edge lies the open courtyard of the khan."
+    },
+    "tegart": {
+      "title": "The police fort across the garden",
+      "date": "After 1942, flight date unknown",
+      "note": "The two-storey wings of the British police station face the garden. The mosque stands to the right, across the road."
+    },
+    "civic": {
+      "title": "The mosque and the girls’ school",
+      "date": "Undated aerial photograph",
+      "note": "The mosque and the former governor’s house face the broad street. Under the Mandate, Bedouin girls attended school in the house."
+    },
+    "vertical": {
+      "title": "The police courtyards and garden paths",
+      "date": "Undated, matching a print marked 1948",
+      "note": "Two adjoining aerial photographs show both courtyards of the police fort. Across the street, four paths meet at the center of the garden."
+    },
+    "wide": {
+      "title": "The town at the bend of the wadi",
+      "date": "Undated, possibly 1945",
+      "note": "Straight streets divide the center into blocks. At the edge of town, roads fan out toward a broad bend in the wadi."
+    },
+    "frame-5093": {
+      "title": "Beer Sheva on survey frame 5093",
+      "date": "26 April 1945, date on film",
+      "note": "The town lies just right of center on this survey flight. The photograph predates the new stone memorial in the garden by two years."
+    },
+    "town-plan": {
+      "title": "The streets and the old railway grounds",
+      "date": "Marked 1948, month unknown",
+      "note": "The wide view takes in the former railway grounds beyond the town blocks. Trains had stopped running here more than twenty years earlier."
+    },
+    "market-1938": {
+      "title": "The market ten years earlier",
+      "date": "1 August 1938",
+      "note": "Zoltan Kluger photographed the open market beside the khan in 1938. By early 1948, houses stood beyond the blocks visible here."
+    }
+  }
+}

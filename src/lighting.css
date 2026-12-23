@@ -37,23 +37,18 @@
 @media (max-width: 1120px) {
   .lighting {
     position: fixed;
-    right: var(--right);
+    inset-inline-end: var(--end);
     top: calc(var(--top) + 52px);
   }
 }
 @media (max-width: 780px) {
   .lighting {
-    left: var(--left);
-    right: auto;
+    inset-inline-start: var(--start);
+    inset-inline-end: auto;
     top: calc(var(--top) + 96px);
   }
   .lighting label {
     min-height: 44px;
     font-size: 13px;
-  }
-}
-@media (pointer: coarse) and (max-width: 780px) {
-  body:has(nav .lighting) .locality {
-    top: calc(var(--top) + 155px);
   }
 }

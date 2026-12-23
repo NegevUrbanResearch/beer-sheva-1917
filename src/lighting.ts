@@ -7,6 +7,7 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js'
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js'
 import { civicGarden } from './garden'
+import { onLanguageChange, t } from './i18n'
 import { random, type Point, type Terrain } from './world'
 import './lighting.css'
 
@@ -42,13 +43,13 @@ export function mountLighting(signal: AbortSignal, invalidate: () => void) {
   const group = document.createElement('div')
   group.className = 'lighting'
   group.setAttribute('role', 'radiogroup')
-  group.setAttribute('aria-label', 'Time of day')
   group.onkeydown = event => {
     if (event.key.startsWith('Arrow')) event.stopPropagation()
   }
-  for (const time of times) {
+  const labels = times.map(time => {
     const label = document.createElement('label')
     const radio = document.createElement('input')
+    const text = document.createElement('span')
     radio.type = 'radio'
     radio.name = 'time'
     radio.value = time
@@ -58,9 +59,16 @@ export function mountLighting(signal: AbortSignal, invalidate: () => void) {
       syncUrl()
       invalidate()
     }
-    label.append(radio, presets[time].label)
+    label.append(radio, text)
     group.append(label)
+    return { time, text }
+  })
+  function translate() {
+    group.setAttribute('aria-label', t('lighting'))
+    for (const { time, text } of labels) text.textContent = t(time)
   }
+  translate()
+  onLanguageChange(translate, signal)
   document.querySelector('nav')!.prepend(group)
   signal.addEventListener('abort', () => group.remove(), { once: true })
   return { get time() { return selected }, syncUrl }
