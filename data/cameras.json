@@ -230,5 +230,37 @@
     "source":"https://commons.wikimedia.org/wiki/File:AN_AERIAL_VIEW_OF_BE%27ER_SHEVA._%D7%A6%D7%99%D7%9C%D7%95%D7%9D_%D7%90%D7%95%D7%99%D7%A8_%D7%A9%D7%9C_%D7%91%D7%90%D7%A8_%D7%A9%D7%91%D7%A2..jpg", "width":3072, "height":2048, "caption":0,
     "position":[649.188, 180.27, 458.251], "yaw":1.527876, "pitch":-0.222503, "roll":0.021044, "fov":22.55197,
     "note":"The khan overlooks the open market on the right. Kluger photographed the site in 1938. The later town extends beyond those blocks."
+  },
+  {
+    "era":"1930", "id":"serai-review", "title":"A guard of honour at the Serai", "image":"LOC-matpc-10391v.jpg", "public":true,
+    "credit":"Library of Congress · Matson Collection, 10391", "date":"16 November 1920",
+    "source":"https://hdl.loc.gov/loc.pnp/matpc.10391",
+    "width":1024, "height":760, "caption":0,
+    "position":[-358.70454,15.68292,121.08607], "yaw":2.0031727, "pitch":0.0206957, "roll":0.000732, "fov":36.093461,
+    "note":"A British flag flies above the three arches of the Serai. Soldiers lined the square for High Commissioner Herbert Samuel’s visit."
+  },
+  {
+    "era":"1930", "id":"mosque-assembly", "title":"A gathering by the Great Mosque", "image":"LOC-matpc-10393v.jpg", "public":true,
+    "credit":"Library of Congress · Matson Collection, 10393", "date":"16 November 1920",
+    "source":"https://hdl.loc.gov/loc.pnp/matpc.10393",
+    "width":1024, "height":763, "caption":0,
+    "position":[-355.35098,16.16314,30.06321], "yaw":2.8308006, "pitch":0.0408118, "roll":0.0027996, "fov":37.230789,
+    "note":"Spectators filled the open ground beside the mosque for Herbert Samuel’s visit. Strings of flags ran from the minaret to the courtyard walls."
+  },
+  {
+    "era":"1948", "id":"market-shade", "title":"Shade along the shopping street", "image":"JNF-025765.jpg", "public":true,
+    "credit":"Sternberg · Jewish National Fund, 025765", "date":"1 October 1946",
+    "source":"https://commons.wikimedia.org/wiki/File:באר_שבע_-_מראה-JNF025765.jpeg",
+    "width":500, "height":327, "caption":0,
+    "position":[-316.14289,13.65847,299.13689], "yaw":0.4551174, "pitch":-0.126866, "roll":0.012, "fov":36.904973,
+    "note":"Trees shaded the edges of the paved street. Pedestrians crossed between the shops and walked down the middle of the road."
+  },
+  {
+    "era":"1948", "id":"watering-place", "title":"Water for the flocks", "image":"JNF-025766.jpg", "public":true,
+    "credit":"Sternberg · Jewish National Fund, 025766", "date":"1 October 1946",
+    "source":"https://commons.wikimedia.org/wiki/File:באר_שבע_-_ליד_הבאר-JNF025766.jpeg",
+    "width":600, "height":390, "caption":0,
+    "position":[660.38013,3.56448,826.66466], "yaw":0.5743368, "pitch":-0.226, "roll":0.01, "fov":37.772175,
+    "note":"Livestock gathered at the long stone trough while sheep waited nearby. The rooftops of Beer Sheva rise beyond the well."
   }
 ]

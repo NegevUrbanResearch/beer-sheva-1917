@@ -14,7 +14,7 @@ assert.deepEqual(available.map(era => era.id), ['1917', '1930', '1948'])
 assert.deepEqual(catalog.filter(era => era.available === false).map(era => era.id), ['today'])
 const [spring] = available
 const allCameras = JSON.parse(await readFile('data/cameras.json', 'utf8'))
-assert.equal(allCameras.length, 29)
+assert.equal(allCameras.length, 33)
 
 function checkCopy(world, copy, lang) {
   const { era, config: { atlas } } = world

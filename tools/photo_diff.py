@@ -20,7 +20,49 @@ from skimage.feature import peak_local_max
 
 ROOT = Path(__file__).resolve().parents[1]
 
+# Read the JSON literal directly so a palette change cannot silently desync masks.
+_passes = (ROOT / 'src/capture_passes.ts').read_text(encoding='utf8')
+PALETTE, _ = json.JSONDecoder().raw_decode(_passes.split('export const PALETTE = ', 1)[1])
+
+
+def encode_depth(meters):
+    """RGB24, most significant byte first. Zero is sky, white is saturation."""
+    mm = np.floor(np.clip(np.asarray(meters) * 1000, 0, 0xffffff) + .5).astype(np.uint32)
+    return (mm[..., None] >> [16, 8, 0]).astype(np.uint8)
+
+
+def decode_depth(rgb):
+    """Axial view-space meters. Return zero for sky and saturated pixels."""
+    mm = np.asarray(rgb, dtype=np.uint32) @ np.array([65536, 256, 1], dtype=np.uint32)
+    return np.where(mm == 0xffffff, 0, mm) / 1000.
+
+
+def diagnostics(folder, load):
+    summary = {}
+    if (folder / 'semantic.png').exists():
+        rgb = np.asarray(load('semantic.png', Image.Resampling.NEAREST))
+        counts = {name: int(np.all(rgb == color, axis=-1).sum()) for name, color in PALETTE.items()}
+        summary['class_pixels'] = counts
+        summary['unclassified_pixels'] = int(rgb.shape[0] * rgb.shape[1] - sum(counts.values()))
+    if (folder / 'depth.png').exists():
+        meters = decode_depth(load('depth.png', Image.Resampling.NEAREST))
+        values = meters[meters > 0]
+        if values.size:
+            low, median, high = np.percentile(values, [2, 50, 98])
+            summary['depth_m'] = dict(p02=low, median=median, p98=high, pixels=values.size)
+            # Near is bright. Use a log ramp so the horizon does not hide street detail.
+            ramp = np.log1p(meters) / np.log1p(high)
+            preview = np.where(meters > 0, 255 - 230 * ramp.clip(0, 1), 0)
+            Image.fromarray(preview.astype(np.uint8)).save(folder / 'depth-preview.png')
+    if summary:
+        (folder / 'diagnostics.json').write_text(json.dumps(summary, indent=2) + '\n')
+
+
 REGIONS = {
+    'serai-review': {'arcade': (45, 235, 260, 430)},
+    'mosque-assembly': {'dome-and-minaret': (501, 67, 697, 355), 'court': (244, 348, 804, 467)},
+    'market-shade': {'shop-row': (160, 41, 447, 123), 'verges': (0, 10, 500, 159)},
+    'watering-place': {'well-and-trough': (94, 63, 353, 190)},
     'tegart': {'police-station': (640, 548, 834, 628), 'civic-quarter': (550, 556, 1049, 722)},
     'civic': {'mosque': (19, 276, 178, 412), 'garden': (208, 383, 535, 495)},
     'vertical': {'fort': (270, 779, 480, 979), 'garden': (341, 695, 501, 852),
@@ -154,11 +196,11 @@ def compare(camera, folder, grid):
             raise ValueError(f'{name} expected scan {size}, found {scan.size}')
         photo = scan.crop(frame)
 
-    def load(filename):
+    def load(filename, method=Image.Resampling.LANCZOS):
         with Image.open(folder / filename) as canvas:
             if abs(canvas.height - canvas.width * size[1] / width) > 1:
                 raise ValueError(f'{name} canvas aspect differs from the scan')
-            return canvas.convert('RGB').resize(size, Image.Resampling.LANCZOS).crop(frame)
+            return canvas.convert('RGB').resize(size, method).crop(frame)
 
     render, structural = load('canvas.png'), load('structural.png')
     gray = np.asarray(photo.convert('L'))
@@ -167,6 +209,11 @@ def compare(camera, folder, grid):
     if not model.any():
         raise ValueError(f'{name} render has no edges')
     render.save(folder / 'render.png')
+    diagnostics(folder, load)
+    pair = Image.new('RGB', (width * 2, height))
+    pair.paste(photo)
+    pair.paste(render, (width, 0))
+    pair.save(folder / 'comparison.png')
     Image.blend(photo.convert('RGB'), render, 0.5).save(folder / 'blend.png')
     Image.fromarray(overlay(gray, scan, model)).save(folder / 'overlay.png')
     scores = {}

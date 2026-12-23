@@ -262,8 +262,8 @@ def mandate_1948():
     scenery["lorry"].update(activity["lorry"])
     for key in ("groups", "square", "saloon"):
         scenery[key] = activity[key]
-    scenery["treeRows"] = [row for row in scenery["treeRows"]
-                           if row["road"] != "market-road" or row["segment"] != 0]
+    scenery["treeRows"] = [row for row in scenery["treeRows"] if row["road"] != "market-road"]
+    scenery["treeRows"].extend(changes["marketTreeRows"])
     atlas = config["atlas"]
     atlas.update(garden=changes["garden"], places=changes["places"])
     atlas["labels"]["garden"] = "Memorial garden"

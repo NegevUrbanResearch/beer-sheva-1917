@@ -323,6 +323,11 @@
     [[114.51, 227.56], [145.89, 256.51], [73.55, 334.95], [42.16, 306.0]],
     [[152.79, 260.69], [198.71, 303.04], [155.63, 346.25], [110.87, 304.97]]
   ],
+  "marketTreeRows": [
+    {"road":"market-road", "segment":1, "along":[15,25,34,44,54], "across":[-7.5,7.1], "height":7.2, "variation":2.1},
+    {"road":"market-road", "segment":2, "along":[5.8,14.5,24,35,46,56], "across":[-6.8,6.8], "height":7.7, "variation":1.8},
+    {"road":"market-road", "segment":3, "along":[20,29,38,47,56], "across":[-7.5,7.5], "height":6.1, "variation":1.6}
+  ],
   "trees": [
     ["tamarisk", 27.32, 317.42, 5.1],
     ["tamarisk", 34.3, 323.85, 4.2],

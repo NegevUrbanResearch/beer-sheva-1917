@@ -497,3 +497,57 @@ INCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL
 DAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
 FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
 OTHER DEALINGS IN THE FONT SOFTWARE.
+
+
+Street-level comparisons for the Mandate scenes
+
+The two Matson negatives show the High Commissioner's visit on 16 November
+1920. Both carry the date along the left edge. They precede the 1930 plan
+and the Allenby bust. Only permanent architecture informs the model. Neither
+the parade nor its decorations represent everyday activity in 1930.
+Series context: https://www.loc.gov/item/2019700797/
+Collection rights advisory: https://hdl.loc.gov/loc.pnp/res.258.mats
+
+photographs/LOC-matpc-10391v.jpg
+Guard of honour in front of the Serai, 16 November 1920.
+Library of Congress, Prints and Photographs Division, G. Eric and Edith
+Matson Photograph Collection, LC-DIG-matpc-10391. Uncropped service JPEG.
+No known restrictions on publication per LOC. No separate license claimed.
+https://hdl.loc.gov/loc.pnp/matpc.10391
+https://cdn.loc.gov/service/pnp/matpc/10300/10391v.jpg
+SHA-256 ccea49c7e8ef17a04d55ac8e4ccef6a6387566fdd0da1ecafbb4f1f9527c79b7
+
+photographs/LOC-matpc-10393v.jpg
+Gathering beside the Great Mosque, 16 November 1920.
+Library of Congress, Prints and Photographs Division, G. Eric and Edith
+Matson Photograph Collection, LC-DIG-matpc-10393. Uncropped service JPEG.
+No known restrictions on publication per LOC. No separate license claimed.
+https://hdl.loc.gov/loc.pnp/matpc.10393
+https://cdn.loc.gov/service/pnp/matpc/10300/10393v.jpg
+SHA-256 b275329b025fca027d09d3e0377474268415a9d5de38e2a9cce7f02d5cdfe88f
+
+photographs/JNF-025765.jpg
+באר שבע - מראה, 1 October 1946 (catalogue date).
+Sternberg (שטרנברג), Jewish National Fund photo archive, 025765.
+Wikimedia Commons 500 px thumbnail of the 600 × 392 scan, uncropped.
+The catalogue names the town, not the street. The view along Market Road
+toward the civic quarter is inferred from the paving, shop row, trees
+and distant two-storey mass. Individual shop identities are unknown.
+Commons marks this photograph PD-Israel. US status unverified.
+Check rights before publication. No worldwide open license claimed.
+https://commons.wikimedia.org/wiki/File:באר_שבע_-_מראה-JNF025765.jpeg
+https://thumb.wikimedia.org/wikipedia/commons/thumb/d/da/%D7%91%D7%90%D7%A8_%D7%A9%D7%91%D7%A2_-_%D7%9E%D7%A8%D7%90%D7%94-JNF025765.jpeg/500px-%D7%91%D7%90%D7%A8_%D7%A9%D7%91%D7%A2_-_%D7%9E%D7%A8%D7%90%D7%94-JNF025765.jpeg
+SHA-256 c7db7e2a351be77c2502d9e00fe4961f9e8442bc5edc707dfcd93468394c0658
+
+photographs/JNF-025766.jpg
+באר שבע - ליד הבאר, 1 October 1946 (catalogue date).
+Sternberg (שטרנברג), Jewish National Fund photo archive, 025766.
+Wikimedia Commons original 600 × 390 JPEG. The catalogue names no well.
+The southeast approach and the choice of mapped well are inferred from
+the far-left skyline and open ground. The arched housing, beam and trough
+follow the photograph. Their dimensions and orientation are estimates.
+Commons marks this photograph PD-Israel. US status unverified.
+Check rights before publication. No worldwide open license claimed.
+https://commons.wikimedia.org/wiki/File:באר_שבע_-_ליד_הבאר-JNF025766.jpeg
+https://upload.wikimedia.org/wikipedia/commons/7/74/%D7%91%D7%90%D7%A8_%D7%A9%D7%91%D7%A2_-_%D7%9C%D7%99%D7%93_%D7%94%D7%91%D7%90%D7%A8-JNF025766.jpeg
+SHA-256 1302778274489f60fc1c0fdc396fae30f40a179730b25fc554a46f76bebc4de0
