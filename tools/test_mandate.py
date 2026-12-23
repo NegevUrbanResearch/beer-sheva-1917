@@ -21,6 +21,7 @@ class MandateTest(unittest.TestCase):
             "main-street": "1932", "market-air": "1 August 1938",
             "allenby": "1923–1930", "mosque-skyline": "About 1920–1933",
             "hebron-road": "Late 1930s", "market-enclosure": "1938",
+            "serai-review": "16 November 1920", "mosque-assembly": "16 November 1920",
         })
         credits = (OUTPUT / "THIRD_PARTY.txt").read_text("utf8").split("\n\n")
         for camera in photos:

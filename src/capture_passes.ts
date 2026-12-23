@@ -147,7 +147,8 @@ export function capturePass(mode: 'semantic' | 'depth', scene: T.Scene, { world,
         if (!(mesh instanceof T.Mesh)) return
         const replace = (original: T.Material) => {
           collect(original)
-          if (original.transparent && !original.depthWrite) mesh.visible = false
+          // Pedestrians reset contact-shadow visibility every frame.
+          if (original.transparent && !original.depthWrite) mesh.layers.disableAll()
           let category = group
           if (mesh.name === 'vegetation') category = 'vegetation'
           else if (mesh.name === 'trough-water') category = 'water'
