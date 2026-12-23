@@ -18,12 +18,12 @@ Full Phase 4 overnight logs and audit verdicts live in [overnight-report.md](ove
 
 ## Immediate Next Steps
 
-**Phase 5 · Wave 2** is **merged and verified on `main` (`c0d289a`)** (not yet pushed to `origin` or deployed to `gh-pages`):
+**Phase 5 · Wave 2** is **merged and verified on `main` (`c0d289a`)**, plus the **Wave 2 UX polish pass (`4948290`)** is committed on `main` (not yet pushed to `origin` or deployed to `gh-pages`):
 1. **PR 3 · `feat/seamless-eras-evolution` (`ac3fc86`, merge `18845a5`):** **Merged.** Stay-in-place instant era switching, preloaded payloads, persistent single `AudioContext` crossfade (350 ms), live 60 FPS Map scrubber, bilingual Evolution mode (Map + 3D Aerial story pins), 6-stop Guided Tour wired to `[data-slot="guided-tour"]`, aerial landmark labels, softened night glare, and Fix 1 for `390px` Hebrew map leader-line clearance + `200 מ׳` / `500 מ׳` bidi scale bar.
 2. **PR 4 · `feat/cv-tools-street-anchors` (`9341eed`, merge `c0d289a`):** **Merged.** Three.js `?capture=semantic` / `?capture=depth` passes (contact-shadow discs excluded via render layers), `tools/facade_rectify.py`, `tools/epipolar.py`, `tools/gpu_vision.py`, 7 CPU unit tests (`tools/test_cv_tools.py`), **4 new street-level anchors** (`serai-review`, `mosque-assembly` dated 16 Nov 1920; `market-shade`, `watering-place` dated 1 Oct 1946; **33 cameras total**: 16/8/9) with verified SHA-256 hashes, and street-level refinements (Serai shutters, Market Road shop/counter/trees, covered well `16.25 px → 4.92 px` Chamfer).
-3. **Merged `main` verification (`c0d289a`):** Passed `npm test` (40/40 Python, `tsc`, railway), `npm run build` (379 ms), `browser.mjs` (33/33 overlays ≤ `0.017 CSS px`, guided-tour enabled), and `node tools/eras.mjs` (44 switches, 1 persistent `AudioContext`, zero leaks).
+3. **UX polish pass (`4948290`):** Kept all 3 catalog eras warm with idle background shader prewarming + 250 ms crossfade (constant WebGL counts, zero fixture leaks); replaced Map year slider with 3-button segmented control (`1917 | 1930 | 1948`); moved **Changes / שינויים** inside Map with *"View changes in 3D"* button + compact 3D *"Exit changes"* pill; defaulted sound ON (auto-unlocking on first gesture, persisting explicit mute in `br7-sound`); added touch-clean Hebrew/English copy with zero desktop key hints on phones; fixed desktop `Q / E Down / Up`. Passed `npm test` (40/40), `npm run build`, `npm run test:browser` (33/33 overlays, 44 switches), and `node tools/sound.mjs` (5/5).
 
-Review live on `http://localhost:5173/`, then decide on follow-up polish, Phase 6 (`Today`), and whether to push/publish to `gh-pages`.
+Review live on `http://localhost:5173/`, then decide on follow-up polish, additional street-level Mandate photo sourcing, Phase 6 (`Today`), and whether to push/publish to `gh-pages`.
 
 ## Phase 4 Evidence Summary
 
