@@ -138,17 +138,6 @@ function payload(era: string) {
   ])
 }
 
-export function preload(eras: string[]) {
-  async function warm(era: string) {
-    const { config: { models, scenery } } = await snapshot(era)
-    const paths = [...Object.values(models), scenery.lorry?.model, scenery.saloon?.model, scenery.square?.sheepModel]
-    await Promise.all([payload(era), ...paths.map(path => path && binary.loadAsync('./' + path))])
-  }
-  const start = () => Promise.allSettled(eras.map(warm))
-  if (window.requestIdleCallback) window.requestIdleCallback(start, { timeout: 2000 })
-  else setTimeout(start, 0)
-}
-
 export async function load(era: string) {
   const [cachedWorld, grid, surfaceImage, landformsImage] = await payload(era)
   const world = { ...cachedWorld }

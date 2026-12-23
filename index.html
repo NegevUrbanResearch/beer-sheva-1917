@@ -68,7 +68,7 @@
         <button id="language" class="language" dir="ltr" data-aria="language"><span lang="he">עב</span> / <span lang="en">EN</span></button>
       </nav>
       <div id="journeys" hidden>
-        <button id="evolution" data-slot="evolution" data-text="changes" aria-pressed="false"></button>
+        <button id="exit-changes" data-text="exitChanges" hidden></button>
         <button id="tour-start" data-text="guidedTour"></button>
       </div>
     </header>
@@ -158,16 +158,13 @@
       </div>
       <section id="atlas" hidden>
         <h2 data-text="atlas">מפת העיר ואתרים</h2>
-        <div id="scrub">
-          <div dir="ltr">
-            <input id="era-range" type="range" min="0" max="2" step="0.01" value="0" data-aria="timeline" />
-            <div id="era-ticks">
-              <button data-year="1917">1917</button>
-              <button data-year="1930">1930</button>
-              <button data-year="1948">1948</button>
-            </div>
+        <div id="map-controls">
+          <div id="era-ticks" role="group" data-aria="timeline">
+            <button data-year="1917"></button>
+            <button data-year="1930"></button>
+            <button data-year="1948"></button>
           </div>
-          <button id="map-evolution" data-slot="evolution" data-text="changes" aria-pressed="false"></button>
+          <button id="map-evolution" data-slot="evolution" data-text="changes" aria-pressed="false" aria-controls="map-changes"></button>
         </div>
         <div id="plan">
           <canvas data-aria="northUp"></canvas>
@@ -177,8 +174,11 @@
             <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#engine"/></svg>
           </button>
         </div>
-        <div id="map-legend" class="legend" hidden></div>
-        <section id="map-story" class="story" hidden></section>
+        <div id="map-changes" hidden>
+          <div id="map-legend" class="legend"></div>
+          <button id="view-changes" data-text="viewChanges"></button>
+          <section id="map-story" class="story" hidden></section>
+        </div>
         <button id="follow"><svg width="22" height="22" aria-hidden="true"><use href="#engine"/></svg><span data-text="follow">מעקב אחר הרכבת</span></button>
         <div id="list" role="group" data-aria="places"></div>
         <footer><a dir="ltr" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a></footer>

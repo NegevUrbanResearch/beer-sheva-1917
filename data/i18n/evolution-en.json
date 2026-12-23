@@ -1,9 +1,11 @@
 {
   "ui": {
     "photoIntro": "Compare archival photographs with the 3D streets, or take a six-stop tour through three eras.",
-    "timeIntro": "Switch years to see the same spot in another era. On the map, drag the timeline to watch the town grow.",
+    "timeIntro": "Switch years to see the same spot in another era. On the map, select Changes to see how the town grew.",
     "guidedTour": "Guided tour",
     "changes": "Changes",
+    "viewChanges": "View changes in 3D",
+    "exitChanges": "Exit changes",
     "why": "What changed and why?",
     "tourBack": "Previous",
     "tourNext": "Next",

@@ -14,6 +14,7 @@ import { carriage } from './carriage'
 import { pedestrians } from './pedestrians'
 import { street } from './street'
 import { train } from './train'
+import { mount } from './mount'
 
 function poses(group: T.Group) {
   const figure = group.children[0]
@@ -81,7 +82,9 @@ export function createRenderer(canvas: HTMLCanvasElement, structural = false, ca
 
 export type EraLayer = Awaited<ReturnType<typeof createEraLayer>>
 
-export async function createEraLayer({ renderer, post, mode }: ReturnType<typeof createRenderer>, era: string) {
+export async function createEraLayer(
+  { renderer, post, mode }: ReturnType<typeof createRenderer>, era: string, idle?: () => Promise<void>,
+) {
   const camera = new T.PerspectiveCamera(65, 1, 0.14, 9700)
   const scene = new T.Scene()
   const loader = new GLTFLoader()
@@ -111,15 +114,19 @@ export async function createEraLayer({ renderer, post, mode }: ReturnType<typeof
     })
   }
   world.tracks = railPaths(world.tracks)
+  if (idle) await idle()
   const { sky: updateLandscape, groundMaterial, textures } = landscape(scene, terrain)
   const pass = mode && capturePass(mode, scene, terrain)
   pass?.mark('terrain')
   const daily = new T.Group()
+  if (idle) await idle()
   const wall = structures(scene, daily, terrain, annex.scene, cloth?.scene)
   const fort = world.config.tegart && policeStation(scene, height, world.config.tegart)
   pass?.mark('building_wall')
+  if (idle) await idle()
   const { floor, main, route } = railway(scene, world, height, groundMaterial)
   pass?.mark('railway_bridge')
+  if (idle) await idle()
   const { obstacle, gravel } = planting(scene, terrain, gardener?.scene, fountain?.scene, cloth?.scene.position, main)
   pass?.mark('fence_wall')
   function sky(lens: T.PerspectiveCamera) {
@@ -130,6 +137,7 @@ export async function createEraLayer({ renderer, post, mode }: ReturnType<typeof
   }
   if (gardener) daily.add(gardener.scene)
   if (cloth) daily.add(cloth.scene)
+  if (idle) await idle()
   const parked = carriage(daily, terrain, {
     coach: coach?.scene, donkey: donkey?.scene, truck: truck?.scene, car: car?.scene, sheep: sheep?.scene,
   })
@@ -181,10 +189,20 @@ export async function createEraLayer({ renderer, post, mode }: ReturnType<typeof
   }
 
   const sound = soundscape(camera, terrain, trains?.locomotive)
-  const lifetime = new AbortController()
+  let horse: ReturnType<typeof mount> | undefined
+  function ridingHorse() {
+    if (!horse) {
+      horse = mount(camera)
+      lighting.setup?.(horse.root)
+      camera.add(horse.root)
+      scene.add(camera)
+    }
+    return horse
+  }
+  let disposed = false
   function dispose() {
-    if (lifetime.signal.aborted) return
-    lifetime.abort()
+    if (disposed) return
+    disposed = true
     lighting.dispose?.()
     const maps = new Set<T.Texture>(textures)
     const geometry = new Set<T.BufferGeometry>()
@@ -207,11 +225,10 @@ export async function createEraLayer({ renderer, post, mode }: ReturnType<typeof
     }
     for (const buffer of geometry) buffer.dispose()
     scene.clear()
-    renderer.renderLists.dispose()
-    return sound.dispose()
+    sound.dispose()
   }
   return {
     camera, scene, daily, terrain, sky, solid, floor, animate, trains, sound, lighting,
-    signal: lifetime.signal, dispose,
+    ridingHorse, dispose,
   }
 }

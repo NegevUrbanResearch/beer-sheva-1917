@@ -195,6 +195,15 @@ export function createPostPipeline(renderer: T.WebGLRenderer) {
   composer.addPass(color)
   return {
     pmrem,
+    offscreen<R>(draw: () => R) {
+      const previous = renderer.getRenderTarget()
+      try {
+        renderer.setRenderTarget(composer.readBuffer)
+        return draw()
+      } finally {
+        renderer.setRenderTarget(previous)
+      }
+    },
     draw(scene: T.Scene, camera: T.PerspectiveCamera, time: Time, archival = false) {
       const { width, height } = renderer.domElement
       if (composer.readBuffer.width !== width || composer.readBuffer.height !== height)
@@ -207,8 +216,6 @@ export function createPostPipeline(renderer: T.WebGLRenderer) {
       composer.render()
     },
     release() {
-      // Keep the passes and LUT data, but release all uploaded targets and
-      // fullscreen geometry before the next era starts using this renderer.
       composer.dispose()
       bloom.dispose()
       output.dispose()
@@ -390,7 +397,6 @@ export function lightEra(renderer: T.WebGLRenderer, post: ReturnType<typeof crea
       light.color.setHex(preset.sun)
       light.intensity = preset.intensity
     }
-    renderer.toneMappingExposure = preset.exposure
     fill.color.setHex(preset.fill)
     fill.groundColor.setHex(preset.ground)
     fill.intensity = preset.ambient
@@ -398,7 +404,6 @@ export function lightEra(renderer: T.WebGLRenderer, post: ReturnType<typeof crea
     stars.visible = night
     // Keep PointLights always visible so Three.js never recompiles scene shaders on Night toggle.
     lamps.setNight(night)
-    windowLight.value = night ? 1 : 0
     uniforms.sunPosition.value.copy(direction)
     if (night) uniforms.sunPosition.value.y = -0.25
     uniforms.rayleigh.value = preset.rayleigh
@@ -423,6 +428,8 @@ export function lightEra(renderer: T.WebGLRenderer, post: ReturnType<typeof crea
     const time = archival ? 'day' : selected
     const changed = current !== time
     if (changed) apply(time)
+    renderer.toneMappingExposure = presets[time].exposure
+    windowLight.value = time === 'night' ? 1 : 0
     const strength = animate && !archival ? 1 : 0
     const windChanged = motionStrength.value !== strength
     motionStrength.value = strength
@@ -441,7 +448,13 @@ export function lightEra(renderer: T.WebGLRenderer, post: ReturnType<typeof crea
     sky.dispose()
     scene.environment = null
     for (const env of Object.values(environments)) env?.dispose()
-    post.release()
   }
-  return { renderFrame, setup, dispose }
+  function warm(time: Time) {
+    apply(time)
+    sky.position.copy(camera.position)
+    stars.position.copy(camera.position)
+    update(true)
+    return post.offscreen(() => renderer.compileAsync(scene, camera))
+  }
+  return { renderFrame, setup, dispose, warm }
 }

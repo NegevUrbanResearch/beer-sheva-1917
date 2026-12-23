@@ -80,6 +80,13 @@ canvas {
 #scene:active {
   cursor: grabbing;
 }
+#era-fade {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100dvh;
+  pointer-events: none;
+}
 header,
 #location {
   position: fixed;
@@ -1098,6 +1105,14 @@ body:has(#album:not([hidden])) > :is(header, #location, #hint, #stick, #vertical
 #journeys button {
   padding-inline: 13px;
 }
+#exit-changes {
+  border-radius: 999px;
+  background: var(--gold);
+  color: #17211f;
+}
+#exit-changes:hover {
+  background: #ffeac6;
+}
 #visit {
   background: none;
   color: var(--gold);
@@ -1119,7 +1134,7 @@ body:has(dialog[open]) #aerial,
 body.clean #aerial,
 body:has(#album:not([hidden])) #aerial,
 body:has(#unfollow:not([hidden])) #journeys,
-body:has(#air-legend:not([hidden])) #hint {
+body:has(#exit-changes:not([hidden])) #hint {
   display: none;
 }
 body:has(#tour:not([hidden])) header {
@@ -1248,47 +1263,41 @@ body:has(#tour:not([hidden])) #scene {
 }
 #plan { grid-area: 2 / 1 / 4; }
 #list { grid-area: 3 / 2; }
-#scrub {
+#map-controls {
   display: flex;
-  gap: 14px;
+  gap: 8px;
   align-items: center;
   grid-area: 2 / 2;
 }
-#scrub > div { flex: 1; min-width: 0; }
-#era-range {
-  display: block;
-  accent-color: var(--gold);
-  margin: 0 15px;
-  width: calc(100% - 30px);
-  height: 26px;
-  cursor: pointer;
-  touch-action: none;
-}
 #era-ticks {
   display: flex;
-  justify-content: space-between;
+  flex: 1;
+  padding: 4px;
+  background: var(--ink);
+  border-radius: 12px;
 }
 #era-ticks button {
+  flex: 1 0 auto;
   padding: 0 6px;
-  min-height: 32px;
-  background: transparent;
+  border-radius: 8px;
   font-variant-numeric: tabular-nums;
-  color: #dbe4dd;
-}
-#era-ticks [aria-current] {
-  color: var(--gold);
-  text-decoration: underline;
-  text-underline-offset: 4px;
 }
 #map-evolution {
+  padding-inline: 12px;
   background: #324e47;
 }
 #map-evolution[aria-pressed=true] { background: var(--gold); }
-#map-legend, #map-story {
+#map-changes:not([hidden]) {
   grid-area: 3 / 2;
-  align-self: start;
+  display: grid;
+  align-content: start;
+  gap: 16px;
 }
-#map-story { margin-top: 92px; }
+#view-changes {
+  background: #8fe7c1;
+  color: #11241f;
+}
+#view-changes:hover { background: #b7ffde; }
 #atlas.changes :is(#list, #follow) { display: none; }
 #atlas footer { grid-row: 4; }
 @media (max-width: 1120px) and (min-width: 781px) {
@@ -1322,6 +1331,29 @@ body:has(#tour:not([hidden])) #scene {
   #tour p, .story p { font-size: 15px; }
   .tour-actions button { padding-inline: 12px; }
 }
+@media (min-width: 366px) and (max-width: 780px) {
+  #journeys #exit-changes {
+    position: fixed;
+    top: calc(var(--top) + 48px);
+    inset-inline-end: var(--end);
+    min-height: 44px;
+  }
+}
+@media (pointer: coarse) and (orientation: portrait) and (min-height: 640px) {
+  #hint {
+    display: block;
+    inset-inline: var(--start) var(--end);
+    margin-inline: auto;
+    width: fit-content;
+    transform: none;
+    text-align: center;
+    white-space: normal;
+    bottom: auto;
+  }
+  #hint, body:has(#ride[aria-pressed=true]) #hint {
+    top: calc(var(--top) + 156px);
+  }
+}
 @media (pointer: coarse) {
   button, .lighting label, .lighting input {
     -webkit-tap-highlight-color: transparent;
@@ -1329,16 +1361,17 @@ body:has(#tour:not([hidden])) #scene {
   button:active { filter: brightness(1.15); }
 }
 @media (max-width: 680px) {
-  #scrub { grid-area: 2 / 1; }
+  #map-controls { grid-area: 2 / 1; }
   #plan { grid-area: 3 / 1; }
-  #follow, #map-legend { grid-area: 4 / 1; }
-  #list, #map-story { grid-area: 5 / 1; }
-  #map-story { margin-top: 0; }
+  #follow { grid-area: 4 / 1; }
+  #list { grid-area: 5 / 1; }
+  #map-changes:not([hidden]) { grid-area: 4 / 1 / 6; gap: 9px; }
   #map-legend { font-size: 13px; gap: 4px 12px; }
   #atlas footer { grid-row: 6; }
-  #atlas.changes:not([hidden]) { grid-template-rows: auto auto minmax(300px, 51%) auto 1fr auto; }
+  #atlas.changes:not([hidden]) { grid-template-rows: auto auto minmax(300px, 46%) auto 1fr auto; }
 }
 @media (max-width: 365px) {
   #journeys:not([hidden]) { top: 154px; }
   #air-legend { top: calc(var(--top) + 211px); }
+  #hint, body:has(#ride[aria-pressed=true]) #hint { top: calc(var(--top) + 211px); }
 }

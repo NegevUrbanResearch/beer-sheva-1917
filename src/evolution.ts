@@ -120,16 +120,17 @@ function footprints({ world, height }: Terrain) {
   return group
 }
 
-export function aerial({ camera, scene, terrain, signal }: EraLayer, invalidate: () => void) {
+const overlays = new WeakMap<T.Scene, T.Group>()
+
+export function aerial({ camera, scene, terrain }: EraLayer, signal: AbortSignal, invalidate: () => void) {
   const { world, height } = terrain
   const root = document.getElementById('aerial')!
   const labels = document.getElementById('air-labels')!
   const pins = document.getElementById('air-pins')!
   const legend = document.getElementById('air-legend')!
   const popup = document.getElementById('air-story')!
-  const toggle = document.getElementById('evolution')!
-  let overlay: T.Group | undefined
-  let enabled = toggle.getAttribute('aria-pressed') === 'true'
+  const exit = document.getElementById('exit-changes')!
+  let overlay = overlays.get(scene)
   let markers: { node: HTMLElement; point: T.Vector3 }[] = []
   function translate() {
     renderLegend(legend)
@@ -151,8 +152,7 @@ export function aerial({ camera, scene, terrain, signal }: EraLayer, invalidate:
   translate()
   onLanguageChange(translate, signal)
   function set(active: boolean) {
-    enabled = active
-    toggle.setAttribute('aria-pressed', String(active))
+    exit.hidden = !active
     if (!active) {
       popup.hidden = true
       pins.querySelector('[aria-expanded=true]')?.setAttribute('aria-expanded', 'false')
@@ -161,9 +161,11 @@ export function aerial({ camera, scene, terrain, signal }: EraLayer, invalidate:
   }
   const projected = new T.Vector3()
   function update(visible: boolean) {
+    const enabled = !exit.hidden
     root.hidden = !visible
     if (enabled && visible && !overlay) {
       overlay = footprints(terrain)
+      overlays.set(scene, overlay)
       scene.add(overlay)
     }
     if (overlay) overlay.visible = visible && enabled
@@ -186,6 +188,9 @@ export function aerial({ camera, scene, terrain, signal }: EraLayer, invalidate:
       node.style.top = y + 'px'
     }
   }
-  signal.addEventListener('abort', () => { root.hidden = true }, { once: true })
-  return { set, update, get enabled() { return enabled } }
+  signal.addEventListener('abort', () => {
+    root.hidden = true
+    if (overlay) overlay.visible = false
+  }, { once: true })
+  return { set, update, get enabled() { return !exit.hidden } }
 }

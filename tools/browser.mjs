@@ -120,6 +120,26 @@ function observeLens() {
   }
 }
 
+const shortcuts = /WASD|·\s*M\b|\b(?:Esc|Escape|Shift|M|R|F|Q|E|H)\b|arrow keys|double-click|מקשי/
+async function checkTouchHud(page, label) {
+  assert.equal(await page.locator('#open-map .map-label').innerText(), label)
+  assert.ok(await page.locator('#hint').isVisible())
+  assert.doesNotMatch(await page.locator('body').innerText(), shortcuts)
+  const descriptions = await page.locator('#scene, #ride, #fly, #open-map').evaluateAll(nodes =>
+    nodes.flatMap(node => [node.title, node.getAttribute('aria-label'), node.getAttribute('aria-keyshortcuts')]))
+  assert.doesNotMatch(descriptions.join(' '), shortcuts)
+}
+
+async function checkGuide(page, touch) {
+  const guide = page.locator('#guide')
+  assert.ok(await guide.isVisible())
+  if (!touch) return assert.match(await guide.innerText(), /WASD/)
+  assert.doesNotMatch(await guide.innerText(), shortcuts)
+  for (const key of ['movement', 'modes']) assert.ok(await guide.locator(`[data-text="${key}"]`).isHidden())
+  for (const key of ['touch', 'mapHelp', 'trainHelp', 'photoHelp'])
+    assert.ok(await guide.locator(`[data-text="${key}"]`).isVisible())
+}
+
 async function open(options) {
   const page = await browser.newPage(options)
   await page.addInitScript(observeLens)
@@ -150,9 +170,13 @@ async function open(options) {
     return [...document.styleSheets].every(sheet => [...sheet.cssRules].every(rule => !banned.test(rule.cssText))) &&
       [...document.querySelectorAll('*')].every(node => !banned.test(getComputedStyle(node).fontFamily))
   }))
+  if (options.hasTouch) assert.doesNotMatch(await intro.innerText(), shortcuts)
+  else assert.match(await intro.innerText(), /WASD/)
   await capture(page, prefix + 'walkthrough-he')
   await intro.locator('.language').click()
   assert.equal(await intro.locator('#start-exploring').innerText(), 'Start Exploring')
+  if (options.hasTouch) assert.doesNotMatch(await intro.innerText(), shortcuts)
+  else assert.match(await intro.innerText(), /WASD/)
   await capture(page, prefix + 'walkthrough-en')
   await intro.locator('#start-exploring').click()
   await intro.waitFor({ state: 'hidden' })
@@ -163,6 +187,12 @@ async function open(options) {
   await page.waitForSelector('#scene[data-view]')
   assert.ok(await page.locator('#walkthrough').isHidden())
   assert.ok(await page.locator('html[lang="en"][dir="ltr"]').count())
+  assert.ok(await page.locator('#speaker[aria-pressed=true]').isVisible())
+  if (options.hasTouch) await checkTouchHud(page, 'Map')
+  else {
+    assert.equal(await page.locator('#open-map .map-label').innerText(), 'Map · M')
+    assert.match(await page.locator('#hint').textContent(), /WASD/)
+  }
   return page
 }
 
@@ -189,6 +219,7 @@ const distance = (a, b) => Math.hypot(a[0] - b[0], a[2] - b[2])
 
 const osm = 'a[href="https://www.openstreetmap.org/copyright"]'
 async function checkLanguage(page, prefix) {
+  const touch = prefix === 'touch-'
   const home = await view(page)
   const scene = await page.locator('#scene').elementHandle()
   const toggle = page.locator('nav #language')
@@ -200,10 +231,12 @@ async function checkLanguage(page, prefix) {
   assert.equal(new URL(page.url()).searchParams.get('lang') ?? 'he', 'he')
   assert.equal(await page.locator('#near').textContent(), he.places['1917'].mosque.name)
   assert.equal(await page.locator('#today bdi').textContent(), 'העצמאות')
+  if (touch) await checkTouchHud(page, 'מפה')
+  else assert.equal(await page.locator('#open-map .map-label').innerText(), 'מפה · M')
   await capture(page, prefix + 'home-he')
   await page.locator('#help').click()
   assert.deepEqual(await page.getByRole('tab').allInnerTexts(), ['מדריך', 'מקורות'])
-  assert.ok(await page.locator('#guide').isVisible())
+  await checkGuide(page, touch)
   await capture(page, prefix + 'guide-he')
   await page.locator('#sources-tab').click()
   assert.equal(await page.locator('#sources-tab').getAttribute('aria-selected'), 'true')
@@ -218,6 +251,7 @@ async function checkLanguage(page, prefix) {
   await capture(page, prefix + 'sources-en')
   await page.locator('#guide-tab').click()
   assert.ok(await page.locator('#sources').isHidden())
+  await checkGuide(page, touch)
   await capture(page, prefix + 'guide-en')
   await page.locator('#replay').click()
   await page.locator('#walkthrough[open]').waitFor()
@@ -445,6 +479,7 @@ try {
   await page.waitForTimeout(220)
   assert.ok((await view(page))[4] < turned[4] - 0.12, 'Drag to look')
   await page.keyboard.press('f')
+  assert.match(await page.locator('#hint').textContent(), /Q \/ E  Down \/ Up/)
   const high = await travel(page, 'e', 1450)
   assert.ok(high[5] > 12, 'Rise')
   await capture(page, 'flight')
@@ -515,7 +550,7 @@ try {
     await page.waitForSelector('#scene:not([aria-busy])')
     await waitFor(page, 0, at[0], 0.01)
     assert.equal(await page.locator('#near').textContent(), en.places['1917'][name].name)
-    assert.equal(await page.locator('nav [aria-pressed=true]').textContent(), places[i].altitude ? 'Fly' : 'Walk')
+    assert.equal(await page.locator('nav .modes [aria-pressed=true]').textContent(), places[i].altitude ? 'Fly' : 'Walk')
     await waitFor(page, 2, at[1], 0.01)
     assert.ok((await view(page)).every(Number.isFinite))
     if (i < 4) assert.equal(await page.locator('#today bdi').textContent(), nearbyStreets[i])
@@ -682,6 +717,7 @@ try {
   assert.deepEqual(await view(mobile), before)
   assert.ok(await mobile.locator('#stick').isVisible())
   await checkMount(mobile, false)
+  await checkTouchHud(mobile, 'Map')
   await capture(mobile, 'touch-ride')
   await mobile.locator('#photos').tap()
   await checkOverlay(mobile)
@@ -695,6 +731,7 @@ try {
   await mobile.locator('#fly').tap()
   for (const lang of ['he', 'en']) {
     await mobile.locator('#language').tap()
+    await checkTouchHud(mobile, lang === 'he' ? 'מפה' : 'Map')
     for (const [width, height] of [[320, 568], [740, 360], [844, 390], [390, 844]]) {
       await mobile.setViewportSize({ width, height })
       await mobile.waitForFunction(() => document.querySelector('#scene').width === innerWidth)
@@ -746,6 +783,7 @@ try {
   await mobile.locator('#open-map').tap()
   await mobile.locator('#follow').tap()
   await mobile.locator('#mini-train').waitFor({ state: 'visible' })
+  await checkTouchHud(mobile, 'Map')
   const still = await view(mobile)
   await mobile.waitForTimeout(500)
   assert.deepEqual(await view(mobile), still, 'Reduced motion holds the same train position')

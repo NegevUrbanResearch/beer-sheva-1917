@@ -24,6 +24,12 @@ type Dictionary = {
 }
 
 const dictionaries: Record<Language, Dictionary> = { he, en }
+const touchKeys: Partial<Record<TextKey, TextKey>> = {
+  scene: 'touchScene', map: 'touchMap', rideTitle: 'ride', flyTitle: 'fly',
+  walkHint: 'touchMoveHint', rideHint: 'touchMoveHint', flyHint: 'touchFlyHint', trainHint: 'touchTrainHint',
+  moveIntro: 'touchMoveIntro', mapHelp: 'touchMapHelp', trainHelp: 'touchTrainHelp', photoHelp: 'touchPhotoHelp',
+}
+let coarse: MediaQueryList | undefined
 let language: Language = 'he'
 const changes = new EventTarget()
 
@@ -37,6 +43,7 @@ export function onLanguageChange(update: () => void, signal?: AbortSignal) {
 }
 
 export function t(key: TextKey) {
+  if (coarse?.matches) key = touchKeys[key] ?? key
   return dictionaries[language].ui[key] ?? en.ui[key]
 }
 
@@ -106,6 +113,11 @@ function translate(next: Language) {
   language = next
   document.documentElement.lang = next
   document.documentElement.dir = next === 'he' ? 'rtl' : 'ltr'
+  for (const paragraph of document.querySelectorAll<HTMLElement>('#guide [data-text="movement"], #guide [data-text="modes"]'))
+    paragraph.hidden = !!coarse?.matches
+  const map = document.getElementById('open-map')!
+  if (coarse?.matches) map.removeAttribute('aria-keyshortcuts')
+  else map.setAttribute('aria-keyshortcuts', 'M')
   for (const attr of ['text', 'aria', 'title'] as const) {
     for (const node of document.querySelectorAll<HTMLElement>(`[data-${attr}]`)) {
       const key = node.dataset[attr]
@@ -119,6 +131,8 @@ function translate(next: Language) {
 }
 
 export function initLanguage() {
+  coarse = matchMedia('(pointer: coarse)')
+  coarse.addEventListener('change', () => translate(language))
   const param = new URL(location.href).searchParams.get('lang')
   const saved = readPreference('br7-lang')
   translate(param === 'he' || param === 'en' ? param : saved === 'en' ? 'en' : 'he')

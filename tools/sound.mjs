@@ -31,9 +31,35 @@ function measure() {
   window.AudioContext = class extends AudioContext {
     constructor(options) {
       super(options)
+      if (window.audio) throw Error('Created a second audio context')
       window.audio = this
     }
   }
+}
+
+async function startExploring(page, url, mobile, recordings) {
+  await page.addInitScript(measure)
+  await page.goto(url)
+  await page.waitForSelector('#scene[data-view]')
+  const press = selector => mobile ? page.locator(selector).tap() : page.locator(selector).click()
+  const speaker = page.locator('#speaker')
+  assert.equal(await speaker.getAttribute('aria-pressed'), 'true')
+  assert.ok(await page.locator('#sound').isChecked())
+  assert.equal(await page.evaluate(() => window.audio), undefined)
+  assert.deepEqual(recordings, [])
+  if (mobile) await press('#start-exploring')
+  else await page.locator('#start-exploring').press('Enter')
+  await page.waitForFunction(() => window.audio?.state === 'running' && atView())
+  assert.ok(await speaker.isVisible())
+  assert.equal(await page.evaluate(() => localStorage.getItem('br7-sound')), null)
+  async function visit(id) {
+    await press('#open-map')
+    const selector = '#list [data-place="' + id + '"]'
+    const name = await page.locator(selector + ' strong').textContent()
+    await press(selector)
+    await page.waitForFunction(name => document.querySelector('#near').textContent === name, name)
+  }
+  return { press, visit, speaker }
 }
 
 async function checkMandate(browser, url, mobile, era) {
@@ -45,29 +71,14 @@ async function checkMandate(browser, url, mobile, era) {
     const path = new URL(request.url()).pathname
     if (path.startsWith('/sounds/')) recordings.push(path.slice('/sounds/'.length))
   })
-  await page.addInitScript(measure)
-  await page.goto(url + '?era=' + era)
-  await page.waitForSelector('#scene[data-view]')
-  const press = selector => mobile ? page.locator(selector).tap() : page.locator(selector).click()
-  async function visit(name) {
-    await press('#open-map')
-    const place = page.locator('#list').getByRole('button', { name })
-    if (mobile) await place.tap()
-    else await place.click()
-    await page.waitForFunction(name => document.querySelector('#near').textContent === name, name)
-  }
-  assert.ok(await page.locator('#speaker').isVisible())
-  assert.equal(await page.locator('#speaker').getAttribute('aria-pressed'), 'false')
+  const { press, visit } = await startExploring(page, url + '?era=' + era, mobile, recordings)
   await press('#help')
   assert.ok(await page.locator('#sound').isEnabled())
   assert.ok(await page.locator('#sound-option').isVisible())
   assert.ok(await page.locator('#train-help').isHidden())
+  assert.ok(await page.locator('#sound').isChecked())
+  await press('#sources-tab')
   assert.ok(await page.locator('#about [data-era="' + era + '"]').isVisible())
-  assert.ok(!(await page.locator('#sound').isChecked()))
-  assert.equal(await page.evaluate(() => window.audio), undefined)
-  assert.deepEqual(recordings, [])
-  await press('#sound')
-  await page.waitForFunction(() => audio.state === 'running' && atView())
   await page.keyboard.press('Escape')
   await page.waitForFunction(() => sources().some(source => source.level > 0.0005 &&
     Math.hypot(source.x + 377.108, source.z - 188.6575) < 0.02), null, { timeout: 10000 })
@@ -77,7 +88,7 @@ async function checkMandate(browser, url, mobile, era) {
     return audio.state === 'running' && audio.currentTime - window.quietSince > 1
   }, null, { timeout: 12000 })
 
-  await visit('Main Street')
+  await visit('main')
   await page.waitForFunction(() => atView())
   await page.keyboard.down('w')
   try {
@@ -85,13 +96,13 @@ async function checkMandate(browser, url, mobile, era) {
   } finally {
     await page.keyboard.up('w')
   }
-  for (const name of ['Market khan', 'Inside the khan']) {
-    await visit(name)
+  for (const id of ['khan', 'market-yard']) {
+    await visit(id)
     await page.waitForFunction(() => atView() && sources().some(source => source.level > 0.001 &&
       Math.hypot(source.x - audio.listener.positionX.value, source.z - audio.listener.positionZ.value) < 40))
   }
   if (era === '1948') {
-    await visit('Bedouin market square')
+    await visit('square')
     await page.waitForFunction(() => atView() && sources().some(source => source.level > 0.001 &&
       Math.hypot(source.x - 84, source.z - 350) < 25))
   }
@@ -99,13 +110,13 @@ async function checkMandate(browser, url, mobile, era) {
   await page.waitForFunction(() => audio.state === 'running' && atView())
   await press('#restore')
   await page.waitForFunction(() => audio.state === 'running' && atView())
-  await visit('Former station')
+  await visit('station')
   await page.waitForFunction(() => atView() && audio.state === 'running' && level() === 0)
   await press('#open-map')
   for (const selector of ['#follow', '#train-pin', '#mini-train']) assert.ok(await page.locator(selector).isHidden())
   await press('#menu form button')
 
-  await visit('Wells')
+  await visit('well')
   await page.waitForFunction(() => atView() && level() === 0)
   await press('#ride')
   await page.keyboard.down('w')
@@ -118,7 +129,7 @@ async function checkMandate(browser, url, mobile, era) {
   await page.keyboard.down('w')
   await page.waitForFunction(z => atView() && level() === 0 && Math.abs(audio.listener.positionZ.value - z) > 0.3, start)
   await page.keyboard.up('w')
-  await visit('Inside the khan')
+  await visit('market-yard')
   await page.waitForFunction(() => atView() && level() > 0.001)
   await press('#speaker')
   await page.waitForFunction(() => audio.state === 'suspended')
@@ -134,7 +145,7 @@ async function checkMandate(browser, url, mobile, era) {
   }
   assert.deepEqual(errors, [])
   const markets = era === '1948' ? 'khan and market square' : 'khan'
-  console.log(viewport, era, 'opt-in, garden quiet gaps, Main Street,', markets,
+  console.log(viewport, era, 'first gesture, garden quiet gaps, Main Street,', markets,
     'photos, silent station, Ride, walking and mute passed without train recordings or controls')
   await page.close()
 }
@@ -150,32 +161,23 @@ async function checkSpring(browser, url) {
     if (path.startsWith('/sounds/')) recordings.push(path.slice('/sounds/'.length))
   })
   page.on('pageerror', error => errors.push(error.message))
-  await page.addInitScript(measure)
-  await page.goto(url)
-  await page.waitForSelector('#scene[data-view]')
+  const { press: tap, visit, speaker } = await startExploring(page, url, true, recordings)
   const help = page.locator('#help')
-  const toggle = page.getByRole('checkbox', { name: /town sounds/ })
-  const tap = selector => page.locator(selector).tap()
-  async function visit(name) {
-    await tap('#open-map')
-    await page.locator('#list').getByRole('button', { name }).tap()
-    await page.waitForFunction(name => document.querySelector('#near').textContent === name, name)
-  }
+  const toggle = page.locator('#sound')
 
-  await visit('Railway station')
+  await visit('station')
   await help.focus()
   await page.keyboard.press('Enter')
-  await page.keyboard.press('Tab')
-  assert.ok(await toggle.evaluate(node => document.activeElement === node && !node.checked))
-  assert.equal(await page.evaluate(() => window.audio), undefined)
-  assert.deepEqual(recordings, [])
-  await page.keyboard.press('Space')
+  assert.ok(await toggle.isChecked())
+  await toggle.press('Space')
+  await page.waitForFunction(() => audio.state === 'suspended')
+  await toggle.press('Space')
   await page.waitForFunction(() => audio.currentTime > 0.3 && atView())
   await page.keyboard.press('Escape')
   await page.waitForFunction(() => level() > 0.001, null, { timeout: 8000 })
   await page.waitForFunction(() => level() === 0, null, { timeout: 8000 })
 
-  await visit('Railway bridge')
+  await visit('bridge')
   await tap('#open-map')
   await tap('#follow')
   await page.emulateMedia({ reducedMotion: 'no-preference' })
@@ -185,7 +187,7 @@ async function checkSpring(browser, url) {
   await tap('#unfollow')
   await page.emulateMedia({ reducedMotion: 'reduce' })
 
-  await visit('Civic garden')
+  await visit('garden')
   await page.waitForFunction(() => atView() && sources().some(s =>
     s.level > 0.0005 && Math.hypot(s.x - audio.listener.positionX.value, s.z - audio.listener.positionZ.value) < 40))
   await page.waitForFunction(() => {
@@ -193,7 +195,7 @@ async function checkSpring(browser, url) {
     else window.quietSince ??= audio.currentTime
     return audio.state === 'running' && audio.currentTime - window.quietSince > 1
   }, null, { timeout: 12000 })
-  await visit('Market street')
+  await visit('market')
   await page.waitForFunction(() => atView() && sources().some(s => s.level > 0.001 &&
     Math.hypot(s.x - audio.listener.positionX.value, s.z - audio.listener.positionZ.value) < 15))
 
@@ -204,7 +206,7 @@ async function checkSpring(browser, url) {
   await tap('#restore')
   await page.waitForFunction(() => audio.state === 'running' && atView())
 
-  await visit('Wells')
+  await visit('well')
   await page.waitForFunction(() => level() === 0 && audio.state === 'running')
   await tap('#ride')
   await page.keyboard.down('w')
@@ -232,21 +234,31 @@ async function checkSpring(browser, url) {
   await page.waitForFunction(() => audio.state === 'suspended')
   assert.ok(!(await toggle.isChecked()))
   await page.keyboard.press('Escape')
-  const speaker = page.getByRole('button', { name: 'Town sounds' })
   assert.equal(await speaker.getAttribute('aria-pressed'), 'false')
+  assert.equal(await page.evaluate(() => localStorage.getItem('br7-sound')), '0')
   await speaker.tap()
   await page.waitForFunction(() => audio.state === 'running')
   assert.equal(await speaker.getAttribute('aria-pressed'), 'true')
+  assert.equal(await page.evaluate(() => localStorage.getItem('br7-sound')), '1')
   await speaker.tap()
   await page.waitForFunction(() => audio.state === 'suspended')
   assert.deepEqual(recordings.sort(), ['garden.mp3', 'hooves.mp3', 'market.mp3', 'steam.mp3', 'whistle.mp3'])
+  for (const year of ['1930', '1948', '1917']) {
+    await page.locator('#timeline button').filter({ hasText: year }).tap()
+    await page.locator('#timeline [aria-current=date]').filter({ hasText: year }).waitFor()
+    assert.equal(await speaker.getAttribute('aria-pressed'), 'false')
+    assert.ok(!(await toggle.isChecked()))
+    assert.equal(await page.evaluate(() => audio.state), 'suspended')
+  }
 
   await page.route('**/sounds/garden.mp3', route => route.fulfill({
     contentType: 'audio/mpeg', body: 'invalid audio',
   }), { times: 1 })
   await page.reload()
   await page.waitForSelector('#scene[data-view]')
-  await visit('Civic garden')
+  await visit('garden')
+  assert.equal(await speaker.getAttribute('aria-pressed'), 'false')
+  assert.equal(await page.evaluate(() => window.audio), undefined)
   const failed = page.waitForEvent('console', m => m.type() === 'warning' && m.text().includes('garden'))
   await speaker.tap()
   await failed
@@ -256,7 +268,7 @@ async function checkSpring(browser, url) {
   await page.waitForFunction(() => atView() && sources().some(s =>
     s.level > 0.0005 && Math.hypot(s.x - audio.listener.positionX.value, s.z - audio.listener.positionZ.value) < 40))
   assert.deepEqual(errors, [])
-  console.log('390 × 844 touch, opt-in, station whistle, moving train, garden, market, photos, Ride, mute and retry passed')
+  console.log('390 × 844 touch, first gesture, station whistle, moving train, garden, market, photos, Ride, persistent mute and retry passed')
   await page.close()
 }
 

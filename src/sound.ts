@@ -1,4 +1,5 @@
 import { type Camera, type Object3D, Vector3 } from 'three'
+import { readPreference, savePreference } from './i18n'
 import { byId } from './scenery'
 import type { Terrain } from './world'
 
@@ -8,7 +9,7 @@ type Voice = { source: AudioBufferSourceNode; panner: PannerNode; gain: GainNode
 const fadeSeconds = 0.35
 const recordings = new Map<Recording, AudioBuffer | Promise<AudioBuffer>>()
 let sharedContext: AudioContext | undefined
-let enabled = false
+let enabled = readPreference('br7-sound') !== '0'
 
 function recording(context: AudioContext, name: Recording) {
   const cached = recordings.get(name)
@@ -22,8 +23,7 @@ function recording(context: AudioContext, name: Recording) {
   return pending
 }
 
-function play(camera: Camera, { world, height }: Terrain, locomotive?: Object3D) {
-  const context = sharedContext ??= new AudioContext({ sampleRate: 24000 })
+function play(context: AudioContext, camera: Camera, { world, height }: Terrain, locomotive?: Object3D) {
   const { gardenBirds, marketVoices, scenery } = world.config
   const volume = new GainNode(context, { gain: 0 })
   volume.connect(context.destination)
@@ -154,7 +154,7 @@ function play(camera: Camera, { world, height }: Terrain, locomotive?: Object3D)
     setTimeout(disconnect, fadeSeconds * 1000)
   }
   fade(1)
-  return { context, resume, listen, dispose }
+  return { resume, listen, dispose }
 }
 
 export function soundscape(camera: Camera, terrain: Terrain, locomotive?: Object3D) {
@@ -165,8 +165,9 @@ export function soundscape(camera: Camera, terrain: Terrain, locomotive?: Object
     if (activity && toggle?.checked) mix?.listen(dt, rideSpeed)
   }
   function sync() {
-    if (!activity || !toggle?.checked || document.hidden) return mix?.context.suspend()
-    mix ??= play(camera, terrain, locomotive)
+    if (!toggle || !sharedContext) return
+    if (!activity || !toggle.checked || document.hidden) return sharedContext.suspend()
+    mix ??= play(sharedContext, camera, terrain, locomotive)
     listen(0, 0)
     return mix.resume()
   }
@@ -175,20 +176,33 @@ export function soundscape(camera: Camera, terrain: Terrain, locomotive?: Object
     activity = visible
     return sync()
   }
-  function connect(input: HTMLInputElement) {
+  function connect(input: HTMLInputElement, signal: AbortSignal) {
+    input.disabled = !window.AudioContext || terrain.world.config.silent === true
+    input.checked = enabled && !input.disabled
+    if (input.disabled) return
     toggle = input
-    toggle.disabled = !window.AudioContext || terrain.world.config.silent === true
-    toggle.checked = enabled && !toggle.disabled
-    toggle.onchange = () => {
-      enabled = input.checked
+    const gestures = ['pointerdown', 'pointerup', 'keydown', 'click']
+    function unlock(event?: Event) {
+      if (event?.type === 'pointerdown' && event instanceof PointerEvent && event.pointerType !== 'mouse') return
+      if (event?.target instanceof Element && event.target.closest('#speaker, #sound-option')) return
+      for (const type of gestures) window.removeEventListener(type, unlock, true)
+      if (input.checked) sharedContext ??= new AudioContext({ sampleRate: 24000 })
       void sync()
     }
-    document.addEventListener('visibilitychange', sync)
-    void sync()
+    input.addEventListener('change', () => {
+      enabled = input.checked
+      savePreference('br7-sound', enabled ? '1' : '0')
+      unlock()
+    }, { signal })
+    document.addEventListener('visibilitychange', sync, { signal })
+    signal.addEventListener('abort', dispose, { once: true })
+    if (enabled && !sharedContext) {
+      for (const type of gestures) window.addEventListener(type, unlock, { signal, capture: true })
+    } else void sync()
   }
   function dispose() {
-    document.removeEventListener('visibilitychange', sync)
-    if (toggle) toggle.onchange = null
+    toggle = undefined
+    activity = true
     mix?.dispose()
     mix = undefined
   }

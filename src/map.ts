@@ -375,13 +375,12 @@ export function townMap(
   const popup = element('map-story')
   const pins = element('map-stories')
   const toggle = element('map-evolution')
-  const range = document.querySelector<HTMLInputElement>('#era-range')!
-  const ticks = Array.from(atlas.querySelectorAll<HTMLButtonElement>('[data-year]'))
-  const index = eras.indexOf(world.era)
-  const layers = new Map<number, { data: World; canvas: HTMLCanvasElement }>()
-  let changes = toggle.getAttribute('aria-pressed') === 'true'
-  let preview: ((position: number) => void) | undefined
-  let pending = 0
+  const panel = element('map-changes')
+  const years = Array.from(atlas.querySelectorAll<HTMLButtonElement>('[data-year]')).filter(button => {
+    button.hidden = !eras.includes(button.dataset.year!)
+    return !button.hidden
+  })
+  let preview: ((data: World) => void) | undefined
   list.replaceChildren()
   highlight.hidden = true
   delete highlight.dataset.place
@@ -410,57 +409,53 @@ export function townMap(
       title.textContent = copy.name
       description.textContent = copy.description
     }
+    for (const button of years) {
+      const id = button.dataset.year!
+      button.textContent = eraLabel({ id, label: id })
+    }
     renderLegend(legend)
   }
   translate()
 
-  function indicate(i: number) {
-    const id = eras[i]
-    range.setAttribute('aria-valuetext', eraLabel({ id, label: id }))
-    for (const tick of ticks) {
-      if (tick.dataset.year === id) tick.setAttribute('aria-current', 'true')
-      else tick.removeAttribute('aria-current')
+  function indicate(id: string) {
+    for (const button of years) {
+      const active = button.dataset.year === id
+      button.setAttribute('aria-pressed', String(active))
+      if (active) button.setAttribute('aria-current', 'date')
+      else button.removeAttribute('aria-current')
     }
   }
-  async function commit(i: number) {
-    range.valueAsNumber = i
-    preview?.(i)
-    if (!await select(eras[i]) && !signal.aborted) {
-      range.valueAsNumber = index
-      preview?.(index)
-    }
+  indicate(world.era)
+  for (const [i, button] of years.entries()) {
+    const id = button.dataset.year!
+    button.addEventListener('click', async () => {
+      if (id === world.era) return
+      indicate(id)
+      snapshot(id).then(data => {
+        if (button.getAttribute('aria-pressed') === 'true') preview?.(data)
+      }).catch(error => console.warn('Map preview unavailable', error))
+      if (!await select(id) && !signal.aborted) {
+        indicate(world.era)
+        preview?.(world)
+      }
+    }, { signal })
+    button.addEventListener('keydown', event => {
+      if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return
+      event.preventDefault()
+      const forward = (event.key === 'ArrowRight') !== (document.dir === 'rtl')
+      const next = event.key === 'Home' ? years[0] : event.key === 'End' ? years.at(-1) : years[i + (forward ? 1 : -1)]
+      next?.focus()
+      next?.click()
+    }, { signal })
   }
-  range.max = String(eras.length - 1)
-  range.valueAsNumber = index
-  indicate(index)
-  for (const tick of ticks) {
-    const i = eras.indexOf(tick.dataset.year!)
-    tick.hidden = i < 0
-    tick.onclick = () => commit(i)
+  function setChanges(active: boolean) {
+    toggle.setAttribute('aria-pressed', String(active))
+    atlas.classList.toggle('changes', active)
+    panel.hidden = !active
   }
-  range.oninput = () => {
-    if (pending) return
-    pending = requestAnimationFrame(() => {
-      pending = 0
-      preview?.(range.valueAsNumber)
-    })
-  }
-  range.onchange = () => commit(Math.round(range.valueAsNumber))
-  range.onkeydown = event => {
-    if (!event.key.startsWith('Arrow')) return
-    event.preventDefault()
-    const step = ['ArrowLeft', 'ArrowDown'].includes(event.key) ? -1 : 1
-    commit(Math.min(eras.length - 1, Math.max(0, index + step)))
-  }
-  range.onpointercancel = () => {
-    range.valueAsNumber = index
-    preview?.(index)
-  }
+  element('view-changes').addEventListener('click', () => setChanges(false), { signal })
   function release() {
-    cancelAnimationFrame(pending)
-    pending = 0
     preview = undefined
-    layers.clear()
     toggle.onclick = null
     for (const old of plan.querySelectorAll('.landmark')) old.remove()
     popup.hidden = true
@@ -478,13 +473,11 @@ export function townMap(
       list.scrollTop = 0
       firstDraw = false
     }
+    const changes = !panel.hidden
     toggle.onclick = () => {
-      changes = !changes
-      toggle.setAttribute('aria-pressed', String(changes))
+      setChanges(!changes)
       draw(x, z, yaw)
     }
-    atlas.classList.toggle('changes', changes)
-    legend.hidden = !changes
     popup.hidden = true
     const w = plan.clientWidth, h = plan.clientHeight
     const density = Math.min(devicePixelRatio, 2)
@@ -503,32 +496,43 @@ export function townMap(
     const project = ([a, b]: Point): Point => [left + a * scale, top + b * scale]
     const route = world.tracks.main.map(project)
 
-    function raster(data: World) {
-      const canvas = document.createElement('canvas')
-      canvas.width = ctx.canvas.width
-      canvas.height = ctx.canvas.height
-      const paint = context(canvas)
-      paint.fillStyle = '#11241f'
-      paint.fillRect(0, 0, canvas.width, canvas.height)
-      paint.scale(density, density)
-      paint.save()
-      paint.translate(left, top)
-      paint.scale(scale, scale)
-      drawPlan(paint, data, civicGarden(data), scale, false, changes)
-      paint.restore()
-      paint.font = '700 14px ' + mapFont
-      paint.fillStyle = '#fff5d9'
-      paint.textAlign = 'center'
-      paint.fillText('↑ ' + t('north'), w - 27, 26)
+    function paint(data: World) {
+      ctx.save()
+      ctx.scale(density, density)
+      ctx.fillStyle = '#11241f'
+      ctx.fillRect(0, 0, w, h)
+      ctx.save()
+      ctx.translate(left, top)
+      ctx.scale(scale, scale)
+      drawPlan(ctx, data, civicGarden(data), scale, false, changes)
+      ctx.restore()
+      ctx.font = '700 14px ' + mapFont
+      ctx.fillStyle = '#fff5d9'
+      ctx.textAlign = 'center'
+      ctx.fillText('↑ ' + t('north'), w - 27, 26)
       const metres = scale > 0.25 ? 200 : 500
-      paint.fillRect(16, h - 14, metres * scale, 2)
-      paint.direction = document.dir === 'rtl' ? 'rtl' : 'ltr'
-      paint.fillText(metres + ' ' + t('metres'), 16 + metres * scale / 2, h - 21)
-      direction(paint, left + x * scale, top + z * scale, yaw, 0.72)
-      return { data, canvas }
+      ctx.fillRect(16, h - 14, metres * scale, 2)
+      ctx.direction = document.dir === 'rtl' ? 'rtl' : 'ltr'
+      ctx.fillText(metres + ' ' + t('metres'), 16 + metres * scale / 2, h - 21)
+      direction(ctx, left + x * scale, top + z * scale, yaw, 0.72)
+      const leaders = labels(data)
+      ctx.lineWidth = 2
+      ctx.fillStyle = '#fff5d9'
+      for (const { x, y, bx, by, color } of leaders) {
+        ctx.beginPath()
+        ctx.moveTo(x, y)
+        ctx.lineTo(bx, by)
+        ctx.strokeStyle = color
+        ctx.stroke()
+        ctx.beginPath()
+        ctx.arc(x, y, 5, 0, 2 * Math.PI)
+        ctx.strokeStyle = '#192e2a'
+        ctx.fill()
+        ctx.stroke()
+      }
+      ctx.restore()
     }
 
-    const layouts = new Map<World, Leader[]>()
     function labels(data: World) {
       for (const old of plan.querySelectorAll('.landmark')) old.remove()
       pins.replaceChildren()
@@ -572,13 +576,9 @@ export function townMap(
           }
         }
       }
-      let layout = layouts.get(data)
-      if (!layout) {
-        const locations = items.map(item => project(item.at))
-        layout = arrangeLabels(w, h, items[0]?.button.offsetWidth ?? 0, [...locations, project([x, z])],
-          data.config.railway.lifted ? [] : route, items)
-        layouts.set(data, layout)
-      }
+      const locations = items.map(item => project(item.at))
+      const layout = arrangeLabels(w, h, items[0]?.button.offsetWidth ?? 0, [...locations, project([x, z])],
+        data.config.railway.lifted ? [] : route, items)
       return layout.map((line, i) => {
         const { button } = items[i]
         const { bx, by, x, y } = line
@@ -590,55 +590,8 @@ export function townMap(
       })
     }
 
-    layers.clear()
-    layers.set(index, raster(world))
-    let active: World | undefined
-    let leaders: ReturnType<typeof labels> = []
-    function paint(position: number) {
-      const nearest = Math.round(position)
-      const lower = layers.get(Math.floor(position)), upper = layers.get(Math.ceil(position))
-      if (!lower || !upper) return
-      const selected = layers.get(nearest)!
-      if (active !== selected.data) {
-        active = selected.data
-        leaders = labels(active)
-        indicate(nearest)
-      }
-      ctx.drawImage(lower.canvas, 0, 0)
-      if (position % 1) {
-        ctx.globalAlpha = position % 1
-        ctx.drawImage(upper.canvas, 0, 0)
-        ctx.globalAlpha = 1
-      }
-      ctx.save()
-      ctx.scale(density, density)
-      ctx.lineWidth = 2
-      ctx.fillStyle = '#fff5d9'
-      for (const { x, y, bx, by, color } of leaders) {
-        ctx.beginPath()
-        ctx.moveTo(x, y)
-        ctx.lineTo(bx, by)
-        ctx.strokeStyle = color
-        ctx.stroke()
-        ctx.beginPath()
-        ctx.arc(x, y, 5, 0, 2 * Math.PI)
-        ctx.strokeStyle = '#192e2a'
-        ctx.fill()
-        ctx.stroke()
-      }
-      ctx.restore()
-    }
     preview = paint
-    range.valueAsNumber = index
-    paint(index)
-    eras.forEach((id, i) => {
-      if (i === index) return
-      snapshot(id).then(data => {
-        if (preview !== paint) return
-        layers.set(i, raster(data))
-        if (range.valueAsNumber !== index) paint(range.valueAsNumber)
-      }).catch(error => console.warn('Map preview unavailable', error))
-    })
+    paint(world)
     if (!train) return
     const track = () => {
       marker.style.left = left + train.x * scale + 'px'

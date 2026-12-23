@@ -45,20 +45,7 @@ function observe() {
   const gl = WebGL2RenderingContext.prototype
   const live = new Map()
   const masks = new Set()
-  const allocated = new WeakSet()
-  for (const op of ['texStorage2D', 'texStorage3D']) {
-    const allocate = gl[op]
-    gl[op] = function (target, levels, format, width, height, ...rest) {
-      const dfgLUT = format === this.RG16F && width === 16 && height === 16
-      if (!dfgLUT) {
-        const binding = target === gl.TEXTURE_2D_ARRAY ? gl.TEXTURE_BINDING_2D_ARRAY : gl.TEXTURE_BINDING_2D
-        allocated.add(this.getParameter(binding))
-      }
-      return allocate.call(this, target, levels, format, width, height, ...rest)
-    }
-  }
-  let previous = new Set()
-  let shared
+  let baseline
   const buffers = new Map()
   const allocate = gl.bufferData
   gl.bufferData = function (target, ...args) {
@@ -90,25 +77,15 @@ function observe() {
       return upload.apply(this, args)
     }
   }
-  window.checkLayer = () => {
-    const counts = {}, retained = {}
+  window.uploads = () => [...masks].sort()
+  window.checkLayer = save => {
+    if (save) baseline = new Set(live.keys())
+    const counts = {}, added = {}
     for (const [handle, type] of live) {
       counts[type] = (counts[type] ?? 0) + 1
-      if (previous.has(handle)) {
-        if (allocated.has(handle)) throw Error('Previous layer texture still live')
-        retained[type] = (retained[type] ?? 0) + 1
-      }
+      if (baseline && !baseline.has(handle)) added[type] = (added[type] ?? 0) + 1
     }
-    if (previous.size) {
-      const survivors = previous.intersection(new Set(live.keys()))
-      shared ??= survivors
-      if (survivors.size !== shared.size || !survivors.isSubsetOf(shared))
-        throw Error('A switch retained different WebGL objects')
-    }
-    previous = new Set(live.keys())
-    const uploaded = [...masks].sort()
-    masks.clear()
-    return { counts, retained, uploaded }
+    return { counts, added, bytes: window.geometryBytes() }
   }
   const sources = new Set()
   window.sampleBytes = () => {
@@ -243,7 +220,7 @@ async function watchLoading(page) {
 
 async function waitForEra(page, label) {
   await page.waitForFunction(label =>
-    !document.body.inert && document.querySelector('[aria-current=date]')?.textContent === label, label)
+    !document.body.inert && document.querySelector('#timeline [aria-current=date]')?.textContent === label, label)
   await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))))
   assert.equal(await page.evaluate(() => window.flashed), false, 'Loading screen appeared during a switch')
 }
@@ -289,16 +266,23 @@ async function check(browser, url, mobile, fixture) {
   assert.equal(await page.title(), 'באר שבע · אביב 1917')
   assert.equal(await page.locator('#near').textContent(), he.places['1917'].mosque.name)
   if (!fixture) assert.deepEqual(await page.locator('#timeline li').allTextContents(), ['אביב 1917', '1930', '1948', 'היום'])
+  assert.deepEqual(await page.evaluate(() => window.audio), silentGraph)
+  assert.ok(await page.locator('#speaker[aria-pressed=true]').isVisible())
+  assert.equal(await page.locator('#evolution, header [data-slot=evolution]').count(), 0)
+  if (!fixture) {
+    const textures = available.flatMap(({ id }) => ['landforms', 'surface'].map(name => '/eras/' + id + '/' + name + '.png'))
+    await page.waitForFunction(paths => paths.every(path => uploads().includes(path)), textures)
+    assert.deepEqual(await page.evaluate(() => uploads()), textures)
+  }
   const initialBytes = await page.evaluate(() => window.geometryBytes())
   await press('#language')
   assert.ok(await page.locator('html[lang="en"][dir="ltr"]').count())
   assert.equal(await page.title(), 'Beer Sheva · Spring 1917')
-  assert.equal(await page.locator('[aria-current=date]').textContent(), 'Spring 1917')
+  assert.equal(await page.locator('#timeline [aria-current=date]').textContent(), 'Spring 1917')
   assert.equal(await page.evaluate(() => window.geometryBytes()), initialBytes)
   const samples = new Map()
-  const geometry = new Map()
   const voices = new Map()
-  let shared
+  let warm
   for (let i = 0; i <= switches; i++) {
     const world = cycle[i % cycle.length]
     const label = world === local ? 'Test' : catalog.find(item => item.id === world.era).label
@@ -336,7 +320,7 @@ async function check(browser, url, mobile, fixture) {
     assert.equal(await page.locator('#walk').getAttribute('aria-pressed'), 'true')
     assert.deepEqual(errors, [])
     assert.equal(new URL(page.url()).searchParams.get('era'), world === original ? null : era)
-    assert.equal(await page.locator('[aria-current=date]').textContent(), label)
+    assert.equal(await page.locator('#timeline [aria-current=date]').textContent(), label)
     assert.equal(await page.title(), 'Beer Sheva · ' + label)
     if (i) {
       assert.equal(await page.locator('#speaker').getAttribute('aria-pressed'), 'true')
@@ -348,13 +332,11 @@ async function check(browser, url, mobile, fixture) {
       for (const target of [0, 1])
         assert.ok(fade.envelopes.some(({ value, duration }) =>
           value === target && duration >= 0.25 && duration <= 0.45), 'Expected a 350 ms bus ramp to ' + target)
-    } else assert.deepEqual(await page.evaluate(() => window.audio), silentGraph)
+    } else await settledAudio(page, count)
     assert.ok(await page.locator('#unfollow').isHidden())
     assert.ok(await page.locator('#walk').isEnabled())
-    const bytes = await page.evaluate(() => window.geometryBytes())
-    if (geometry.has(era)) assert.equal(bytes, geometry.get(era))
-    geometry.set(era, bytes)
-    assert.ok(bytes > 0, 'Scene geometry uploaded for ' + era)
+    assert.equal(await page.locator('.lighting').count(), 1)
+    assert.equal(await page.locator('#era-fade').count(), 0, 'Reduced motion skips fades')
     assert.ok(await page.locator('#speaker').isVisible())
     if (!fixture && !samples.has(era)) await checkTimeline(page, mobile, era)
     await press('#ride')
@@ -369,8 +351,7 @@ async function check(browser, url, mobile, fixture) {
     }
     await press('#restore')
     await press('#help')
-    assert.equal(await page.locator('#sound').isChecked(), i > 0)
-    if (!i) assert.deepEqual(recordings, [], 'No recordings before opt-in')
+    assert.ok(await page.locator('#sound').isChecked())
     assert.equal(await page.locator('#train-help').isVisible(), Boolean(config.train))
     assert.ok(await page.locator('#sound').isVisible())
     await press('#sources-tab')
@@ -386,7 +367,6 @@ async function check(browser, url, mobile, fixture) {
     }
     await press('#guide-tab')
     assert.ok(await page.locator('#sound').isEnabled())
-    if (!i) await press('#sound')
     await settledAudio(page, count)
     assert.deepEqual(recordings.sort(), ['garden.mp3', 'hooves.mp3', 'market.mp3', 'steam.mp3', 'whistle.mp3'],
       'Recordings should only be fetched once per session')
@@ -425,27 +405,35 @@ async function check(browser, url, mobile, fixture) {
     await page.waitForFunction(name => document.querySelector('#near').textContent === name,
       name(places.find(p => p.id === 'mosque')))
     await page.evaluate(() => new Promise(requestAnimationFrame))
-    const { counts, retained, uploaded } = await page.evaluate(() => window.checkLayer())
-    assert.deepEqual(uploaded, ['landforms', 'surface'].map(name => '/eras/' + era + '/' + name + '.png'))
-    if (i === 1) shared = retained
-    if (i) {
-      assert.deepEqual(retained, shared, 'Only renderer-owned objects may survive a switch')
-      assert.equal(retained.Buffer ?? 0, 0)
-      assert.equal(retained.VertexArray ?? 0, 0)
+    const save = i === (fixture ? 0 : available.length - 1)
+    const resources = await page.evaluate(save => window.checkLayer(save), save)
+    if (save) warm = resources
+    if (fixture && world === local) {
+      assert.ok(resources.added.Buffer > 0 && resources.added.Texture > 0, 'Temporary scene uploaded')
+      assert.ok(await page.evaluate(() => uploads().includes('/eras/fixture/surface.png')))
+    } else if (warm) {
+      assert.deepEqual(resources, warm, fixture ? 'Live fixture resources after disposal' : 'Warm GPU resources changed')
     }
-    if (samples.has(era)) assert.deepEqual(counts, samples.get(era), 'Resources changed on return to ' + era)
-    samples.set(era, counts)
+    samples.set(era, resources.counts)
     assert.deepEqual(errors, [])
   }
   for (const [path, count] of requests) assert.equal(count, 1, 'Repeated request for ' + path)
   console.log(viewport, cycle.map(world => world.era).join(' > '), switches, 'switches, live objects',
-    Object.fromEntries(samples), 'shared', shared, 'mosque', geometry, 'audio', voices)
+    warm, 'audio', voices)
   if (!fixture) {
-    assert.equal(new Set(geometry.values()).size, 3, 'Different live geometry at the mosque in each era')
+    const released = await page.evaluate(() => {
+      dispatchEvent(new PageTransitionEvent('pagehide'))
+      dispatchEvent(new Event('beforeunload'))
+      return window.checkLayer()
+    })
+    assert.equal(released.bytes, 0, 'Page teardown releases every era geometry buffer')
+    // Three.js keeps four empty texture bindings and three scratch framebuffers until context loss.
+    assert.deepEqual(released.counts, { Texture: 4, Framebuffer: 3 }, 'Only renderer placeholders remain')
+    await settledAudio(page, 0)
+    assert.deepEqual(errors, [])
     await page.close()
     return
   }
-  assert.ok(geometry.get(local.era) < geometry.get(spring.id), 'Removing houses and people reduces geometry at the same viewpoint')
   const blocked = { id: 'new-house', kind: 'house', at: home.at, width: 8, depth: 8, bearing: 0 }
   await page.route('**/eras/fixture/world.json', route => route.fulfill({
     json: { ...local, buildings: [...local.buildings, blocked], cameras: [] },
@@ -479,7 +467,7 @@ async function check(browser, url, mobile, fixture) {
       return buffer
     }
   })
-  await press('#speaker')
+  await page.keyboard.press('Shift')
   await page.waitForFunction(() => window.finishDecode !== undefined)
   assert.deepEqual(await page.evaluate(() => window.audio), { contexts: 1, sources: 0, connectedSources: 1, panners: 1, gains: 2 })
   await press('#timeline button')
@@ -587,22 +575,32 @@ async function journeys(browser, url, mobile) {
     if (label !== spring.label) await shot('same-' + label)
   }
 
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  const fade = await page.locator('#timeline button:text-is("1930")').evaluate(button => {
+    button.click()
+    const overlay = document.querySelector('#era-fade')
+    const animation = overlay.getAnimations()[0]
+    const pixel = overlay.getContext('2d').getImageData(overlay.width / 2, overlay.height / 2, 1, 1).data
+    return { duration: animation.effect.getTiming().duration, alpha: pixel[3], pointer: getComputedStyle(overlay).pointerEvents }
+  })
+  assert.deepEqual(fade, { duration: 250, alpha: 255, pointer: 'none' })
+  await page.locator('#era-fade').waitFor({ state: 'detached' })
+  assert.deepEqual(await pose(), start)
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await press('#timeline button:text-is("Spring 1917")')
+  await waitForEra(page, spring.label)
   await press('#open-map')
   const menu = await page.locator('#menu').elementHandle()
-  const range = page.locator('#era-range')
-  await page.waitForFunction(() => !document.getElementById('era-range').disabled)
-  const preview = value => range.evaluate(async (slider, value) => {
-    slider.valueAsNumber = value
-    slider.dispatchEvent(new Event('input'))
-    await new Promise(requestAnimationFrame)
-    return document.querySelector('#plan canvas').toDataURL()
-  }, value)
-  const from = await preview(0), between = await preview(0.35), to = await preview(1)
-  assert.ok(from !== between && between !== to && from !== to, 'Distinct intermediate map frames')
-  assert.equal(await page.locator('#timeline [aria-current]').innerText(), spring.label)
-  await range.dispatchEvent('change')
+  const years = page.locator('#atlas [data-year]')
+  assert.equal(await page.locator('#atlas input[type=range]').count(), 0)
+  assert.deepEqual(await years.allTextContents(), ['Spring 1917', '1930', '1948'])
+  const mapImage = () => page.locator('#plan canvas').evaluate(canvas => canvas.toDataURL())
+  const from = await mapImage()
+  await press('#era-ticks [data-year="1930"]')
   await waitForEra(page, '1930')
-  await press('#era-ticks [data-year="1948"]')
+  assert.notEqual(await mapImage(), from)
+  assert.equal(await page.locator('#atlas [aria-pressed=true][aria-current=date]').innerText(), '1930')
+  await page.locator('#era-ticks [data-year="1930"]').press('ArrowRight')
   await waitForEra(page, '1948')
   assert.ok(await menu.evaluate(el => el.open && el === document.querySelector('#menu')))
   assert.deepEqual(await pose(), start)
@@ -612,36 +610,48 @@ async function journeys(browser, url, mobile) {
   assert.equal(await page.locator('#map-legend span:visible').count(), 4)
   for (const lang of ['he', 'en']) {
     if (lang === 'en') await press('#menu .language')
+    assert.equal(await page.locator('#view-changes').innerText(), lang === 'he' ? 'הצג שינויים בתלת־ממד' : 'View changes in 3D')
+    await shot('map-changes-' + lang)
     await press('#map-stories [data-story=fort]')
     assert.ok(await page.locator('#map-story').isVisible())
-    await shot('map-changes-' + lang)
+    await shot('map-story-' + lang)
     await press('#map-story button')
   }
-  await press('#map-evolution')
-  await press('#menu form button')
+  const bytes = await page.evaluate(() => window.geometryBytes())
+  await press('#view-changes')
+  assert.ok(await page.locator('#menu').isHidden())
   await press('.lighting input[value=day]')
   if (mobile) await press('#language')
-  await shot('landmarks')
-  assert.ok(await page.locator('#air-labels span:visible').count() > 0)
-  const bytes = await page.evaluate(() => window.geometryBytes())
-  await press('#evolution')
   await frame()
   assert.ok(await page.evaluate(() => window.geometryBytes()) > bytes, 'Footprints uploaded to WebGL')
   assert.ok(await page.locator('#air-legend').isVisible())
-  await press('#air-pins button:visible >> nth=0')
+  assert.equal(await page.locator('#exit-changes').innerText(), mobile ? 'יציאה משינויים' : 'Exit changes')
   await shot('air-changes')
+  await press('#air-pins button:visible >> nth=0')
+  await shot('air-story')
   await press('#air-story button')
-  await press('#photos')
-  assert.ok(await page.locator('#aerial').isHidden())
-  await press('#restore')
-  await frame()
-  await page.evaluate(() => window.checkLayer())
   await press('#timeline button:text-is("1930")')
   await waitForEra(page, '1930')
   assert.ok(await page.locator('#air-legend').isVisible())
-  const checked = await page.evaluate(() => window.checkLayer())
-  assert.equal(checked.retained.Buffer ?? 0, 0)
-  await press('#evolution')
+  await press('#exit-changes')
+  await frame()
+  assert.ok(await page.locator('#exit-changes').isHidden())
+  assert.ok(await page.locator('#air-legend').isHidden())
+  assert.ok(await page.locator('#air-labels span:visible').count() > 0)
+  await shot('landmarks')
+  await press('#walk')
+  await press('#open-map')
+  await press('#map-evolution')
+  await press('#view-changes')
+  await frame()
+  assert.equal((await pose()).mode, 'fly')
+  assert.ok(await page.locator('#air-legend').isVisible())
+  await press('#photos')
+  assert.ok(await page.locator('#aerial').isHidden())
+  assert.ok(await page.locator('#exit-changes').isHidden())
+  await press('#restore')
+  await frame()
+  assert.ok(await page.locator('#air-legend').isHidden())
   await press('#open-map')
   await press('#list [data-place=khan]')
   await press('.lighting input[value=night]')
@@ -657,6 +667,15 @@ async function journeys(browser, url, mobile) {
   await press('#open-map')
   await press('#list [data-place=tegart]')
   await shot('tegart-night')
+  await press('#open-map')
+  await press('#map-evolution')
+  await press('#view-changes')
+  await page.locator('#air-legend').waitFor()
+  await press('#tour-start')
+  await page.locator('#tour').waitFor()
+  assert.ok(await page.locator('#exit-changes').evaluate(button => button.hidden))
+  await press('#tour-exit')
+  assert.ok(await page.locator('#exit-changes').isHidden())
   assert.equal(await page.evaluate(() => window.flashed), false)
   console.log(viewport, 'Passed tour, pose, lighting, map previews, story pins and aerial overlays')
   await page.close()
