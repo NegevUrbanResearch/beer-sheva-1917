@@ -1,5 +1,6 @@
 import * as T from 'three'
-import { surface } from './facades'
+import { footprintShade, surface } from './facades'
+import { windowGlass } from './lighting'
 import { Batch } from './structures'
 import { tegartPlan } from './tegartPlan'
 import type { Height, World } from './world'
@@ -17,13 +18,16 @@ export function policeStation(scene: T.Scene, height: Height, plan: Plan) {
   const detail = new Batch()
   const trim = new Batch(new T.BoxGeometry(), surface('limestone'))
   const fittings = new Batch()
+  const glass = new Batch(new T.BoxGeometry(), windowGlass())
   const c = Math.cos(bearing), s = Math.sin(bearing)
   const ground = (u: number, v: number) => height(x + c * u - s * v, z + s * u + c * v) - fort.position.y
+  const contact = footprintShade(ground)
   const w = width / 2, d = depth / 2
   const cream = 0xdac9ac, buff = 0xc1aa8b, coping = 0xebdabe, shade = 0x282626
   const solids: { u: number, v: number, halfWidth: number, halfDepth: number }[] = []
 
   function block(u: number, v: number, a: number, b: number, h: number, color: number) {
+    contact.add(u, v, a + 0.16, b + 0.16)
     solids.push({ u, v, halfWidth: a / 2 + 0.36, halfDepth: b / 2 + 0.36 })
     stone.add(color, u, h / 2 - 0.8, v, a, h + 1.6, b)
     stone.add(0xa08c71, u, -0.16, v, a + 0.16, 1.62, b + 0.16)
@@ -47,7 +51,7 @@ export function policeStation(scene: T.Scene, height: Height, plan: Plan) {
       stone.add(buff, a, level - rise / 2 - 0.075, b, aperture + 0.32, 0.15, 0.36, angle)
       stone.add(coping, a, level + rise / 2 + 0.09, b, aperture + 0.45, 0.18, 0.4, angle)
       const sill = level - rise / 2, lintel = level + rise / 2
-      fittings.add(i % 3 ? 0x465253 : 0x404b4d, a, level, b, aperture - 0.07, rise - 0.08, 0.07, angle)
+      glass.add(i % 3 ? 0x465253 : 0x404b4d, a, level, b, aperture - 0.07, rise - 0.08, 0.07, angle)
       if (aperture > 0.6) {
         fittings.add(0x796d59, a, level + 0.14 * rise, b, aperture, 0.045, 0.12, angle)
         trim.add(coping, a, sill - 0.04, b, aperture + 0.4, 0.094, 0.48, angle)
@@ -192,6 +196,8 @@ export function policeStation(scene: T.Scene, height: Height, plan: Plan) {
   trim.add(cream, 0, step + 0.205, court - 0.5, 2.82, 0.14, 0.98)
   solids.push({ u: 0, v: court - 0.71, halfWidth: 1.9, halfDepth: 1.05 })
 
+  contact.draw(fort)
+  glass.draw(fort).name = 'ground-detail'
   stone.draw(fort)
   detail.draw(fort)
   trim.draw(fort).name = 'ground-detail'

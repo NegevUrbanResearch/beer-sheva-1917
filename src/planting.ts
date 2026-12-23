@@ -2,12 +2,41 @@ import * as T from 'three'
 import { bankDetails } from './banks'
 import { memorialGarden } from './memorial'
 import { civicGarden } from './garden'
+import { motionStrength, motionTime } from './lighting'
 import { byId } from './scenery'
 import { streetDistance } from './spatial'
 import type { Line } from './railway'
 import { Batch } from './structures'
 import { trees } from './trees'
 import { random, type Point, type Terrain } from './world'
+
+function basinWater(material: T.MeshStandardMaterial) {
+  // Both fountain exports bake water into the stone mesh at 41 cm (tools/fountain.py).
+  material.customProgramCacheKey = () => 'basin-water'
+  material.onBeforeCompile = shader => {
+    shader.uniforms.uWaterTime = motionTime
+    shader.uniforms.uWaterStrength = motionStrength
+    shader.vertexShader = 'varying vec3 basin;\n' + shader.vertexShader.replace('#include <begin_vertex>', `
+      #include <begin_vertex>
+      basin.xy = (mat3(modelMatrix) * position).xz;
+      basin.z = abs(position.y - .41) < .0001 && normal.y > .99 ? 1. : 0.;
+    `)
+    shader.fragmentShader = `
+      varying vec3 basin;
+      uniform float uWaterTime, uWaterStrength;
+    ` + shader.fragmentShader.replace('#include <normal_fragment_maps>', `
+      #include <normal_fragment_maps>
+      if (basin.z > .5) {
+        vec2 p = basin.xy;
+        float r = length(p);
+        vec2 slope = p / max(r, .01) * .047 * cos(26. * r - 3.1 * uWaterTime)
+                   + vec2(.027, .014) * sin(dot(p, vec2(17., 9.)) + 1.7 * uWaterTime);
+        normal = normalize(normal + mat3(viewMatrix) * vec3(slope.x, 0., slope.y) * uWaterStrength);
+        roughnessFactor = .16;
+      }
+    `)
+  }
+}
 
 function inside(x: number, z: number, points: Point[]) {
   let inPlot = false
@@ -56,6 +85,9 @@ export function planting(scene: T.Scene, { world, height }: Terrain, gardener: T
     const center = height(x, z)
     fountain.position.set(x, center, z)
     fountain.rotation.y = Math.PI / 2 - angle
+    fountain.traverse(mesh => {
+      if (mesh instanceof T.Mesh && mesh.material instanceof T.MeshStandardMaterial) basinWater(mesh.material)
+    })
     for (const model of [gardener, fountain]) {
       if (!model) continue
       model.traverse((mesh) => {

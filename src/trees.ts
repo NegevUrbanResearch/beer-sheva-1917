@@ -1,8 +1,41 @@
 import * as T from 'three'
+import { motionStrength, motionTime } from './lighting'
 import { Batch } from './structures'
 import { random, type Height, type Point } from './world'
 
 const turn = 2 * Math.PI
+
+const sway: T.Material['onBeforeCompile'] = shader => {
+  shader.uniforms.uWindTime = motionTime
+  shader.uniforms.uWindStrength = motionStrength
+  shader.vertexShader = `
+    attribute float groundY;
+    uniform float uWindTime, uWindStrength;
+  ` + shader.vertexShader.replace('#include <begin_vertex>', `
+    #include <begin_vertex>
+    vec3 p = (instanceMatrix * vec4(position, 1.)).xyz;
+    float h = clamp(p.y - groundY, 0., 10.);
+    float phase = dot(p.xz, vec2(.32, .19)) - 1.5 * uWindTime;
+    float gust = sin(phase) + .32 * sin(2.3 * phase + h);
+    vec3 drift = vec3(gust, 0., .38 * cos(phase * 1.3)) * (.009 * h * uWindStrength);
+    transformed += inverse(mat3(instanceMatrix)) * drift;
+  `)
+}
+
+function wind(mesh: T.InstancedMesh<T.BufferGeometry, T.Material>, height: Height) {
+  const ground = new Float32Array(mesh.count)
+  const matrix = new T.Matrix4()
+  for (let i = 0; i < mesh.count; i++) {
+    mesh.getMatrixAt(i, matrix)
+    ground[i] = height(matrix.elements[12], matrix.elements[14])
+  }
+  mesh.geometry.setAttribute('groundY', new T.InstancedBufferAttribute(ground, 1))
+  mesh.customDepthMaterial = new T.MeshDepthMaterial()
+  for (const material of [mesh.material, mesh.customDepthMaterial]) {
+    material.customProgramCacheKey = () => 'tree-wind'
+    material.onBeforeCompile = sway
+  }
+}
 
 function leafSpray() {
   const rng = random(132)
@@ -84,6 +117,10 @@ export function rootShade() {
       map: new T.CanvasTexture(canvas),
       transparent: true,
       depthWrite: false,
+      polygonOffset: true,
+      polygonOffsetFactor: -1,
+      polygonOffsetUnits: -1,
+      opacity: 0.75,
     }),
   )
 }
@@ -355,8 +392,12 @@ export function trees(height: Height) {
   }
 
   function draw(scene: T.Scene) {
-    for (const batch of [foliage, blades, fronds, bark, shade])
-      batch.draw(scene, batch !== shade).name = 'vegetation'
+    for (const batch of [foliage, blades, fronds, bark]) {
+      const mesh = batch.draw(scene)
+      mesh.name = 'vegetation'
+      wind(mesh, height)
+    }
+    shade.draw(scene, false).name = 'vegetation'
     guards.draw(scene)
     return (x: number, z: number) => trunks.some(([a, b]) => (x - a) ** 2 + (z - b) ** 2 < 0.29)
   }

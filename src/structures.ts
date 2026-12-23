@@ -1,5 +1,6 @@
 import * as T from 'three'
-import { finishes, surface } from './facades'
+import { finishes, footprintShade, surface } from './facades'
+import { weatherStone, windowGlass } from './lighting'
 import { ceremonialGate, landmark, size, stoneMaterial } from './landmarks'
 import type { Scenery } from './scenery'
 import { random, type Building, type Terrain } from './world'
@@ -66,7 +67,7 @@ function local(parts: Batch, x: number, y: number, z: number, a: number) {
 const stone = [0xc1a282, 0xbba084, 0xe0cdae, 0xc9ac85, 0xd7ba97, 0xd3b994]
 const wood = [0x80634a, 0x8d7050, 0x566863, 0x855f47, 0x61513e]
 
-function buildingParts(era: string) {
+function buildingParts(era: string, height: Terrain['height']) {
   const masonry = surface('stone')
   const solid = (shape: T.Shape) =>
     new T.ExtrudeGeometry(shape, { depth: 1, bevelEnabled: false }).translate(0, 0, -0.5)
@@ -77,6 +78,8 @@ function buildingParts(era: string) {
   spandrel.lineTo(0.5, 0.5).lineTo(-0.5, 0.5)
   return {
     shelves: era === '1930' || era === '1948' ? new Batch() : undefined,
+    glass: new Batch(new T.BoxGeometry(), windowGlass()),
+    shade: footprintShade(height),
     walls: new Batch(new T.BoxGeometry(), masonry),
     gables: new Batch(solid(gable).rotateY(Math.PI / 2), masonry),
     spandrels: new Batch(solid(spandrel), masonry),
@@ -190,7 +193,7 @@ type Bay = {
   kind: 'shop' | 'cloth' | 'closed' | 'door' | 'window'
 }
 
-function joinery(face: Face, boards: Face, bay: Bay, rng: () => number) {
+function joinery(face: Face, boards: Face, glass: Face, bay: Bay, rng: () => number) {
   const { u, edge, floor, top, width, shutter, kind } = bay
   const h = top - floor
   const mid = (floor + top) / 2
@@ -209,7 +212,7 @@ function joinery(face: Face, boards: Face, bay: Bay, rng: () => number) {
     return true
   }
   if (window && rng() < 0.57) {
-    face(0x39423f, u, mid, back + 0.04, width - 0.09, h - 0.1, 0.05)
+    glass(0x39423f, u, mid, back + 0.04, width - 0.09, h - 0.1, 0.05)
     face(shutter, u, mid, back + 0.1, 0.064, h, 0.07)
     for (const sign of [-1, 1])
       face(shutter, u, mid + sign * h / 6, back + 0.1, width, 0.046, 0.07)
@@ -368,7 +371,7 @@ function build(b: Building, y: number, parts: Parts, scenery: Scenery) {
   } = b
   const part = local(detail, x, y, z, a)
   const gardenHouse = b.id === scenery.gardenHouse
-  const color = gardenHouse ? 0xefe2ca : stone[Math.floor(rng() * stone.length)]
+  const color = weatherStone(gardenHouse ? 0xefe2ca : stone[Math.floor(rng() * stone.length)], seed)
   if (kind === 'hangar') {
     const h = Math.min(w * 0.35, 7)
     part(0x3c352c, 0, 0.72, 0, w, 3.2, d - 0.44)
@@ -428,6 +431,7 @@ function build(b: Building, y: number, parts: Parts, scenery: Scenery) {
     const length = side % 2 ? d : w
     const edge = (side % 2 ? w : d) / 2
     const face = local(detail, x, baseY, z, angle)
+    const glass = local(parts.glass, x, baseY, z, angle)
     const wall = local(walls, x, baseY, z, angle)
     const boards = local(timber, x, baseY, z, angle)
     const goods = local(sacks, x, baseY, z, angle)
@@ -552,7 +556,7 @@ function build(b: Building, y: number, parts: Parts, scenery: Scenery) {
           face(trim, u + sign * (opening / 2 - 0.037), top - 0.036, edge - 0.115, 0.18, 0.11, 0.35, sign * -0.65)
       }
       if (gardenHouse && !door) {
-        face(0x292420, u, mid, edge - 0.24, opening, top - floor, 0.07)
+        glass(0x292420, u, mid, edge - 0.24, opening, top - floor, 0.07)
         for (const offset of [-0.18, 0, 0.18])
           face(0x625549, u + offset, mid, edge - 0.13, 0.025, top - floor, 0.032)
         face(0x705e4a, u, top - 0.46, edge - 0.12, opening, 0.05, 0.04)
@@ -564,7 +568,7 @@ function build(b: Building, y: number, parts: Parts, scenery: Scenery) {
         u, edge, floor, top, width: opening, shutter,
         kind: frontage ? shopKind : door ? 'door' : 'window',
       }
-      const openShop = joinery(face, boards, bay, rng)
+      const openShop = joinery(face, boards, glass, bay, rng)
       if (!openShop) continue
       if (shopfront) {
         if (parts.shelves) shopShelves(local(parts.shelves, x, baseY, z, angle), bay, i)
@@ -609,6 +613,8 @@ function courtyard(b: Extract<Building, { inferredForm: 'courtyard' }>, terrain:
     }
   }
   for (const { kind, u, v, width, depth } of rectangles) {
+    const at: Building['at'] = [x + c * u - s * v, z + s * u + c * v]
+    if (kind !== 'post') parts.shade.add(...at, width, depth, bearing)
     if (kind === 'boundary') {
       wall(0xc4a985, u, 0.6, v, width, 3.8, depth)
       trim(0xe1caac, u, 2.55, v, width + 0.04, 0.15, depth + 0.04)
@@ -629,7 +635,6 @@ function courtyard(b: Extract<Building, { inferredForm: 'courtyard' }>, terrain:
       continue
     }
     const wing = kind === 'wing'
-    const at: Building['at'] = [x + c * u - s * v, z + s * u + c * v]
     build({
       id: b.id + '.' + kind + Math.sign(u),
       inferredFacade: b.inferredFacade,
@@ -730,8 +735,8 @@ function enclosure(
 export function structures(scene: T.Scene, daily: T.Group, { world, height }: Terrain, annex: T.Group, cloth?: T.Group) {
   const { scenery } = world.config
   const { annex: plan, clothShop, counterOffset } = scenery
-  const parts = buildingParts(world.era)
-  const { walls, detail, timber, sacks, limestone } = parts
+  const parts = buildingParts(world.era, height)
+  const { walls, detail, timber, sacks, limestone, shade } = parts
   const footprints: ((x: number, z: number) => boolean)[] = []
   for (const b of world.buildings) {
     if (b.inferredForm === 'courtyard') {
@@ -766,6 +771,14 @@ export function structures(scene: T.Scene, daily: T.Group, { world, height }: Te
     } else build(b, y, parts, scenery)
     const c = Math.cos(b.bearing),
       s = Math.sin(b.bearing)
+    if (kind === 'palace') {
+      const unit = depth / 17
+      shade.add(x + s * 1.5 * unit, z - c * 1.5 * unit, width, 14 * unit, b.bearing)
+      shade.add(x - s * 7 * unit, z + c * 7 * unit, width * 9.16 / 17, 3 * unit, b.bearing)
+    } else {
+      const plinth = kind === 'mosque' ? 1.05 : 0
+      shade.add(x, z, width + plinth, depth + plinth, b.bearing)
+    }
     if (cloth && b.id === clothShop) {
       const inset = depth / 2 + counterOffset
       const a = x - inset * s, e = z + inset * c
@@ -813,6 +826,8 @@ export function structures(scene: T.Scene, daily: T.Group, { world, height }: Te
     detail.add(0xbda487, x + 3, y + 0.12, z, 0.98, 0.58, 5)
     detail.add(0x655c45, x + 3, y + 0.418, z, 0.71, 0.03, 4.74)
   }
+  shade.draw(scene)
+  parts.glass.draw(scene)
   timber.draw(scene)
   sacks.draw(scene)
   limestone.draw(scene)

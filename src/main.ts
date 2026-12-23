@@ -1,5 +1,6 @@
 import * as T from 'three'
 import { createRenderer, createEraLayer, type EraLayer } from './scene'
+import { mountLighting } from './lighting'
 import { eras, type View } from './world'
 import { streets } from '../data/streets.json'
 import streetUrl from '../data/streets.json?url'
@@ -43,6 +44,10 @@ function explore(renderer: T.WebGLRenderer, layer: EraLayer, descend: boolean) {
   $('train-help').hidden = !trains
   let photo: View | undefined
   let viewDirty = true
+  const lighting = structural || capture ? undefined : mountLighting(signal, () => { viewDirty = true })
+  function renderFrame(dt: number) {
+    layer.lighting.renderFrame(lighting?.time ?? 'day', structural || capture || !!photo, !reduced.matches, dt)
+  }
   function projectPhoto(view: View) {
     const { width, height, caption, fov } = view
     if (capture) {
@@ -93,6 +98,7 @@ function explore(renderer: T.WebGLRenderer, layer: EraLayer, descend: boolean) {
     if (!easeHeight || mode === 'fly' || reduced.matches) eye = modes[next].eye
     if (next === 'ride' && !structural && !horse) {
       horse = mount(camera)
+      layer.lighting.setup?.(horse.root)
       camera.add(horse.root)
       scene.add(camera)
     }
@@ -428,6 +434,8 @@ function explore(renderer: T.WebGLRenderer, layer: EraLayer, descend: boolean) {
     }
     sound.setActivity(daily.visible)
     photo = view
+    // Album navigation writes its own URL snapshot after locking the camera.
+    if (lighting) queueMicrotask(lighting.syncUrl)
   }
   function lockPhoto(view: View) {
     projectPhoto(view)
@@ -443,7 +451,7 @@ function explore(renderer: T.WebGLRenderer, layer: EraLayer, descend: boolean) {
     sound.listen(0, 0)
     sky(camera)
     if (daily.visible) animate(0)
-    renderer.render(scene, camera)
+    renderFrame(0)
     reportView(camera.position, yaw, pitch)
     viewDirty = false
   }
@@ -499,7 +507,7 @@ function explore(renderer: T.WebGLRenderer, layer: EraLayer, descend: boolean) {
       sound.listen(dt, 0)
       if (viewDirty) sky(camera)
       const active = daily.visible && (live || viewDirty) && animate(live ? dt : 0)
-      if (viewDirty || active) renderer.render(scene, camera)
+      if (viewDirty || active) renderFrame(dt)
       viewDirty = false
       scheduled = requestAnimationFrame(frame)
       return
@@ -530,8 +538,10 @@ function explore(renderer: T.WebGLRenderer, layer: EraLayer, descend: boolean) {
       horse.root.visible = riding
       if (riding) horse.update(dt, stride, velocity.length(), yaw, reduced.matches)
     }
-    const animated = daily.visible && (live || moving) && (animate(live ? dt : 0) || riding)
-    if (moving || animated) renderer.render(scene, camera)
+    if (moving || live) {
+      if (daily.visible) animate(live ? dt : 0)
+      renderFrame(dt)
+    }
     if ((live || mapDirty) && (now - lastMap > 80 || refreshMap)) {
       const agl = p.y - height(p.x, p.z)
       if (destination && mapDirty) {
@@ -554,7 +564,7 @@ function explore(renderer: T.WebGLRenderer, layer: EraLayer, descend: boolean) {
 
 async function start() {
   $('street-data').setAttribute('href', streetUrl)
-  const renderer = createRenderer(canvas, structural, capture)
+  const graphics = createRenderer(canvas, structural, capture)
   const catalog = await eras()
   const available = catalog.filter(item => item.available)
   const initial = available.find(item => item.id === params.get('era')) ?? available[0]
@@ -569,7 +579,7 @@ async function start() {
     loading.textContent = 'Preparing the town…'
     let next: EraLayer
     try {
-      next = await createEraLayer(renderer, era.id)
+      next = await createEraLayer(graphics, era.id)
     } catch (error) {
       document.body.inert = false
       if (!current) throw error
@@ -602,7 +612,7 @@ async function start() {
       }
       return li
     }))
-    explore(renderer, next, first)
+    explore(graphics.renderer, next, first)
     loading.hidden = true
   }
   await select(initial)

@@ -103,7 +103,7 @@ const ground = (civicPaths: boolean) => `
 const atmosphere = `
   float range = length(vViewPosition);
   float air = 1.-exp(-range*.000165);
-  vec3 mist = mix(fogColor,vec3(.625,.667,.712),smoothstep(0.,4500.,range));
+  vec3 mist = mix(fogColor,fogColor * vec3(.81,.95,1.24),smoothstep(0.,4500.,range));
   mist = mix(mist,fogColor,smoothstep(6000.,26000.,range));
   gl_FragColor.rgb = mix(gl_FragColor.rgb,mist,air);
 `
@@ -207,45 +207,6 @@ export function landscape(scene: T.Scene, { world, heights, surface, landforms }
   const walkingFog = 0.00049
   const fog = new T.FogExp2(haze, walkingFog)
   scene.fog = fog
-  const sunlight = new T.Vector3(...world.sun)
-  const sky = new T.Mesh(
-    new T.SphereGeometry(7500, 48, 24),
-    new T.ShaderMaterial({
-      side: T.BackSide,
-      depthTest: false,
-      depthWrite: false,
-      uniforms: { grain: { value: grain }, haze: { value: haze }, sunDirection: { value: sunlight } },
-      vertexShader: `varying vec3 ray;
-      void main(){ray=position; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
-      fragmentShader: `varying vec3 ray; uniform sampler2D grain; uniform vec3 haze, sunDirection;
-      float n(vec2 p){return texture2D(grain,p/512.).r;}
-      void main(){
-        vec3 r=normalize(ray);
-        float y=max(0.,r.y);
-        vec3 sun=normalize(sunDirection);
-        float s=max(0.,dot(r,sun));
-        vec3 col=mix(haze,vec3(.092,.304,.59),1.-exp(-4.1*y));
-        vec2 p=r.xz/(y+.03)*2.45;
-        float clouds=n(p)*.5+n(p*3.)*.25+n(p*7.)*.14+n(p*15.)*.07+n(p*33.)*.04;
-        col=mix(col,vec3(.99,.94,.86),smoothstep(.565,.75,clouds)*smoothstep(.03,.27,y)*.76);
-        col+=vec3(1.,.83,.57)*(.21*pow(s,7.)+.66*pow(s,110.)+3.*pow(s,3000.));
-        gl_FragColor=vec4(col,1.);
-        #include <colorspace_fragment>
-      }`,
-    }),
-  )
-  sky.renderOrder = -1
-  sky.name = 'sky'
-  scene.add(sky)
-  const sun = new T.DirectionalLight(0xffefd5, 3.64)
-  sun.castShadow = true
-  sun.shadow.autoUpdate = false
-  sun.shadow.mapSize.set(2048, 2048)
-  sun.shadow.normalBias = 0.047
-  sun.shadow.bias = -0.00016
-  Object.assign(sun.shadow.camera, { left: -112, right: 112, top: 112, bottom: -112, near: 3, far: 560 })
-  sun.shadow.camera.updateProjectionMatrix()
-  scene.add(sun, sun.target, new T.HemisphereLight(0xd3e6ff, 0xe2b388, 0.94))
   const farClip = horizon.outer + Math.SQRT2 * world.extent
   const frustum = new T.Frustum()
   const projection = new T.Matrix4()
@@ -254,19 +215,11 @@ export function landscape(scene: T.Scene, { world, heights, surface, landforms }
       camera.far = farClip
       camera.updateProjectionMatrix()
     }
-    sky.position.copy(camera.position)
     camera.updateMatrixWorld()
     frustum.setFromProjectionMatrix(projection.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse))
     for (const { land, box } of tiles) land.visible = frustum.intersectsBox(box)
     const p = camera.position
     fog.density = T.MathUtils.lerp(walkingFog, 0.000175, T.MathUtils.smoothstep(p.y, 55, 460))
-    const x = Math.round(p.x / 20) * 20,
-      z = Math.round(p.z / 20) * 20
-    if (sun.target.position.x !== x || sun.target.position.z !== z || !sun.shadow.map) {
-      sun.target.position.set(x, 5, z)
-      sun.position.copy(sun.target.position).add(sunlight)
-      sun.shadow.needsUpdate = true
-    }
   }
   return {
     sky: updateSky, groundMaterial: mat,

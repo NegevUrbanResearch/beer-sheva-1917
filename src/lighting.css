@@ -1,0 +1,59 @@
+.lighting {
+  display: flex;
+  padding: 4px;
+  border-radius: 12px;
+  background: var(--ink);
+}
+.lighting label {
+  position: relative;
+  display: grid;
+  place-items: center;
+  padding-inline: 12px;
+  min-height: 36px;
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 600;
+}
+.lighting input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.lighting label:hover {
+  background: #ffffff20;
+}
+.lighting label:has(:checked) {
+  color: #222a24;
+  background: var(--gold);
+}
+.lighting label:has(:focus-visible) {
+  outline: 3px solid var(--gold);
+  outline-offset: 3px;
+}
+@media (max-width: 1120px) {
+  .lighting {
+    position: fixed;
+    right: var(--right);
+    top: calc(var(--top) + 52px);
+  }
+}
+@media (max-width: 780px) {
+  .lighting {
+    left: var(--left);
+    right: auto;
+    top: calc(var(--top) + 96px);
+  }
+  .lighting label {
+    min-height: 44px;
+    font-size: 13px;
+  }
+}
+@media (pointer: coarse) and (max-width: 780px) {
+  body:has(nav .lighting) .locality {
+    top: calc(var(--top) + 155px);
+  }
+}
