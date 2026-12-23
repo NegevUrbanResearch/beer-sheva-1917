@@ -1,15 +1,17 @@
 import assert from 'node:assert/strict'
-import { mkdir, writeFile } from 'node:fs/promises'
+import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { chromium } from 'playwright-core'
 import { preview } from 'vite'
+import { civicGarden } from '../src/garden.ts'
 
 const args = process.argv.slice(2)
 const mandate = args.includes('--mandate')
+const late = args.includes('--1948')
 const edges = args.includes('--edges')
 const town = args.includes('--town')
-const [outDir = 'dist', out = mandate ? 'output/mandate' : town ? 'output/town' : edges ? 'output/edges' : 'output/walk'] = args.filter(a => !a.startsWith('--'))
+const [outDir = 'dist', out = late ? 'output/4b1-final/walk' : mandate ? 'output/mandate' : town ? 'output/town' : edges ? 'output/edges' : 'output/walk'] = args.filter(a => !a.startsWith('--'))
 const viewport = { width: 1280, height: 800 }
-const stops = mandate ? [
+const khan = [
   ['frontage', 54.18, 306.13, 24.71, 279.69, 0.05],
   ['arch', 36.62, 290.37, 24.71, 279.69, 0.12],
   ['shelter', 24.71, 279.69, 20, 276, 0.21],
@@ -18,7 +20,37 @@ const stops = mandate ? [
   ['return-posts', 22.04, 282.67, 24.71, 279.69],
   ['canopy', 24.71, 279.69, 54.18, 306.13, 0.02],
   ['outside', 45.55, 298.38, 24.71, 279.69, 0.05],
-] : town ? [
+]
+
+function lateMandate(world) {
+  const garden = civicGarden(world)
+  const { at: [x, z], bearing, depth } = world.config.tegart
+  const c = Math.cos(bearing), s = Math.sin(bearing)
+  const fort = (u, v) => [x + u * c - v * s, z + u * s + v * c]
+  const front = -depth / 2
+  assert.deepEqual(garden.gates, [[0, -22], [26, 0]])
+  return [
+    ['garden', [
+      ['garden-north-gate', ...garden.point(0, -27), garden.x, garden.z, 0.035],
+      ['memorial', ...garden.point(0, -9), garden.x, garden.z, 0.04],
+      ['platform', ...garden.point(5, -5), garden.x, garden.z, 0.07],
+      ['garden-path', ...garden.point(9, 0), ...garden.point(26, 0)],
+      ['garden-east-gate', ...garden.point(30, 0), garden.x, garden.z, 0.035],
+      ['garden-return', ...garden.point(10, 0), garden.x, garden.z, 0.04],
+    ]],
+    ['tegart', [
+      ['tegart-approach', ...fort(0, front - 12), x, z, 0.18],
+      ['tegart-west', ...fort(-20, front - 7), ...fort(10, front), 0.18],
+      ['tegart-bastion', ...fort(18, front - 7), ...fort(19, front), 0.36],
+      ['tegart-gate', ...fort(0, front - 7), x, z, 0.23],
+      ['tegart-court', ...fort(0, -9), ...fort(-21, 22), 0.15],
+      ['tegart-exit', ...fort(0, front - 12), x, z, 0.12],
+    ]],
+    ['khan', khan],
+  ]
+}
+
+const stops = mandate ? khan : town ? [
   ['arrival', -337.2, 274.1, -276, 331],
   ['corner', -275.22, 331.29, -266, 311, 0.05],
   ['gate', -308.27, 360.65, -320.63, 349.24, 0.11],
@@ -63,6 +95,9 @@ const stops = mandate ? [
   ['shops', -365, 245, -354, 239],
   ['cloth', -359.6, 244.8, -354, 239, -0.14],
 ]
+const routes = late
+  ? lateMandate(JSON.parse(await readFile(outDir + '/eras/1948/world.json', 'utf8')))
+  : [[mandate ? 'khan' : town ? 'market' : null, stops]]
 await mkdir(out, { recursive: true })
 const server = await preview({ build: { outDir }, preview: { host: '127.0.0.1', port: 0 } })
 const browser = await chromium.launch({ channel: 'chrome' })
@@ -89,14 +124,10 @@ try {
       return frames.length
     }
   })
-  await page.goto(server.resolvedUrls.local[0] + (mandate ? '?era=1930' : ''))
+  await page.goto(server.resolvedUrls.local[0] + (late ? '?era=1948' : mandate ? '?era=1930' : ''))
   await page.waitForFunction(() => document.querySelector('#loading').hidden, null, { polling: 100 })
-  if (town || mandate) {
-    await page.locator('#open-map').click()
-    await page.locator('#list').getByRole('button', { name: mandate ? /^Market khan/ : /^Market street/ }).click()
-  }
   await page.evaluate(() => window.advance(150))
-  if (!town && !edges && !mandate) {
+  if (!town && !edges && !mandate && !late) {
     const ride = await page.evaluate(() => {
       const view = () => JSON.parse(document.querySelector('#scene').dataset.view)
       const start = view()
@@ -122,7 +153,23 @@ try {
     assert.deepEqual(ride.end, ride.start, 'Dismount at the same walking height and position')
   }
   const captures = []
-  for (const [name, x, z, lookX, lookZ, pitch = -0.045] of stops) {
+  for (const [place, route] of routes) {
+    if (place) {
+      await page.locator('#open-map').click()
+      await page.evaluate(() => {
+        window.closedMap = new Promise(resolve =>
+          document.querySelector('#menu').addEventListener('close', resolve, { once: true }))
+      })
+      await page.locator('#list button[data-place="' + place + '"]').click()
+      await page.evaluate(async () => {
+        await window.closedMap
+        window.advance(150)
+      })
+    }
+    for (const stop of route) await walk(place, stop)
+  }
+
+  async function walk(place, [name, x, z, lookX, lookZ, pitch = -0.045]) {
     const result = await page.evaluate(({ x, z, lookX, lookZ, pitch, town }) => {
       const canvas = document.querySelector('#scene')
       const view = () => JSON.parse(canvas.dataset.view)
@@ -158,13 +205,13 @@ try {
       return { pose: view(), near: document.querySelector('#near').textContent, samples }
     }, { x, z, lookX, lookZ, pitch, town })
     const { pose, near, samples } = result
-    if (mandate) assert.equal(near, 'Market khan')
+    if (place === 'khan') assert.equal(near, 'Market khan')
     console.log(name, near, pose.join(' '))
     await page.screenshot({ path: out + '/' + name + '.jpg', quality: 94 })
     assert.ok(samples.length && samples.every(p => p[5] === 1.68), 'Left walking height')
     captures.push({ name, ...result })
     const radius = ([a, , b]) => Math.hypot(a + 377.085, b - 188.66)
-    assert.ok(samples.every(p => radius(p) >= 2.999), 'Entered the basin')
+    assert.ok(samples.every(p => radius(p) >= (late ? 4.099 : 2.999)), 'Entered the garden monument')
     if (name === 'rim') assert.ok(radius(pose) < 3.12, 'Did not reach the rim')
     else if (name === 'pass') assert.ok(pose[2] > 191, 'Stuck against the rim')
     else if (name !== 'post') assert.ok(Math.hypot(pose[0] - x, pose[2] - z) < 0.25, 'Blocked before ' + name)

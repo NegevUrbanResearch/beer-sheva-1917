@@ -69,12 +69,13 @@ function soilDetail() {
 function streetDetail(world: World, town: T.Vector3) {
   const { annex } = world.config.scenery
   const n = 2048
-  const pixels = new Uint8Array(n * n * 2)
+  const channels = world.roads.some(road => road.paved) ? 4 : 2
+  const pixels = new Uint8Array(n * n * channels)
   const step = town.z / n
-  function stamp(x: number, z: number, bearing: number, w: number, d: number, layer: 'wall' | 'rut') {
+  function stamp(x: number, z: number, bearing: number, w: number, d: number, layer: 'wall' | 'rut' | 'paving' | 'track') {
     const c = Math.cos(bearing),
       s = Math.sin(bearing)
-    const reach = layer === 'wall' ? 16 : 2.5
+    const reach = layer === 'wall' ? 16 : layer === 'rut' ? 2.5 : d + 2
     const dx = Math.abs(c) * w + Math.abs(s) * d + reach
     const dz = Math.abs(s) * w + Math.abs(c) * d + reach
     const left = Math.max(0, Math.floor((x - town.x - dx) / step))
@@ -87,10 +88,14 @@ function streetDetail(world: World, town: T.Vector3) {
         const a = town.x + (i + 0.5) * step - x
         const u = Math.abs(a * c + b * s),
           v = Math.abs(b * c - a * s)
-        const index = (j * n + i) * 2
+        const index = (j * n + i) * channels
         if (layer === 'wall') {
           const distance = Math.sqrt(Math.max(u - w, 0) ** 2 + Math.max(v - d, 0) ** 2)
           pixels[index] = Math.max(pixels[index], 255 * (1 - distance / reach))
+        } else if (layer === 'paving' || layer === 'track') {
+          const edge = d - Math.hypot(Math.max(0, u - w), v)
+          const channel = index + (layer === 'paving' ? 2 : 3)
+          pixels[channel] = Math.min(255, Math.max(pixels[channel], 128 + 64 * edge))
         } else if (u < w + 0.15) {
           const along = a * c + b * s
           const across = b * c - a * s
@@ -151,15 +156,19 @@ function streetDetail(world: World, town: T.Vector3) {
       stamp(x, z, bearing, w / 2 + edge, d / 2 + edge, 'wall')
     }
   }
-  for (const { points, width } of world.roads) {
-    if (width < 6) continue
+  for (const { points, width, paved } of world.roads) {
+    if (width < 6 && channels === 2) continue
     for (let i = 1; i < points.length; i++) {
       const [a, b] = points[i - 1],
         [x, z] = points[i]
-      stamp((a + x) / 2, (b + z) / 2, Math.atan2(z - b, x - a), Math.hypot(x - a, z - b) / 2, width >= 10 ? 2.7 : 0, 'rut')
+      const segment: [number, number, number, number] = [
+        (a + x) / 2, (b + z) / 2, Math.atan2(z - b, x - a), Math.hypot(x - a, z - b) / 2,
+      ]
+      if (channels === 4) stamp(...segment, (paved ?? width) / 2, paved ? 'paving' : 'track')
+      if (!paved && width >= 6) stamp(...segment, width >= 10 ? 2.7 : 0, 'rut')
     }
   }
-  return filtered(new T.DataTexture(pixels, n, n, T.RGFormat))
+  return filtered(new T.DataTexture(pixels, n, n, channels === 4 ? T.RGBAFormat : T.RGFormat))
 }
 
 export function groundUniforms(world: World) {

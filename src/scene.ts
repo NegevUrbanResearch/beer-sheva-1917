@@ -4,6 +4,7 @@ import { load, type World } from './world'
 import { byId } from './scenery'
 import { soundscape } from './sound'
 import { landscape } from './landscape'
+import { policeStation } from './tegart'
 import { structures } from './structures'
 import { planting } from './planting'
 import { railPaths, railway, type PassengerRoute } from './railway'
@@ -86,7 +87,7 @@ export async function createEraLayer(renderer: T.WebGLRenderer, era: string) {
   const { lorry } = world.config.scenery
   const [annex, gardener, fountain, cloth, coach, donkey, person, truck] = await Promise.all([
     model(models.annex), models.gardener ? model(models.gardener) : undefined,
-    model(models.fountain), models.cloth ? model(models.cloth) : undefined,
+    models.fountain ? model(models.fountain) : undefined, models.cloth ? model(models.cloth) : undefined,
     world.config.scenery.carriage ? model(models.carriage) : undefined,
     world.config.scenery.donkey ? model(models.donkey) : undefined,
     world.config.scenery.groups.length ? model(models.person) : undefined,
@@ -106,8 +107,9 @@ export async function createEraLayer(renderer: T.WebGLRenderer, era: string) {
   const { sky: updateLandscape, groundMaterial, textures } = landscape(scene, terrain)
   const daily = new T.Group()
   const wall = structures(scene, daily, terrain, annex.scene, cloth?.scene)
+  const fort = world.config.tegart && policeStation(scene, height, world.config.tegart)
   const { floor, main, route } = railway(scene, world, height, groundMaterial)
-  const { obstacle, gravel } = planting(scene, terrain, gardener?.scene, fountain.scene, cloth?.scene.position, main)
+  const { obstacle, gravel } = planting(scene, terrain, gardener?.scene, fountain?.scene, cloth?.scene.position, main)
   function sky(lens: T.PerspectiveCamera) {
     updateLandscape(lens)
     const reach = 0.18 * renderer.domElement.height * lens.projectionMatrix.elements[5]
@@ -136,7 +138,8 @@ export async function createEraLayer(renderer: T.WebGLRenderer, era: string) {
       }
     })
   }
-  const solid = (x: number, z: number) => wall(x, z) || obstacle(x, z) || parked.blocked(x, z) || stalls(x, z)
+  const solid = (x: number, z: number) =>
+    wall(x, z) || obstacle(x, z) || parked.blocked(x, z) || stalls(x, z) || !!fort?.(x, z)
   const tend = gardener && gardenWork(gardener.scene)
   const inspect = cloth && clothShop(cloth.scene)
   const view = new T.Frustum()

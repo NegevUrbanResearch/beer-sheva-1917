@@ -1,7 +1,28 @@
 import type { Point, World } from './world'
 
+function stoneEnclosure(corners: Point[], gates: Point[]) {
+  const runs: World['config']['atlas']['garden']['fences'] = []
+  for (const [i, start] of corners.entries()) {
+    const end = corners[(i + 1) % corners.length]
+    const [u, v] = start
+    const du = end[0] - u, dv = end[1] - v
+    const length = Math.hypot(du, dv)
+    const gate = gates.find(([x, z]) =>
+      Math.hypot(x - u, z - v) + Math.hypot(x - end[0], z - end[1]) < length + 0.001)
+    const wall = (from: Point, to: Point) =>
+      runs.push({ from, to, inset: 0, bays: 1, kind: 'cut' })
+    if (gate) {
+      const edge = (s: number): Point => [gate[0] + s * du / length, gate[1] + s * dv / length]
+      wall(start, edge(-2))
+      wall(edge(2), end)
+    } else wall(start, end)
+  }
+  return runs
+}
+
 export function civicGarden(world: World) {
-  const { corners, gates, basinRadius, pathRadius, fences: runs, railHeight } = world.config.atlas.garden
+  const { corners, gates, basinRadius, pathRadius, fences: rails, railHeight } = world.config.atlas.garden
+  const runs = world.config.models.fountain ? rails : stoneEnclosure(corners, gates)
   const plot = world.gardens.find(g => g.kind === 'garden')
   if (!plot || plot.points.length < 4) throw Error('Garden plot needs four corners')
   const [a, b, , d] = plot.points

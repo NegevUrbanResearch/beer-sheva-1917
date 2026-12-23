@@ -94,15 +94,11 @@ h1 {
   min-height: 36px;
   margin-block: -6px;
   text-decoration: none;
-  text-underline-offset: 3px;
 }
 @media (hover: hover) {
   .timeline button:hover {
-    text-decoration: underline;
+    background: #ffffff20;
   }
-}
-.timeline button:focus-visible {
-  text-decoration: underline;
 }
 .timeline [aria-current] {
   color: var(--gold);
@@ -634,7 +630,7 @@ body.clean #vertical {
 @media (pointer: coarse) and (max-width: 780px), (pointer: coarse) and (max-height: 490px) {
   .locality {
     position: fixed;
-    top: calc(var(--top) + 88px);
+    top: calc(var(--top) + 94px);
     left: var(--left);
     text-align: start;
     max-width: min(280px, 62vw);

@@ -174,6 +174,27 @@ def khan(width, depth):
     return dict(gate=gate, front=front, parts=parts, canopy=dict(width=5.8, depth=18, v=-3))
 
 
+def add_plots(world, blocks, local, bearing, prefix):
+    atlas = world["config"]["atlas"]
+    for cell, plots in blocks.items():
+        for i, (form, x, y, width, depth, turn, facade) in enumerate(plots):
+            kind = "shop" if form == "shopfront" else "house"
+            building = structure(f"{prefix}-{cell}-{i}", kind, local(x, y), width, depth,
+                                 bearing + turn * math.pi / 2)
+            building["inferredFacade"] = facade
+            if form in ("courtyard", "khan"):
+                layout = khan if form == "khan" else courtyard
+                building.update(inferredForm="courtyard", court=layout(width, depth))
+                if form == "khan":
+                    atlas["labels"]["landmarks"][building["id"]] = dict(name="Khan", reach=75)
+                    atlas["labels"]["buildings"][building["id"]] = dict(name="Market khan", radius=45)
+            elif form == "shopfront":
+                building.update(inferredForm=form, arched=facade == "round")
+            elif form != "house":
+                building["inferredForm"] = form
+            world["buildings"].append(building)
+
+
 def mandate_1930():
     world = spring_1917()
     changes = read_layer("eras/1930")
@@ -209,23 +230,7 @@ def mandate_1930():
         return (matrix @ [x, y, 1]).round(2).tolist()
 
     bearing = math.atan2(matrix[1, 0], matrix[0, 0])
-    for cell, plots in changes["planBlocks"].items():
-        for i, (form, x, y, width, depth, turn, facade) in enumerate(plots):
-            kind = "shop" if form == "shopfront" else "house"
-            building = structure(f"mandate-{cell}-{i}", kind, local(x, y), width, depth,
-                                 bearing + turn * math.pi / 2)
-            building["inferredFacade"] = facade
-            if form in ("courtyard", "khan"):
-                layout = khan if form == "khan" else courtyard
-                building.update(inferredForm="courtyard", court=layout(width, depth))
-                if form == "khan":
-                    atlas["labels"]["landmarks"][building["id"]] = dict(name="Khan", reach=75)
-                    atlas["labels"]["buildings"][building["id"]] = dict(name="Market khan", radius=45)
-            elif form == "shopfront":
-                building.update(inferredForm=form, arched=facade == "round")
-            elif form != "house":
-                building["inferredForm"] = form
-            world["buildings"].append(building)
+    add_plots(world, changes["planBlocks"], local, bearing, "mandate")
     roads[:] = [r for r in roads if r["id"] != "aerodrome"]
     for road in roads:
         if road["id"] == "cross-town":
@@ -241,6 +246,38 @@ def mandate_1930():
     return world
 
 
+def mandate_1948():
+    world = mandate_1930()
+    changes = read_layer("eras/1948")
+    world["era"] = "1948"
+    world["cameras"] = [c for c in read_layer("cameras") if c["public"] and c["era"] == "1948"]
+    config = world["config"]
+    config.update(silent=True, tegart=changes["tegart"])
+    del config["models"]["fountain"], config["gardenBirds"], config["marketVoices"]
+    scenery = config["scenery"]
+    del scenery["lorry"], scenery["gardenHouse"]
+    scenery.update(groups=[], stalls=[], outfits={})
+    scenery["treeRows"] = [row for row in scenery["treeRows"]
+                           if row["road"] != "market-road" or row["segment"] != 0]
+    atlas = config["atlas"]
+    atlas.update(garden=changes["garden"], places=changes["places"])
+    atlas["labels"]["garden"] = "Memorial garden"
+    del atlas["labels"]["landmarks"]["government-palace"], atlas["labels"]["buildings"]["palace"]
+    config["ground"]["town"] = [-800, -200, 1120]
+    world["buildings"] = [b for b in world["buildings"] if b["id"] not in changes["remove"]]
+    world["gardens"] = [g for g in world["gardens"] if g["kind"] == "garden"]
+    garden = Polygon(world["gardens"][0]["points"])
+    world["inferredTrees"] = [t for t in world["inferredTrees"] if not garden.contains(Point(t[1:3]))]
+    world["inferredTrees"].extend(changes["trees"])
+    world["cultivation"] = changes["cultivation"]
+    world["roads"].extend(dict(id=name, width=width, points=points)
+                          for name, width, points in changes["roads"])
+    for road in world["roads"]:
+        road.update(changes["roadChanges"].get(road["id"], {}))
+    add_plots(world, changes["inferredBlocks"], lambda x, z: [x, z], changes["bearing"], "late")
+    return world
+
+
 def write_bundle(world, tile, output, *, fallow=()):
     folder = output / "eras" / world["era"]
     folder.mkdir(parents=True, exist_ok=True)
@@ -252,6 +289,6 @@ if __name__ == "__main__":
     tif = ROOT / "archives/Copernicus_DSM_COG_10_N31_00_E034_00_DEM.tif"
     if hashlib.sha256(tif.read_bytes()).hexdigest() not in (ROOT / "data/manifest.tsv").read_text():
         raise ValueError("Unrecognized elevation tile")
-    for world in (spring_1917(), mandate_1930()):
+    for world in (spring_1917(), mandate_1930(), mandate_1948()):
         write_bundle(world, tif, OUTPUT, fallow=INFERRED_FALLOW)
         print(world["era"], len(world["buildings"]), "volumes,", len(world["roads"]), "roads")

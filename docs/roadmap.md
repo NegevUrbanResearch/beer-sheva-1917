@@ -111,11 +111,12 @@ Two focused threads per era: **Thread 1** builds the physical town, landmarks, C
 
 ### Phase 4B · Early `1948` (Peak British Mandate, Eve of Statehood)
 
-- **Milestone 4B-1 (active next) · Early `1948` Physical town, Tegart fortress, 1947 garden and aerial/photo anchors**
-  - [ ] Georeference and stitch `archives/mandate/mandate-vertical-north-tegart.jpg` and `mandate-vertical-south-tegart.jpg` (plus `mandate-aerial-wide-1945.jpg`, `mandate-town-oblique-tegart.jpg`, `mandate-civic-oblique-garden.jpg`, and `archives/19566.pdf` pp. 39–40) onto local ITM meters using CV/GIS tools.
-  - [ ] Compile `public/eras/1948/` and activate `1948` on the timeline: ~85 built blocks, 1942 Tegart fortified police station, 1947 garden redesign (inscribed stone memorial, raised platform, four paths, stone enclosure with two gates, mature trees), paved main streets, `public/places/1948/*.jpg`, and 3–5 `era: "1948"` photo comparison cameras (including oblique town and aerial views) verified with `tools/photo_diff.py`.
+- **Milestone 4B-1 (complete locally) · Early 1948 physical town and photo comparisons**
+  - [x] Crop and stitch the vertical aerials. Register the wide aerial, both obliques and the prints on pp. 39–40 of `19566.pdf`. Check withheld junctions and roof patterns.
+  - [x] Enable the pre-May town with 89 occupied model cells, the 1942 Tegart compound, the 1947 memorial garden, paved streets, a closed railway yard and an empty market square.
+  - [x] Verify 17 Places, seven photo comparisons, 20 walking stops, three-era switching and all 22 earlier comparisons. See [4B-1 evidence and limits](handoff.md#milestone-4b-1-evidence).
 
-- **Milestone 4B-2 · Early `1948` Street life, Bedouin market square, vehicles and positional sound**
+- **Milestone 4B-2 (active next) · Early `1948` Street life, Bedouin market square, vehicles and positional sound**
   - [ ] Populate `1948` (~80–110 people, frustum/140 m culled) with late-Mandate civilian/police/Bedouin wardrobe, the Bedouin market square scene (`archives/mandate/mandate-bedouin-market-oblique.jpg` with stalls, donkeys/livestock), 1940s trucks/buses/cars on paved streets, and 1948 positional audio.
 
 ### Phase 4C · `Today` (Deferred / Last Priority)

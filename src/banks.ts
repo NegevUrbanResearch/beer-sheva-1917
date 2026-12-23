@@ -81,7 +81,7 @@ export function bankDetails(scene: T.Scene, world: World, height: Height, main: 
       }
     }
   }
-  if (world.era === '1930') {
+  if (world.config.railway.lifted) {
     const access = world.roads.find(road => road.id === 'yard-access')
     function patch(x: number, z: number) {
       const radius = 1.3 + rng() * 2.6

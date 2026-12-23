@@ -54,6 +54,15 @@ const ground = (civicPaths: boolean) => `
     float border = 100., boundary = 100., axis = 100.;
     sand = mix(sand,vec3(.563,.445,.304),road);
   `}
+  #ifdef PAVED_STREETS
+    vec2 lanes = texture2D(street, local).ba;
+    float dirt = smoothstep(.19,.8,lanes.y);
+    float pavement = smoothstep(.45-.32*dirt,.54,lanes.x + (dust-.5)*.025);
+    float kerb = (1.-smoothstep(.018,.062,abs(lanes.x-.468)))*(1.-dirt);
+    vec3 macadam = mix(vec3(.125,.113,.097),vec3(.213,.183,.15),.54*patches+.46*clods);
+    sand = mix(sand,macadam,pavement);
+    sand = mix(sand,vec3(.57,.49,.39),kerb);
+  #endif
   float verge = 4.*road*(1.-road);
   float rut = detail.g + .12*(dust-.5) + drift.y*.08;
   float tracks = smoothstep(.54,.9,rut) * (.08+.25*patches) * (1.-worn);
@@ -63,6 +72,10 @@ const ground = (civicPaths: boolean) => `
   coarse.xy = ((coarse.xy-.502)*2.)*turn;
   vec4 pebbles = mix(fine,coarse,smoothstep(.19,.83,.62*clods+.38*patches));
   float scatter = (.83+.52*clods+.35*verge-.3*road-.32*approach+.57*scree+.2*mask.g)*(1.-.69*worn);
+  #ifdef PAVED_STREETS
+    scatter = mix(scatter,.28,pavement);
+    tracks *= 1.-pavement;
+  #endif
   float tone = 1.-verge*.19-tracks + (pebbles.b-.5)*1.68*scatter;
   tone *= 1.-.35*exp(-abs(border)*3.2)-.31*insideBed*exp(-abs(edge-1.34)*6.);
   tone *= 1.-.3*exp(-abs(boundary)*4.)*smoothstep(1.36,1.62,axis);
@@ -71,6 +84,9 @@ const ground = (civicPaths: boolean) => `
   float strata = sin(vGround.y*9.+drift.x*2.8+drift.y*1.4);
   float natural = (1.-max(road,mask.b))*(1.-.8*yard);
   float relief = (.012*dust+.014*clods)*scatter-.12*tracks-.026*worn;
+  #ifdef PAVED_STREETS
+    relief += .095*kerb;
+  #endif
   relief += natural*(.015*bank*strata-.19*rill+.15*(land.b-.5)*mapped);
   tone += (dust-.5)*.25 + (clods-.5)*.2 + (patches-.5)*.14 + (hills-.5)*.09;
   tone *= 1. + natural*((land.b-.502)*mapped + bank*(.065*strata-.14) - .18*rill);
@@ -106,9 +122,12 @@ export function landscape(scene: T.Scene, { world, heights, surface, landforms }
     texture.anisotropy = 4
   }
   const { civicPaths } = world.config.ground
-  mat.customProgramCacheKey = () => `soil-${civicPaths}-${detail.borders.value.length}`
+  const paved = detail.street.value.format === T.RGBAFormat
+  mat.customProgramCacheKey = () => `soil-${civicPaths}-${detail.borders.value.length}-${paved}-${!!world.config.tegart}`
   mat.onBeforeCompile = (s) => {
     s.defines = { ...s.defines, GARDEN_SIDES: detail.borders.value.length }
+    if (paved) s.defines.PAVED_STREETS = 1
+    if (world.config.tegart) s.defines.MEMORIAL_GARDEN = 1
     Object.assign(s.uniforms, {
       ...detail,
       surfaceMask: { value: surface },

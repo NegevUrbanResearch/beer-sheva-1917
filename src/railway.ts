@@ -595,7 +595,7 @@ export function railway(scene: T.Scene, world: World, height: Height, groundMate
   scene.add(fills)
   const ramp = levelCrossings(scene, groundMaterial, parts, lines.main, world.roads, height)
   const station = trackside(parts, lines.platform, stationBuilding, height, { main: lines.main })
-  const facing = world.era === '1930' ? new Parts() : undefined
+  const facing = lifted ? new Parts() : undefined
   const loading = trackside(parts, lines.goods, byId(world.buildings, scenery.goodsShed), height, { facing })
   if (facing) {
     const blocks = facing.beamMesh()

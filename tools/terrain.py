@@ -176,7 +176,7 @@ def generate_terrain(tile, world, output, fallow):
     ground = regional_ground(tile, x, z)
     mask = channel_mask(world["channels"], x, z)
     ground -= mask * 4.8
-    yard = grade_goods_yard(world["buildings"], x, z, ground) if world["era"] == "1930" else None
+    yard = grade_goods_yard(world["buildings"], x, z, ground) if world["config"]["railway"].get("lifted") else None
     np.rint(ground * 100).astype("<i2").tofile(output / "ground.bin")
     world.update(axis=axis.tolist(), datum=DATUM, origin=ORIGIN, extent=EXTENT, sun=SUN)
 
@@ -203,7 +203,8 @@ def generate_terrain(tile, world, output, fallow):
             corners = np.array(plot["points"])
             x0, z0 = pixel(corners.mean(axis=0))
             beds = ImageDraw.Draw(grove)
-            beds.ellipse((x0-15, z0-15, x0+15, z0+15), outline=0, width=2)
+            ring = 5 if "tegart" in world["config"] else 15
+            beds.ellipse((x0-ring, z0-ring, x0+ring, z0+ring), outline=0, width=2)
             for i in range(2):
                 beds.line([pixel((corners[j]+corners[(j+1)%4])/2) for j in (i, i+2)], fill=0, width=3)
     beds = ImageDraw.Draw(grove)

@@ -4,7 +4,9 @@ Entry points: [AGENTS.md](../AGENTS.md) (guardrails & thread-stop rules) · [roa
 
 ## Current State Summary
 
-Milestone 4A-2 is complete locally on `codex/spring-1917`. The timeline switches between Spring 1917 and British Mandate Beer Sheva around 1930. Open `?era=1930` for Allenby Garden. The 1930 town has 345 building records, 40 roads, 15 Places, and six dated photo comparisons. It now has 78 people, a parked lorry and opt-in sound. The railway stays closed. Early 1948 and Today remain disabled.
+Milestone 4B-1 is complete locally on `codex/spring-1917`. Open `?era=1948` for Allenby Garden before the British withdrawal in May. The timeline also offers Spring 1917 and 1930. Today stays disabled. The early 1948 scene has 522 building records, 65 roads, a separate police compound, 17 Places and seven photo comparisons. It has no street activity, train or sound.
+
+The 1930 town retains 345 building records, 40 roads, 15 Places, six photo comparisons, 78 people, a parked lorry and opt-in sound. The railway stays closed in both Mandate eras.
 
 Spring 1917 retains its 4 km square terrain, 34 roads, 16 scans, running train, 54 people, nine market displays, loaded donkey, and five field recordings. The mosque faces south. The Serai retains the 15 m garden cut based on the May 1918 aerial. The Governor's Residence and the gabled house across the garden are separate buildings.
 
@@ -12,11 +14,25 @@ The [published viewer](https://negevurbanresearch.github.io/beer-sheva-1917/) re
 
 ## Immediate Next Steps
 
-Start **Milestone 4B-1** with the [kickoff prompt](next-thread.md) and [roadmap](roadmap.md). Model the physical town before the British withdrawal in May 1948. Keep the 1948 market crowd, vehicles and sound for 4B-2. Leave Today disabled. Preserve the earlier evidence folders, including `output/4a2-final`. Write to `output/4b1-final`.
+Start **Milestone 4B-2** with the [kickoff](next-thread.md) and [roadmap](roadmap.md). Add the weekly market, people, vehicles and opt-in sound to early 1948. Keep the physical scene and all 29 structural comparisons. Preserve `output/4b1-final/` and all earlier evidence. Write to `output/4b2-final/`. Pass `dist output/4b2-final/walk` after `--1948` to redirect the walk captures.
 
 ## Important Context
 
 The survey controls the main line. The 200 m east-west registration gap remains.
+
+### Milestone 4B-1 evidence
+
+Open the [local gallery](../output/4b1-final/index.html) for the 17 destinations, street walks, aligned photographs and desktop and touch captures. [Verification notes](../output/4b1-final/verification.md) link to the raw evidence. The [credits](../public/THIRD_PARTY.txt) record source paths, dates, rights and hashes.
+
+- **Town.** `data/eras/1948.json` changes a fresh copy of the 1930 town. It adds 205 inferred building records, including courtyard compounds, and extends streets toward the former railway. The [grid check](../output/4b1-final/registration/blocks.json) counts 518 non-railway building centers in 89 cells of 68 × 69 m. Partly occupied blocks count once. The four railway records and the separate fort are excluded. The aerials guide the spread of buildings. Individual lots, roofs and paving limits are inferred.
+- **Police station.** The 1942 quadrangle spans 50 × 51 m around local (−445, 195). An arched gate opens into the main court. Lower wings enclose a second yard. The oblique guides the two-storey frontage and opposing bastions. Their modeled heights including coping are 14.4 and 11.7 m. The [district overlay](../output/4b1-final/registration/vertical-district.jpg) shows four points read from the scan within 1.67–3.12 m of the quadrangle perimeter.
+- **Garden.** The 1947 account in נאמנגב 13, p. 12 describes the inscribed stone, raised platform, four paths and two gates. Its photograph dates to 1949. The stitched aerial guides the rounded enclosure around the inherited garden center at (−377, 189). Six scan points lie 2.15–6.83 m from the modeled wall. Paths, vegetation, curbs and shadows obscure the precise boundary. The market square near (122, 335) remains clear. The closed yard retains the stone dock and rubble.
+- **Registration.** `python tools/late_mandate.py` crops the first 90 rows of the south scan and keeps columns 24–1529 of the north scan before feature extraction. SIFT and RANSAC found 4,237 inliers in 4,264 matches. Median pair separation was 0.12 px. The local axes are ITM east minus 180200 and 572400 minus ITM north. The vertical fit uses 21 street junctions. Four withheld junctions differ by 2.48–3.59 m. These checks use shared town streets. The southern extension depends on the overlap. A separate six-patch roof check caught a one-block error in the wide aerial that street spacing alone missed.
+- **Cameras.** Compare [six solved poses](../output/4b1-final/registration/poses.json) with `data/cameras.json`. The oblique checks reach 17.24 px at the police station view and 22.10 px in the civic view. The date of the wide flight remains uncertain. Frame 5093 appears marked 26 April 1945. The print on p. 40 is labeled 1948 and shares imagery with the stitch. Neither establishes a pre-May flight. The seventh comparison reuses Kluger's 1 August 1938 market camera.
+- **Photo checks.** All seven views have blends, overlays and native-pixel Chamfer scores. The police crop measures 3.46 px. The stitched grid measures 5.97 px and the garden 21.97 px. The wide and 5093 town crops measure 8.49 and 5.70 px. Their full frames measure 158.76 and 122.93 px, including margins and countryside. The structural pass omits planting and surface detail. These scores measure edge alignment and cannot verify dates or heights.
+- **Regression checks.** All eight earlier bundle hashes and all 22 earlier structural images, overlays and score files match. The normal captures also had zero changed pixels. See [file comparisons](../output/4b1-final/parity.txt). Each of 1440 × 900 desktop and 390 × 844 touch emulation passed 12 live switches and 10 fixture switches. Only renderer-owned handles persisted across switches. No outgoing scene geometry, layer textures or audio objects remained. The 20 walk stops cover both gates, the platform, the police perimeter, passage, court and khan.
+
+To reproduce 4B-1, run the registration tool with the local archive present, check its poses, then run `npm run generate`, `python tools/mandate_blocks.py`, `npm run build` and `node tools/thumbnails.mjs 1948`. Rebuild to include thumbnails. Set `BR7_OUTPUT` to the evidence directory for browser captures. Run `npm test`, `npm run test:browser`, `node tools/eras.mjs` and `node tools/walk.mjs --1948`. Run `python tools/photo_diff.py --era YEAR --out DIRECTORY/YEAR` for each era. This run used `--baseline output/phase3b-listening` for 1917 and `--baseline output/4a2-final/1930 --activity` for 1930. The registration and grid scripts write to `output/4b1-final/registration/`.
 
 ### Milestone 4A-2 evidence
 
@@ -276,6 +292,10 @@ The photo overlays and station views show the local 2F baseline preserved in Pha
 | [Approach](views/approach.jpg) | Station, goods yard, orange orchard, wadi crossings, and overall town grid. |
 
 ## Known Open Items
+
+- **1948 police station.** One corner still differs in the oblique. The arch profile, tower heights and rear wings remain estimates.
+- **1948 garden.** The eastern boundary, gate widths and lettering are approximate. The civic oblique shows only part of the plot.
+- **1948 streets.** The undated scans leave individual roofs, the edge of paving and pre-May occupancy uncertain.
 
 - **Allenby Garden.** The optional timber pergola remains unmodeled. Check its footprint against the garden paths and cameras before adding it.
 

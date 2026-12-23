@@ -1,5 +1,6 @@
 import { civicGarden } from './garden.ts'
 import { streetDistance } from './spatial.ts'
+import { tegartPlan } from './tegartPlan.ts'
 import type { Point, World } from './world'
 
 export function destinations(world: World) {
@@ -14,6 +15,8 @@ export function nearby(world: World) {
     const label = labels.buildings[id] ?? labels.buildings[kind]
     return label ? [{ ...label, at }] : []
   })
+  const { tegart } = world.config
+  if (tegart) sites.push({ at: tegart.at, name: 'Tegart police station', radius: 60, priorityRadius: 40 })
   for (const at of world.wells) sites.push({ name: labels.wells, at })
   for (const { at } of world.crossings) sites.push({ name: labels.crossings, at })
   const market = world.roads.find(r => r.id === world.config.scenery.marketRoad)
@@ -90,13 +93,16 @@ function drawPlan(
     ctx.strokeStyle = '#fae6bd'
     ctx.lineWidth = 2.5
     ctx.beginPath()
-    ctx.arc(0, 0, garden.pathRadius, 0, Math.PI * 2)
-    for (const gate of garden.gates) {
-      ctx.moveTo(0, 0)
-      ctx.lineTo(...gate)
+    const memorial = !world.config.models.fountain
+    if (!memorial) ctx.arc(0, 0, garden.pathRadius, 0, Math.PI * 2)
+    for (const [u, v] of garden.gates) {
+      if (memorial) ctx.moveTo(-u, -v)
+      else ctx.moveTo(0, 0)
+      ctx.lineTo(u, v)
     }
     ctx.stroke()
     ctx.fillStyle = '#fff5d9'
+    if (memorial) ctx.fillRect(-3, -3, 6, 6)
     for (const gate of garden.gates) {
       ctx.beginPath()
       ctx.arc(...gate, 2.4, 0, Math.PI * 2)
@@ -117,6 +123,26 @@ function drawPlan(
     ctx.strokeStyle = world.config.railway.lifted ? '#938671' : '#d19a5e'
     ctx.lineWidth = 3.3 / scale
     ctx.stroke()
+  }
+  const { tegart } = world.config
+  if (tegart) {
+    ctx.save()
+    ctx.translate(...tegart.at)
+    ctx.rotate(tegart.bearing)
+    const { width, depth } = tegart
+    const { passage, wing, towers, rear } = tegartPlan(tegart)
+    const w = width / 2, d = depth / 2
+    ctx.fillStyle = '#ffffff45'
+    ctx.beginPath()
+    ctx.rect(-w, -d, w - passage, wing)
+    ctx.rect(passage, -d, w - passage, wing)
+    ctx.rect(-w, -d + wing, wing, depth - 2 * wing)
+    ctx.rect(w - wing, -d + wing, wing, depth - 2 * wing)
+    ctx.rect(-w, d - wing, width, wing)
+    for (const [u, v, a, b] of rear) ctx.rect(u - a / 2, v - b / 2, a, b)
+    ctx.fill()
+    for (const [u, v, a] of towers) ctx.fillRect(u - a / 2, v - a / 2, a, a)
+    ctx.restore()
   }
   for (const b of world.buildings) {
     ctx.save()
@@ -155,6 +181,7 @@ export function mapView(world: World, canvas: HTMLCanvasElement, streets: Street
     const label = labels.landmarks[id]
     return label ? [{ at, ...label }] : []
   })
+  if (world.config.tegart) landmarks.push({ at: world.config.tegart.at, name: 'Tegart', reach: 95 })
   const plots = world.gardens.filter(g => g.kind === 'orchard').map((g) => {
     const path = new Path2D()
     for (const p of g.points) path.lineTo(...p)

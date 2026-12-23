@@ -252,3 +252,81 @@ Ground contacts (X,Y,Z meters): front (1.67,0,+/-0.82); rear dual tires
 (-1.67,0,+/-0.73) and (-1.67,0,+/-0.98). All six measured minima are 0 m.
 Source SHA-256 (LF line endings) 6e4216243fc4f171308701dcac9cd3ded067adae9e947771b7217811c404ff12
 GLB SHA-256 30acf5361a7f5b449b40ad178ffceab28328483e5a91e640024973b833db6750
+
+Early 1948, before British withdrawal in May
+The project owner authorized use of the supplied photographs and documents.
+No open licence or independent catalogue date is claimed for the private
+scans. Their album links open the public copies. No external 3D assets were
+added for this era. The fort, garden, inscriptions and road surface are
+original procedural reconstructions. The gate profiles, heights, lettering,
+planting, individual plots and limits of paving are estimates.
+
+photographs/mandate-town-oblique-tegart.jpg
+Project archive, archives/mandate/mandate-town-oblique-tegart.jpg.
+Photographer and flight day unknown. The completed police station places
+this view in or after 1942. The garden looks different from the vertical.
+Used for massing and storey counts, without assigning a pre-May flight date.
+SHA-256 cc29321b8747276ec9253505e6c1e760c2a4ec82bd50e24fc2184767b400bcbb
+
+photographs/mandate-civic-oblique-garden.jpg
+Project archive, archives/mandate/mandate-civic-oblique-garden.jpg.
+Photographer and flight date unknown. The mosque, residence and street
+fronts are visible. The partial garden view cannot date the redesign.
+SHA-256 b9fff0d7105ff63f1c9c5c3915aaf979debdf901c56e0d4e13d28b80749a3404
+
+photographs/mandate-vertical.png
+Project archive. Both scans are undated. Thousands of common features
+match the print labelled 1948 on p. 40 below. No flight day is known.
+Source archives/mandate/mandate-vertical-north-tegart.jpg
+SHA-256 f82732fa9b6fa400b43362535d02f7a3505449ccf4f6a09efe613f8a891f54e9
+Source archives/mandate/mandate-vertical-south-tegart.jpg
+SHA-256 e7e2e4267a4d24b5363ec574d62693c7e0eb10ca6d1bb28c2cc65b181b09789b
+tools/late_mandate.py excludes the first 90 southern rows and retains
+northern columns 24 through 1529 before matching. SIFT and a RANSAC
+homography align the southern image. The seam is at mosaic row 950.
+Grayscale PNG SHA-256 32641b70f941995621e23cfb2f88d0a639d9dfe250fd079228aeb6f5c518d7c7
+
+photographs/mandate-aerial-wide-1945.jpg
+Project archive, archives/mandate/mandate-aerial-wide-1945.jpg.
+The filename suggests 1945. The grid and roofs correspond closely to frame
+5093. No catalogue reference, photographer or independent date supplied.
+SHA-256 aa5e3dfede5e02fc72e61851d6ac393342a6df3ae4e3f333b164dcf65a377694
+
+photographs/19566-39.png
+Survey of Israel collection, frame 5093. The film edge appears to read
+26 April 1945. The dossier confirms the year. Predates the 1947 redesign.
+Gershon Dubenboim 1 conservation dossier, February 2021, p. 39.
+Source archives/19566.pdf, strips 498, 497, 496, 495 in order, grayscale.
+https://storage.nadlancenter.co.il/media/Storage/19566.pdf#page=39
+Source PDF SHA-256 87f10273b3199b2700c0eb6d34c13748f77df8ab46267df6f21b51202c75c39b
+PNG SHA-256 be3a9b51fd05dac6c304a9c0ce57393f2255840c52eb7f28692d7f79ed9fe6ce
+
+photographs/19566-40.png
+Gradus and Stern, 1979, reproduced in the Gershon Dubenboim 1 conservation
+dossier, February 2021, p. 40. Labelled 1948. Flight day unknown. The
+overlap with the mosaic represents substantially the same photographic
+evidence. Its wider coverage shows the disused rail corridor.
+Source archives/19566.pdf, strips 503, 506, 505 in order, grayscale.
+https://storage.nadlancenter.co.il/media/Storage/19566.pdf#page=40
+Source PDF SHA-256 87f10273b3199b2700c0eb6d34c13748f77df8ab46267df6f21b51202c75c39b
+PNG SHA-256 c2ee5ae0a200fef2967b841da60d8b2274d14c936541ba51034f056a85be3a38
+
+Additional references for the early 1948 scene
+The earlier market comparison reuses photographs/GPO-D1-033.jpg, credited
+and hashed above. Kluger's photograph dates to 1 August 1938.
+The same Dubenboim dossier, pp. 17 and 28, describes the 1942 police
+station, street works and approximate extent of the town.
+https://storage.nadlancenter.co.il/media/Storage/19566.pdf#page=17
+HaAvot 31 conservation dossier, archives/6054227.pdf, pp. 37–41. The 1945
+aerial provides a local example of a three-wing courtyard.
+https://apps.land.gov.il/IturTabotData/nispachim/darom/6054227/12.pdf#page=41
+PDF SHA-256 737ec8dc1f36732db53ac76fa931ccce5d5cb60a19d10ff5a9cf372158f7a784
+Conservation Council, Na'amanegev 13 (נאמנגב 13), p. 12. The text dates the
+inscribed stone and garden works to 1947. The accompanying aerial dates
+to 1949 and serves only as a later comparison.
+https://www.shimur.org/wp-content/uploads/2018/11/%D7%A0%D7%90%D7%9E%D7%A0%D7%92%D7%91-%D7%9E%D7%A1-13.pdf#page=12
+PDF SHA-256 b3b582a3ea005477b7f1a93768fefd299e33a3ee43e1f226352f948f51f6fe5a
+Project archive, archives/mandate/mandate-bedouin-market-oblique.jpg.
+Undated market-day view, photographer unknown. Reference for open ground
+beside cultivation. No market-day activity is modeled in this stage.
+SHA-256 16ba9654d916bf618309d384ebc4c59761ef8440349f186e74220945007429a1

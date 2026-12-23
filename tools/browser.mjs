@@ -8,9 +8,9 @@ import { modernStreet, nearby, destinations } from '../src/map.ts'
 
 const catalog = JSON.parse(await readFile('dist/eras/index.json', 'utf8'))
 const available = catalog.filter(era => era.available)
-assert.deepEqual(available.map(era => era.id), ['1917', '1930'])
-assert.deepEqual(catalog.filter(era => era.available === false).map(era => era.id), ['1948', 'today'])
-const [spring, mandate] = available
+assert.deepEqual(available.map(era => era.id), ['1917', '1930', '1948'])
+assert.deepEqual(catalog.filter(era => era.available === false).map(era => era.id), ['today'])
+const [spring] = available
 const allCameras = JSON.parse(await readFile('data/cameras.json', 'utf8'))
 const expected = ['preview.jpg']
 const worlds = []
@@ -24,16 +24,16 @@ for (const { id } of available) {
     ...destinations(world).map(place => 'places/' + id + '/' + place.id + '.jpg'))
   worlds.push(world)
 }
-const [world, town] = worlds
+const [world, ...mandateTowns] = worlds
 const cameras = allCameras.filter(c => c.era === spring.id)
 const album = world.cameras
 assert.equal(album.length, 16)
-assert.ok(town.cameras.length >= 6)
+for (const town of mandateTowns) assert.ok(town.cameras.length >= 6)
 const places = destinations(world)
 assert.equal(places.filter(place => place.pin).length, 7)
 const files = await readdir('dist', { recursive: true })
 const images = files.filter((file) => /\.(png|jpe?g|webp|avif)$/i.test(file)).map((file) => file.replaceAll('\\', '/'))
-assert.deepEqual(images.sort(), expected.sort(), 'Research images stay local')
+assert.deepEqual(images.sort(), [...new Set(expected)].sort(), 'Research images stay local')
 const locate = nearby(world)
 const { streets } = JSON.parse(await readFile('data/streets.json', 'utf8'))
 const nearbyStreets = places.map(({ at }) => modernStreet(streets, ...at)?.name)
@@ -186,14 +186,15 @@ async function checkScan(page, photo) {
   return pose
 }
 
-async function checkMandate(page, touch) {
+async function checkMandate(page, touch, town) {
   const press = selector => touch ? page.locator(selector).tap() : page.locator(selector).click()
-  const prefix = touch ? 'touch-1930-' : '1930-'
-  await press('#timeline button')
-  await page.waitForFunction(name => document.querySelector('#near').textContent === name, town.config.atlas.places[0].name)
-  assert.equal(await page.locator('[aria-current=date]').textContent(), mandate.label)
+  const prefix = (touch ? 'touch-' : '') + town.era + '-'
+  await press('#timeline button:text-is("' + town.era + '")')
+  await page.waitForFunction(([era, name]) =>
+    document.querySelector('[aria-current=date]')?.textContent === era &&
+    document.querySelector('#near').textContent === name, [town.era, town.config.atlas.places[0].name])
   const start = await view(page)
-  await capture(page, prefix + 'garden')
+  await capture(page, prefix + town.config.atlas.places[0].id)
   await press('#open-map')
   await page.evaluate(() => new Promise(requestAnimationFrame))
   await checkMap(page, destinations(town))
@@ -202,7 +203,7 @@ async function checkMandate(page, touch) {
   for (const [index, photo] of town.cameras.entries()) {
     await press(index === 0 ? '#photos' : '#next')
     const query = new URL(page.url()).searchParams
-    assert.equal(query.get('era'), mandate.id)
+    assert.equal(query.get('era'), town.era)
     assert.equal(query.get('photo'), photo.id)
     assert.equal(await page.locator('#count').textContent(), (index + 1) + ' / ' + town.cameras.length)
     await checkScan(page, photo)
@@ -212,7 +213,7 @@ async function checkMandate(page, touch) {
   await press('#restore')
   await waitFor(page, 0, start[0])
   assert.deepEqual(await view(page), start)
-  assert.equal(new URL(page.url()).search, '?era=1930')
+  assert.equal(new URL(page.url()).search, '?era=' + town.era)
 }
 
 async function checkMount(page, structural) {
@@ -457,7 +458,7 @@ try {
   await page.keyboard.press('h')
   assert.ok(!(await page.locator('#open-map').isVisible()))
   await page.keyboard.press('h')
-  await checkMandate(page, false)
+  for (const town of mandateTowns) await checkMandate(page, false, town)
   await page.close()
 
   const mobile = await open({
@@ -572,7 +573,7 @@ try {
   await capture(mobile, 'touch-places')
   await mobile.locator('#list button').last().tap()
   await waitFor(mobile, 5, 497)
-  await checkMandate(mobile, true)
+  for (const town of mandateTowns) await checkMandate(mobile, true, town)
   await mobile.goto(url + '?structural')
   await mobile.waitForSelector('#scene[data-view]')
   await checkMount(mobile, true)

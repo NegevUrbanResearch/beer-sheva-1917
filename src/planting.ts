@@ -1,5 +1,6 @@
 import * as T from 'three'
 import { bankDetails } from './banks'
+import { memorialGarden } from './memorial'
 import { civicGarden } from './garden'
 import { byId } from './scenery'
 import { streetDistance } from './spatial'
@@ -17,7 +18,7 @@ function inside(x: number, z: number, points: Point[]) {
   return inPlot
 }
 
-export function planting(scene: T.Scene, { world, height }: Terrain, gardener: T.Group | undefined, fountain: T.Group, counter: T.Vector3 | undefined, main: Line) {
+export function planting(scene: T.Scene, { world, height }: Terrain, gardener: T.Group | undefined, fountain: T.Group | undefined, counter: T.Vector3 | undefined, main: Line) {
   const { scenery } = world.config
   const rng = random(604)
   const beds = random(884)
@@ -38,10 +39,15 @@ export function planting(scene: T.Scene, { world, height }: Terrain, gardener: T
           if (inside(x, z, points)) tree(x + rng(), z + rng(), 3 + rng() * 1.6)
       continue
     }
-    const { x, z, angle, point: garden, local, outside, fences, basinRadius, pathRadius } = civicGarden(world)
+    const civic = civicGarden(world)
+    const { x, z, angle, point: garden, local, outside, fences, basinRadius, pathRadius } = civic
     const plot = scenery.garden
     barriers.push((a, b) => Math.hypot(a - x, b - z) < basinRadius + 0.4 ||
       fences.some(fence => fence.blocks(a, b)))
+    if (!fountain) {
+      memorialGarden(scene, height, civic, plants)
+      continue
+    }
     if (gardener && plot.gardener) {
       const [footX, footZ] = garden(...plot.gardener)
       gardener.position.set(footX, height(footX, footZ), footZ)
@@ -218,6 +224,7 @@ export function planting(scene: T.Scene, { world, height }: Terrain, gardener: T
   }
 
   const market = byId(world.roads, scenery.marketRoad)
+  const junctions = world.roads.filter(road => road !== market && road.paved)
   if (scenery.wiredSegments >= market.points.length) throw Error(`Missing segment on ${market.id}`)
   for (let i = 0; i < scenery.wiredSegments; i++) {
     const [x, z] = market.points[i]
@@ -232,6 +239,7 @@ export function planting(scene: T.Scene, { world, height }: Terrain, gardener: T
         const t = 9 + (j + 0.5) * (length - 18) / count
         const u = x + t * c - sign * s * edge
         const v = z + t * s + sign * c * edge
+        if (junctions.some(road => streetDistance(road.points, u, v) < (road.paved ?? 0) / 2 + 0.7)) continue
         wood.add(j % 5 ? 0xcab493 : 0xbca785, u, height(u, v) - 0.04, v, (length - 18) / count - 0.02, 0.32, 0.31, angle)
       }
     }
@@ -335,7 +343,7 @@ export function planting(scene: T.Scene, { world, height }: Terrain, gardener: T
       tuft(new T.Vector3(x, height(x, z) + h * 0.24, z), h * 2, h, 0x949246)
     }
   }
-  for (const { id, points, width } of world.roads) {
+  for (const { id, points, width, paved } of world.roads) {
     for (let i = 1; i < points.length; i++) {
       const [a, b] = points[i - 1],
         [c, d] = points[i],
@@ -352,6 +360,7 @@ export function planting(scene: T.Scene, { world, height }: Terrain, gardener: T
           s = ((rng() - 0.5) * width) / length,
           x = a + t * (c - a) - s * (d - b),
           z = b + t * (d - b) + s * (c - a)
+        if (paved && Math.abs(s * length) < paved / 2) continue
         const h = 0.018 + rng() ** 3 * 0.08
         const tile = `${Math.floor(x / 256)},${Math.floor(z / 256)}`
         let batch = roadGravel.get(tile)

@@ -21,6 +21,14 @@ from skimage.feature import peak_local_max
 ROOT = Path(__file__).resolve().parents[1]
 
 REGIONS = {
+    'tegart': {'police-station': (640, 548, 834, 628), 'civic-quarter': (550, 556, 1049, 722)},
+    'civic': {'mosque': (19, 276, 178, 412), 'garden': (208, 383, 535, 495)},
+    'vertical': {'fort': (270, 779, 480, 979), 'garden': (341, 695, 501, 852),
+                 'built-grid': (382, 297, 1196, 1065)},
+    'wide': {'town': (794, 615, 1237, 1134)},
+    'frame-5093': {'town': (810, 430, 1216, 857)},
+    'town-plan': {'civic-grid': (139, 235, 614, 636)},
+    'market-1938': {'khan': (2450, 1080, 2976, 1380), 'open-ground': (1990, 1260, 2920, 1570)},
     'allenby': {'bust-and-column': (226, 110, 298, 267), 'basin': (167, 267, 362, 326)},
     'mosque-skyline': {'civic-roofs': (54, 36, 249, 91), 'approach': (92, 83, 392, 188)},
     'hebron-road': {'khan': (830, 162, 1047, 293), 'road': (59, 543, 1049, 686)},

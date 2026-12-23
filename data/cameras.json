@@ -174,5 +174,61 @@
     "width":1369, "height":888, "caption":0,
     "position":[663.308,243.699,135.394], "yaw":1.884639, "pitch":-0.3241, "roll":0.068146, "fov":18.769697,
     "note":"Compare the open courtyard above the right edge of the livestock enclosure and the streets behind it. The 1938 stock fence and dense outer blocks are absent from the reconstruction."
+  },
+  {
+    "era":"1948", "id":"tegart", "title":"Police station and civic quarter", "public":true,
+    "credit":"Project archive · photographer unknown", "date":"After 1942, flight date unknown",
+    "source":"./photographs/mandate-town-oblique-tegart.jpg",
+    "image":"mandate-town-oblique-tegart.jpg", "width":1600, "height":1120, "caption":0,
+    "position":[362.84543, 170.90636, 185.58413], "yaw":1.54349634, "pitch":-0.16952464, "roll":0.02953368, "fov":29.412,
+    "note":"Compare the two-storey wings across the garden with the mosque to the right. The garden layout differs from the vertical view."
+  },
+  {
+    "era":"1948", "id":"civic", "title":"Mosque, school and garden", "public":true,
+    "credit":"Project archive · photographer unknown", "date":"Undated oblique",
+    "source":"./photographs/mandate-civic-oblique-garden.jpg",
+    "image":"mandate-civic-oblique-garden.jpg", "width":741, "height":495, "caption":0,
+    "position":[-612.22623, 199.73941, 329.45219], "yaw":-1.03193448, "pitch":-0.4281032, "roll":0.0243508, "fov":21.387848,
+    "note":"The mosque and former residence face the broad street. Only part of the garden appears at the lower edge. This view cannot date the redesign."
+  },
+  {
+    "era":"1948", "id":"vertical", "title":"The Old City from above", "public":true,
+    "credit":"Project archive · photographer unknown", "date":"Undated, matches a print labeled 1948",
+    "source":"./photographs/mandate-vertical.png",
+    "image":"mandate-vertical.png", "width":1506, "height":1600, "caption":0,
+    "position":[-259.00998, 1300.0, 335.6769], "yaw":-0.83890387, "pitch":-1.57079633, "roll":0.0, "fov":38.412692,
+    "note":"Two overlapping scans show the police courtyards and four garden paths. The print gives no flight day. The scene represents early 1948."
+  },
+  {
+    "era":"1948", "id":"wide", "title":"Town, roads and wadi", "public":true,
+    "credit":"Project archive · photographer unknown", "date":"Undated, possibly 1945",
+    "source":"./photographs/mandate-aerial-wide-1945.jpg",
+    "image":"mandate-aerial-wide-1945.jpg", "width":1600, "height":1484, "caption":0,
+    "position":[-582.67259, 1300.0, 723.04028], "yaw":1.57982029, "pitch":-1.57079633, "roll":0.0, "fov":93.930707,
+    "note":"Trace the roads out from the built grid to the bend in the wadi. The filename suggests 1945. The flight date is unconfirmed."
+  },
+  {
+    "era":"1948", "id":"frame-5093", "title":"Survey frame 5093", "public":true,
+    "credit":"Survey of Israel · Conservation dossier, p. 39", "date":"26 April 1945 (film marking)",
+    "source":"https://storage.nadlancenter.co.il/media/Storage/19566.pdf#page=39",
+    "image":"19566-39.png", "width":1406, "height":1320, "caption":0,
+    "position":[-965.50443, 1300.0, 212.76332], "yaw":-0.1285359, "pitch":-1.57079633, "roll":0.0, "fov":98.058823,
+    "note":"Find the grid to the right of center. This flight predates the garden redesign and some of the modeled infill."
+  },
+  {
+    "era":"1948", "id":"town-plan", "title":"Civic streets and railway grounds", "public":true,
+    "credit":"Gradus and Stern, 1979 · Conservation dossier, p. 40", "date":"Labeled 1948, month unknown",
+    "source":"https://storage.nadlancenter.co.il/media/Storage/19566.pdf#page=40",
+    "image":"19566-40.png", "width":1103, "height":828, "caption":0,
+    "position":[-519.15357, 1300.0, 113.5244], "yaw":2.30931218, "pitch":-1.57079633, "roll":0.0, "fov":42.796926,
+    "note":"This wider print matches the stitched vertical, rotated almost half a turn. The year alone cannot establish conditions before May."
+  },
+  {
+    "era":"1948", "id":"market-1938", "title":"The market a decade earlier", "image":"GPO-D1-033.jpg",
+    "public":true, "credit":"Zoltan Kluger · National Photo Collection of Israel, D1-033",
+    "date":"1 August 1938",
+    "source":"https://commons.wikimedia.org/wiki/File:AN_AERIAL_VIEW_OF_BE%27ER_SHEVA._%D7%A6%D7%99%D7%9C%D7%95%D7%9D_%D7%90%D7%95%D7%99%D7%A8_%D7%A9%D7%9C_%D7%91%D7%90%D7%A8_%D7%A9%D7%91%D7%A2..jpg", "width":3072, "height":2048, "caption":0,
+    "position":[649.188, 180.27, 458.251], "yaw":1.527876, "pitch":-0.222503, "roll":0.021044, "fov":22.55197,
+    "note":"The khan overlooks the open market on the right. Kluger photographed the site in 1938. The later town extends beyond those blocks."
   }
 ]
