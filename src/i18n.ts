@@ -1,11 +1,18 @@
-import en from '../data/i18n/en.json' with { type: 'json' }
-import he from '../data/i18n/he.json' with { type: 'json' }
+import english from '../data/i18n/en.json' with { type: 'json' }
+import hebrew from '../data/i18n/he.json' with { type: 'json' }
+import changesEn from '../data/i18n/evolution-en.json' with { type: 'json' }
+import changesHe from '../data/i18n/evolution-he.json' with { type: 'json' }
 import type { View, World } from './world'
+
+const en = { ...english, ui: { ...english.ui, ...changesEn.ui }, stories: changesEn.stories }
+const he = { ...hebrew, ui: { ...hebrew.ui, ...changesHe.ui }, stories: changesHe.stories }
+export type Story = keyof typeof en.stories
 
 type Language = 'he' | 'en'
 type Place = World['config']['atlas']['places'][number]
 type TextKey = keyof typeof en.ui
 type Dictionary = {
+  stories: typeof en.stories
   ui: Record<TextKey, string>
   timeline: Record<string, string>
   places: Record<string, Record<string, { name: string; pin: string; description: string }>>
@@ -19,6 +26,11 @@ type Dictionary = {
 const dictionaries: Record<Language, Dictionary> = { he, en }
 let language: Language = 'he'
 const changes = new EventTarget()
+
+export function story(key: Story) {
+  const [pin, title, text] = dictionaries[language].stories[key]
+  return { pin, title, text }
+}
 
 export function onLanguageChange(update: () => void, signal?: AbortSignal) {
   changes.addEventListener('change', update, { signal })

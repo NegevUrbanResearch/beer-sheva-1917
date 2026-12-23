@@ -5,30 +5,45 @@ import type { Terrain } from './world'
 type Recording = 'garden' | 'market' | 'hooves' | 'steam' | 'whistle'
 type Voice = { source: AudioBufferSourceNode; panner: PannerNode; gain: GainNode; phase: number }
 
+const fadeSeconds = 0.35
+const recordings = new Map<Recording, AudioBuffer | Promise<AudioBuffer>>()
+let sharedContext: AudioContext | undefined
+let enabled = false
+
+function recording(context: AudioContext, name: Recording) {
+  const cached = recordings.get(name)
+  if (cached) return cached
+  const pending = fetch('./sounds/' + name + '.mp3').then(async response => {
+    if (!response.ok) throw Error(response.statusText)
+    return context.decodeAudioData(await response.arrayBuffer())
+  })
+  recordings.set(name, pending)
+  pending.then(buffer => recordings.set(name, buffer), () => recordings.delete(name))
+  return pending
+}
+
 function play(camera: Camera, { world, height }: Terrain, locomotive?: Object3D) {
-  const context = new AudioContext({ sampleRate: 24000 })
+  const context = sharedContext ??= new AudioContext({ sampleRate: 24000 })
   const { gardenBirds, marketVoices, scenery } = world.config
   const volume = new GainNode(context, { gain: 0 })
   volume.connect(context.destination)
   const voices = new Map<Recording, Voice[]>()
   const pending = new Set<Recording>()
-  const controller = new AbortController()
+  let retired = false
 
   async function load(name: Recording, group: Voice[]) {
     if (pending.has(name) || group[0].source.buffer) return
     pending.add(name)
-    const { signal } = controller
     try {
-      const response = await fetch('./sounds/' + name + '.mp3', { signal })
-      if (!response.ok) throw Error(response.statusText)
-      const buffer = await context.decodeAudioData(await response.arrayBuffer())
-      if (signal.aborted) return
+      const clip = recording(context, name)
+      const buffer = clip instanceof AudioBuffer ? clip : await clip
+      if (retired) return
       for (const { source, phase } of group) {
         source.buffer = buffer
         source.start(context.currentTime, phase * buffer.duration)
       }
     } catch (error) {
-      if (!signal.aborted) console.warn('Unable to play ' + name, error)
+      if (!retired) console.warn('Unable to play ' + name, error)
     } finally {
       pending.delete(name)
     }
@@ -113,8 +128,15 @@ function play(camera: Camera, { world, height }: Terrain, locomotive?: Object3D)
     for (const [name, group] of voices) void load(name, group)
     return ready
   }
-  function dispose() {
-    controller.abort()
+  function fade(target: number) {
+    const now = context.currentTime
+    const gain = volume.gain
+    const level = gain.value
+    gain.cancelScheduledValues(now)
+    gain.setValueAtTime(level, now)
+    gain.linearRampToValueAtTime(target, now + fadeSeconds)
+  }
+  function disconnect() {
     for (const group of voices.values()) {
       for (const { source, gain, panner } of group) {
         if (source.buffer) source.stop()
@@ -124,9 +146,14 @@ function play(camera: Camera, { world, height }: Terrain, locomotive?: Object3D)
       }
     }
     volume.disconnect()
-    return context.close()
   }
-  volume.gain.setTargetAtTime(1, context.currentTime, 0.15)
+  function dispose() {
+    retired = true
+    if (context.state !== 'running') return disconnect()
+    fade(0)
+    setTimeout(disconnect, fadeSeconds * 1000)
+  }
+  fade(1)
   return { context, resume, listen, dispose }
 }
 
@@ -151,16 +178,19 @@ export function soundscape(camera: Camera, terrain: Terrain, locomotive?: Object
   function connect(input: HTMLInputElement) {
     toggle = input
     toggle.disabled = !window.AudioContext || terrain.world.config.silent === true
-    toggle.checked = false
-    toggle.onchange = sync
+    toggle.checked = enabled && !toggle.disabled
+    toggle.onchange = () => {
+      enabled = input.checked
+      void sync()
+    }
     document.addEventListener('visibilitychange', sync)
+    void sync()
   }
   function dispose() {
     document.removeEventListener('visibilitychange', sync)
     if (toggle) toggle.onchange = null
-    const closing = mix?.dispose()
+    mix?.dispose()
     mix = undefined
-    return closing
   }
   return { listen, connect, setActivity, dispose }
 }

@@ -1,7 +1,7 @@
 import * as T from 'three'
 import { createRenderer, createEraLayer, type EraLayer } from './scene'
 import { mountLighting } from './lighting'
-import { eras, type View } from './world'
+import { eras, preload, type View } from './world'
 import { streets } from '../data/streets.json'
 import streetUrl from '../data/streets.json?url'
 import { album } from './album'
@@ -10,6 +10,8 @@ import { civicGarden } from './garden'
 import { mount } from './mount'
 import { eraLabel, initLanguage, onLanguageChange, placeText, t } from './i18n'
 import { walkthrough } from './walkthrough'
+import { aerial } from './evolution'
+import { guidedTour } from './tour'
 
 const canvas = document.querySelector<HTMLCanvasElement>('#scene')!
 const loading = document.querySelector<HTMLElement>('#loading')!
@@ -28,25 +30,29 @@ const params = new URLSearchParams(location.search)
 const structural = params.has('structural')
 const capture = params.has('capture')
 
-function explore(renderer: T.WebGLRenderer, layer: EraLayer, descend: boolean) {
+type Pose = { x: number; z: number; agl: number; yaw: number; pitch: number; mode: Mode }
+
+function explore(renderer: T.WebGLRenderer, layer: EraLayer, options: {
+  pose?: Pose; eras: string[]; select: (id: string) => Promise<boolean>
+}) {
   const { camera, scene, daily, terrain, sky, solid, floor, animate, trains, sound, signal } = layer
   const reduced = matchMedia('(prefers-reduced-motion: reduce)')
   const { height, world } = terrain
   const toggle = document.querySelector<HTMLInputElement>('#sound')!
-  sound.connect(toggle)
   const speaker = $('speaker')
-  speaker.hidden = toggle.disabled
   for (const section of document.querySelectorAll<HTMLElement>('[data-era]'))
     section.hidden = section.dataset.era !== world.era
   $('sound-option').hidden = Boolean(world.config.silent)
   $('sound-help').hidden = Boolean(world.config.silent)
-  speaker.setAttribute('aria-pressed', 'false')
   speaker.addEventListener('click', () => toggle.click(), { signal })
   toggle.addEventListener('change', () => speaker.setAttribute('aria-pressed', String(toggle.checked)), { signal })
   $('train-help').hidden = !trains
   let photo: View | undefined
   let viewDirty = true
   const lighting = structural || capture ? undefined : mountLighting(signal, () => { viewDirty = true })
+  const changes = lighting && aerial(layer, () => { viewDirty = true })
+  $('journeys').hidden = !changes
+  $('map-evolution').hidden = !changes
   function renderFrame(dt: number) {
     layer.lighting.renderFrame(
       lighting?.time ?? 'day', structural || capture || !!photo, !reduced.matches, dt, structural || capture,
@@ -81,7 +87,7 @@ function explore(renderer: T.WebGLRenderer, layer: EraLayer, descend: boolean) {
   const mini = document.querySelector<HTMLCanvasElement>('#map')!
   let map = mapView(world, mini, streets, trains?.locomotive.position)
   const places = destinations(world)
-  const atlas = townMap(world, places, trains?.locomotive.position, flyTo)
+  const atlas = townMap(world, places, trains?.locomotive.position, flyTo, { ...options, signal })
   let trackTrain: (() => void) | undefined
   const unfollow = $('unfollow')
   const orbit = new T.Vector2()
@@ -98,6 +104,18 @@ function explore(renderer: T.WebGLRenderer, layer: EraLayer, descend: boolean) {
   let yaw = 0,
     pitch = 0,
     hideAt = 0
+  function clearObstacle() {
+    if (!solid(p.x, p.z)) return
+    for (let d = 1; d <= 65; d++)
+      for (let a = 0; a < 6.28; a += 0.28) {
+        const x = p.x + d * Math.cos(a), z = p.z + d * Math.sin(a)
+        if (!solid(x, z)) {
+          p.x = x
+          p.z = z
+          return
+        }
+      }
+  }
   function setMode(next: Mode, easeHeight = false) {
     const feet = p.y - eye
     if (!easeHeight || mode === 'fly' || reduced.matches) eye = modes[next].eye
@@ -111,18 +129,8 @@ function explore(renderer: T.WebGLRenderer, layer: EraLayer, descend: boolean) {
     mode = next
     velocity.set(0, 0, 0)
     if (mode !== 'fly') {
-      if (solid(p.x, p.z)) {
-        search: for (let d = 1; d <= 65; d++)
-          for (let a = 0; a < 6.28; a += 0.28) {
-            const x = p.x + d * Math.cos(a),
-              z = p.z + d * Math.sin(a)
-            if (!solid(x, z)) {
-              p.x = x
-              p.z = z
-              break search
-            }
-          }
-      }
+      changes?.set(false)
+      clearObstacle()
       p.y = floor(p.x, p.z, feet) + eye
       pitch = T.MathUtils.clamp(pitch, -0.29, 0.38)
     }
@@ -185,7 +193,10 @@ function explore(renderer: T.WebGLRenderer, layer: EraLayer, descend: boolean) {
   }
   function follow(active: boolean) {
     if (active && !trains) return
-    if (active) setMode('fly')
+    if (active) {
+      changes?.set(false)
+      setMode('fly')
+    }
     unfollow.hidden = !active
     $('follow').querySelector('span')!.textContent = t(active ? 'stop' : 'follow')
     for (const button of document.querySelectorAll<HTMLButtonElement>('nav .modes button, #photos, #list button, .landmark'))
@@ -229,7 +240,7 @@ function explore(renderer: T.WebGLRenderer, layer: EraLayer, descend: boolean) {
   }
   addEventListener('blur', stop, { signal })
   addEventListener('keydown', (e) => {
-    if (document.body.inert || e.ctrlKey || e.metaKey || e.altKey) return
+    if (!$('tour').hidden || document.body.inert || e.ctrlKey || e.metaKey || e.altKey) return
     if (photo) {
       if (e.code !== 'Escape' && !/^Key[WASD]$/.test(e.code)) return
       e.preventDefault()
@@ -238,6 +249,10 @@ function explore(renderer: T.WebGLRenderer, layer: EraLayer, descend: boolean) {
       return
     }
     if (menu.open || document.querySelector('#walkthrough[open]')) return
+    if (e.key === 'Escape' && !$('air-story').hidden) {
+      $('air-story').querySelector('button')?.click()
+      return
+    }
     if (!unfollow.hidden) {
       if (e.code === 'Escape' || /^Key[WASD]$/.test(e.code)) follow(false)
       else if (/^Key[FREQ]$/.test(e.code)) return
@@ -413,9 +428,27 @@ function explore(renderer: T.WebGLRenderer, layer: EraLayer, descend: boolean) {
     if (reduced.matches) finish()
     else wake()
   }, { signal })
+  const pose = options.pose
+  const visitButton = $('visit')
+  const featured = pose?.mode === 'fly' && !menu.open && !changes?.enabled && $('tour').hidden
+    ? places.find(place => place.id === 'garden') : undefined
+  visitButton.hidden = !featured
+  visitButton.onclick = featured ? () => flyTo(featured) : null
   follow(false)
-  visit(places[0])
-  if (descend && !reduced.matches) {
+  if (pose) {
+    p.set(pose.x, 0, pose.z)
+    clearObstacle()
+    p.y = height(p.x, p.z) + pose.agl
+    yaw = pose.yaw
+    setMode(pose.mode)
+    pitch = pose.pitch
+  } else visit(places[0])
+  camera.position.copy(p)
+  camera.rotation.set(pitch, yaw, 0, 'YXZ')
+  sound.connect(toggle)
+  speaker.hidden = toggle.disabled
+  speaker.setAttribute('aria-pressed', String(toggle.checked))
+  if (!pose && !reduced.matches) {
     const landing = p.clone(), startYaw = yaw
     travel(places[0], 5.4, progress => {
       const t = (1 + Math.cos(Math.PI * progress)) * 0.5
@@ -439,6 +472,7 @@ function explore(renderer: T.WebGLRenderer, layer: EraLayer, descend: boolean) {
     }
     sound.setActivity(daily.visible)
     photo = view
+    changes?.update(false)
     // Album navigation writes its own URL snapshot after locking the camera.
     if (lighting) queueMicrotask(lighting.syncUrl)
   }
@@ -475,6 +509,12 @@ function explore(renderer: T.WebGLRenderer, layer: EraLayer, descend: boolean) {
   }
   const photos = album(canvas, world.cameras, signal, pauseTravel, lockPhoto, releasePhoto)
   function destinationName() {
+    if (featured && !visitButton.hidden) {
+      if (pose && !transition && mode === 'fly' && p.x === pose.x && p.z === pose.z &&
+        yaw === pose.yaw && pitch === pose.pitch && Math.abs(p.y - height(p.x, p.z) - pose.agl) < 0.01)
+        return placeText(world.era, featured).name
+      visitButton.hidden = true
+    }
     return destination && placeText(world.era, destination).name
   }
   function redrawMaps() {
@@ -543,15 +583,18 @@ function explore(renderer: T.WebGLRenderer, layer: EraLayer, descend: boolean) {
     }
     const fromX = p.x, fromZ = p.z
     const mountedStep = mode === 'ride' && !transition
-    if (transition) transition(dt)
-    else if (!unfollow.hidden) trainView(dt)
-    else move(dt)
+    if (!document.body.inert) {
+      if (transition) transition(dt)
+      else if (!unfollow.hidden) trainView(dt)
+      else move(dt)
+    }
     const moving = viewDirty || !camera.position.equals(p) || camera.rotation.x !== pitch || camera.rotation.y !== yaw
     const refreshMap = viewDirty
     if (moving) {
       camera.position.copy(p)
       camera.rotation.set(pitch, yaw, 0, 'YXZ')
       sky(camera)
+      changes?.update(mode === 'fly' && p.y - height(p.x, p.z) > 28 && !transition && !!unfollow.hidden)
       viewDirty = false
       mapDirty = true
     }
@@ -582,7 +625,43 @@ function explore(renderer: T.WebGLRenderer, layer: EraLayer, descend: boolean) {
     if (now > hideAt && hint.style.opacity !== '0') hint.style.opacity = '0'
     scheduled = requestAnimationFrame(frame)
   }
-  wake()
+  $('evolution').onclick = () => {
+    if (!changes) return
+    if (changes.enabled) return changes.set(false)
+    pauseTravel()
+    follow(false)
+    visitButton.hidden = true
+    const overview = places.find(place => place.id === 'overview')
+    changes.set(true)
+    if (overview && (mode !== 'fly' || p.y - height(p.x, p.z) <= 28)) flyTo(overview)
+  }
+  if (pose && menu.open) {
+    sky(camera)
+    if (daily.visible) animate(0)
+    renderFrame(0)
+    reportView(p, yaw, pitch)
+    redrawMaps()
+  }
+  if (pose && !menu.open) frame(last)
+  else wake()
+  return {
+    pose(): Pose {
+      stop()
+      return { x: p.x, z: p.z, agl: p.y - height(p.x, p.z), yaw, pitch, mode }
+    },
+    guide(id: string, view?: Partial<Place>) {
+      const place = places.find(site => site.id === id)
+      if (!place) return false
+      changes?.set(false)
+      visitButton.hidden = true
+      stop()
+      follow(false)
+      setMode('fly')
+      flyTo({ ...place, ...view })
+      return true
+    },
+    finish,
+  }
 }
 
 async function start() {
@@ -595,32 +674,41 @@ async function start() {
   if (!initial) throw Error('No available town')
   const timeline = $('timeline')
   let current: EraLayer | undefined
+  let controls: ReturnType<typeof explore>
+  const years = available.map(item => item.id)
 
-  async function select(era: typeof initial) {
-    if (document.body.inert || current?.terrain.world.era === era.id) return
+  async function select(id: string): Promise<boolean> {
+    const era = available.find(item => item.id === id)
+    if (!era || document.body.inert) return false
+    if (current?.terrain.world.era === id) return true
+    const pose = controls?.pose()
+    const focus = menu.open ? document.activeElement : null
     document.body.inert = true
-    loading.hidden = false
-    loading.textContent = t('loading')
+    menu.inert = menu.open
     let next: EraLayer
     try {
       next = await createEraLayer(graphics, era.id)
+      await new Promise(requestAnimationFrame)
     } catch (error) {
       document.body.inert = false
+      menu.inert = false
       if (!current) throw error
-      loading.textContent = t('switchFailed')
+      hint.textContent = t('switchFailed')
+      hint.style.opacity = '1'
       console.error(error)
-      return
+      return false
     }
     const first = !current
-    await current?.dispose()
+    current?.dispose()
     current = next
+    menu.inert = false
     document.body.inert = false
     const url = new URL(location.href)
     if (!first) url.searchParams.delete('photo')
     if (era === available[0]) url.searchParams.delete('era')
     else url.searchParams.set('era', era.id)
     history.replaceState(null, '', url)
-    function translateTimeline() {
+    const translateTimeline = () => {
       document.title = t('city') + ' · ' + eraLabel(era)
       document.querySelector('#plan canvas')?.setAttribute('aria-label', document.title + ', ' + t('northUp'))
       timeline.replaceChildren(...catalog.map(item => {
@@ -628,7 +716,7 @@ async function start() {
         if (item.available && item !== era) {
           const button = document.createElement('button')
           button.textContent = eraLabel(item)
-          button.onclick = () => select(item)
+          button.onclick = () => select(item.id)
           li.append(button)
         } else {
           li.textContent = eraLabel(item)
@@ -640,14 +728,22 @@ async function start() {
     }
     translateTimeline()
     onLanguageChange(translateTimeline, next.signal)
-    explore(graphics.renderer, next, first)
-    loading.hidden = true
+    controls = explore(graphics.renderer, next, { pose, eras: years, select })
+    if (focus instanceof HTMLElement && menu.open) focus.focus({ preventScroll: true })
+    if (first) loading.hidden = true
+    return true
   }
-  await select(initial)
-  walkthrough(menu, params)
+  await select(initial.id)
+  const tour = guidedTour(async stop => await select(stop.era) && controls.guide(stop.place, stop.view), () => {
+    controls.finish()
+    canvas.focus()
+  })
+  walkthrough(menu, params, tour)
+  if (!structural && !capture) preload(years.filter(id => id !== initial.id))
 }
 
 start().catch((error) => {
+  loading.hidden = false
   loading.textContent = t('loadFailed')
   console.error(error)
 })

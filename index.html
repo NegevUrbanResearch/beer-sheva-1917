@@ -67,7 +67,29 @@
         <button id="help" data-aria="help" aria-haspopup="dialog">?</button>
         <button id="language" class="language" dir="ltr" data-aria="language"><span lang="he">עב</span> / <span lang="en">EN</span></button>
       </nav>
+      <div id="journeys" hidden>
+        <button id="evolution" data-slot="evolution" data-text="changes" aria-pressed="false"></button>
+        <button id="tour-start" data-text="guidedTour"></button>
+      </div>
     </header>
+    <div id="aerial" hidden>
+      <div id="air-labels"></div>
+      <div id="air-pins"></div>
+      <div id="air-legend" class="legend" hidden></div>
+      <section id="air-story" class="story" hidden></section>
+    </div>
+    <section id="tour" data-aria="guidedTour" hidden>
+      <div aria-live="polite" aria-atomic="true">
+        <div class="tour-meta"><span id="tour-era"></span> · <bdi id="tour-count" dir="ltr"></bdi></div>
+        <h2 id="tour-title"></h2>
+        <p id="tour-text"></p>
+      </div>
+      <div class="tour-actions">
+        <button id="tour-exit" data-text="tourExit"></button>
+        <button id="tour-back" data-text="tourBack"></button>
+        <button id="tour-next" data-text="tourNext"></button>
+      </div>
+    </section>
     <div id="location">
       <button id="open-map" data-aria="openMap" aria-haspopup="dialog" aria-keyshortcuts="M">
         <canvas id="map" width="288" height="288" aria-hidden="true"></canvas>
@@ -84,6 +106,7 @@
         <span class="map-label" data-text="map">מפה · M</span>
       </button>
       <div class="locality">
+        <button id="visit" data-text="visit" hidden></button>
         <div id="near"></div>
         <div id="today" hidden><span data-text="near"></span> <bdi></bdi></div>
       </div>
@@ -135,13 +158,27 @@
       </div>
       <section id="atlas" hidden>
         <h2 data-text="atlas">מפת העיר ואתרים</h2>
+        <div id="scrub">
+          <div dir="ltr">
+            <input id="era-range" type="range" min="0" max="2" step="0.01" value="0" data-aria="timeline" />
+            <div id="era-ticks">
+              <button data-year="1917">1917</button>
+              <button data-year="1930">1930</button>
+              <button data-year="1948">1948</button>
+            </div>
+          </div>
+          <button id="map-evolution" data-slot="evolution" data-text="changes" aria-pressed="false"></button>
+        </div>
         <div id="plan">
           <canvas data-aria="northUp"></canvas>
+          <div id="map-stories"></div>
           <span id="place-pin" hidden></span>
           <button id="train-pin" data-aria="train" data-title="follow">
             <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#engine"/></svg>
           </button>
         </div>
+        <div id="map-legend" class="legend" hidden></div>
+        <section id="map-story" class="story" hidden></section>
         <button id="follow"><svg width="22" height="22" aria-hidden="true"><use href="#engine"/></svg><span data-text="follow">מעקב אחר הרכבת</span></button>
         <div id="list" role="group" data-aria="places"></div>
         <footer><a dir="ltr" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a></footer>
@@ -223,7 +260,7 @@
       </div>
       <footer>
         <button id="start-exploring" autofocus data-text="start"></button>
-        <button data-slot="guided-tour" disabled><span data-text="tour"></span> · <small data-text="soon"></small></button>
+        <button data-slot="guided-tour" data-text="tour"></button>
       </footer>
     </dialog>
     <p id="loading" role="status" data-text="loading">העיר נטענת…</p>
