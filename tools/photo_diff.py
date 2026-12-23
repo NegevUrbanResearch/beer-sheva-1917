@@ -59,6 +59,10 @@ def diagnostics(folder, load):
 
 
 REGIONS = {
+    'serai-review': {'arcade': (45, 235, 260, 430)},
+    'mosque-assembly': {'dome-and-minaret': (501, 67, 697, 355), 'court': (244, 348, 804, 467)},
+    'market-shade': {'shop-row': (160, 41, 447, 123), 'verges': (0, 10, 500, 159)},
+    'watering-place': {'well-and-trough': (94, 63, 353, 190)},
     'tegart': {'police-station': (640, 548, 834, 628), 'civic-quarter': (550, 556, 1049, 722)},
     'civic': {'mosque': (19, 276, 178, 412), 'garden': (208, 383, 535, 495)},
     'vertical': {'fort': (270, 779, 480, 979), 'garden': (341, 695, 501, 852),

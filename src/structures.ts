@@ -77,6 +77,7 @@ function buildingParts(era: string, height: Terrain['height']) {
   spandrel.absarc(0, 0, 0.5, Math.PI, 0, true)
   spandrel.lineTo(0.5, 0.5).lineTo(-0.5, 0.5)
   return {
+    era,
     shelves: era === '1930' || era === '1948' ? new Batch() : undefined,
     glass: new Batch(new T.BoxGeometry(), windowGlass()),
     shade: footprintShade(height),
@@ -435,7 +436,9 @@ function build(b: Building, y: number, parts: Parts, scenery: Scenery) {
     const wall = local(walls, x, baseY, z, angle)
     const boards = local(timber, x, baseY, z, angle)
     const goods = local(sacks, x, baseY, z, angle)
-    const frontage = side === 0 && shop
+    // The return in JNF 025765 has a shop opening down to the pavement.
+    const cornerShop = parts.era === '1948' && b.id === 'garden-east.0.3' && side === 3
+    const frontage = (side === 0 && shop) || cornerShop
     if (upper) {
       face(0x94765a, 0, -0.22, edge, length + 0.18, 0.09, 0.22)
       face(trim, 0, -0.08, edge, length + 0.3, 0.22, 0.32)
@@ -467,9 +470,9 @@ function build(b: Building, y: number, parts: Parts, scenery: Scenery) {
           face(trim, sign * (length - width) / 2, 0.61 + course * 0.36, edge, width, 0.34, 0.13)
         }
     }
-    const depth = side === 0 ? frontDepth : wallDepth
+    const depth = side === 0 || cornerShop ? frontDepth : wallDepth
     const center = edge - depth / 2
-    const n = gardenHouse ? (side % 2 ? 3 : 5)
+    const n = cornerShop ? 1 : gardenHouse ? (side % 2 ? 3 : 5)
       : frontage && shopfront ? Math.round(length / 3.6)
       : institution && side === 0 ? 2 * Math.floor(length / 6.4) + 1
       : Math.max(1, Math.floor(length / (frontage ? 3.5 : spacing)))
@@ -486,7 +489,7 @@ function build(b: Building, y: number, parts: Parts, scenery: Scenery) {
       else wall(0xaf9575, (end + baseStart) / 2, bottom - 1, center + 0.012, end - baseStart, 2, depth + 0.024)
     }
     for (let i = 0; i < n; i++) {
-      const door = !upper && side === 0 && (shop || i === entrance)
+      const door = !upper && (frontage || (side === 0 && i === entrance))
       if (!gardenHouse && !institution && !upper && !door && side && rng() < 0.48) continue
       const u = gardenHouse && !side ? (i - entrance) * w * 0.173 : left + (right - left) * ((i + 0.5) / n)
       const { width: opening, floor, top } = upper ? upperWindow : door ? openings.door : openings.window
@@ -539,7 +542,7 @@ function build(b: Building, y: number, parts: Parts, scenery: Scenery) {
         }
         face(trim, u, top + 0.25, edge + 0.08, opening + 0.95, 0.12, 0.37)
       }
-      if ((frontage && shopfront) || (institution && door)) {
+      if ((frontage && shopfront) || cornerShop || (institution && door)) {
         for (const sign of [-1, 1]) {
           const jamb = u + sign * (opening / 2 + 0.12)
           wall(0xb89c7e, jamb, 0.12, edge, 0.41, 0.86, 0.31)
@@ -560,6 +563,15 @@ function build(b: Building, y: number, parts: Parts, scenery: Scenery) {
         for (const offset of [-0.18, 0, 0.18])
           face(0x625549, u + offset, mid, edge - 0.13, 0.025, top - floor, 0.032)
         face(0x705e4a, u, top - 0.46, edge - 0.12, opening, 0.05, 0.04)
+        continue
+      }
+      if (cornerShop) {
+        face(0x271e17, u, mid, edge - 0.73, opening, top - floor, 0.06)
+        boards(0x634533, u, 0.91, edge - 0.13, opening, 0.12, 0.74)
+        for (const sign of [-1, 1]) {
+          boards(shutter, u + sign * 1.01, mid, edge - 0.32, 0.22, top - floor, 0.59)
+          boards(0x584331, u + sign * 0.8, 0.39, edge, 0.08, 0.95, 0.08)
+        }
         continue
       }
       const firstShop = b.id === scenery.clothShop && frontage
@@ -732,6 +744,61 @@ function enclosure(
   }
 }
 
+// The side windows in Matson 10391 have their upper shutters folded back.
+function seraiShutters(parts: Parts, b: Building, y: number) {
+  const [x, z] = b.at
+  const boards = local(parts.timber, x, y, z, b.bearing)
+  const pane = local(parts.glass, x, y, z, b.bearing)
+  const edge = 5.5 * b.depth / 17 + 0.34
+  for (const side of [-1, 1]) {
+    const u = side * 6.52 * b.width / 17
+    pane(0x34413f, u, 7.18, edge, 1.26, 2.3, 0.06)
+    boards(0x534535, u, 7.18, edge + 0.05, 0.07, 2.3, 0.05)
+    for (const v of [6.8, 7.56]) boards(0x534535, u, v, edge + 0.05, 1.26, 0.06, 0.05)
+    for (const sign of [-1, 1]) {
+      const leaf = u + sign * 1.02
+      boards(0x515943, leaf, 7.18, edge - 0.08, 0.59, 2.3, 0.1)
+      for (const v of [6.26, 8.1]) boards(0x403b31, leaf, v, edge, 0.58, 0.08, 0.07)
+    }
+  }
+}
+
+// JNF 025766 shows a masonry arch, an overhead lifting beam and a raised trough.
+function coveredWell(scene: T.Scene, parts: Parts, x: number, y: number, z: number) {
+  const bearing = 0.12
+  const wall = local(parts.limestone, x, y, z, bearing)
+  const fill = local(parts.spandrels, x, y, z, bearing)
+  const detail = local(parts.detail, x, y, z, bearing)
+  const stone = 0xdac7a6
+  for (const sign of [-1, 1]) {
+    wall(stone, sign * 0.92, 1.18, 0, 0.56, 2.76, 3)
+    wall(0xb59b7c, sign * 1.82, 0.33, -1.43, 0.3, 1.46, 6.9)
+    wall(0xe2cfb2, sign * 1.82, 1.1, -1.43, 0.36, 0.1, 6.96)
+    wall(0xb59b7c, 0, 0.33, -1.43 + sign * 3.3, 3.34, 1.46, 0.3)
+    wall(0xe2cfb2, 0, 1.1, -1.43 + sign * 3.3, 3.28, 0.1, 0.36)
+  }
+  fill(stone, 0, 1.67, 0, 1.28, 1.78, 3)
+  wall(stone, 0, 2.66, 0, 2.46, 0.2, 3.08)
+  detail(0x252722, 0, 1.31, 1.32, 1.3, 2.54, 0.08)
+  const water = new T.Mesh(new T.PlaneGeometry(3.35, 6.31), new T.MeshLambertMaterial({ color: 0x52635c }))
+  water.name = 'trough-water'
+  water.rotation.set(-Math.PI / 2, -bearing, 0, 'YXZ')
+  water.position.set(x + 1.43 * Math.sin(bearing), y + 0.96, z - 1.43 * Math.cos(bearing))
+  scene.add(water)
+  wall(stone, 0, 1.16, -6.06, 0.76, 3.02, 0.7)
+  detail(0x4b4032, 0, 2.78, -3.76, 0.21, 0.21, 5.36)
+  detail(0x493d30, 0, 1.87, -3.1, 0.04, 1.66, 0.04)
+  detail(0x463b30, 0, 2.89, -0.62, 0.66, 0.26, 0.65)
+  parts.shade.add(x, z, 2.5, 3.1, bearing)
+  const c = Math.cos(bearing), s = Math.sin(bearing)
+  return (a: number, b: number) => {
+    const u = (a - x) * c + (b - z) * s
+    const v = (b - z) * c - (a - x) * s
+    return (Math.abs(u) < 2.34 && Math.abs(v + 1.43) < 3.82) ||
+      (Math.abs(u) < 0.75 && Math.abs(v + 6.06) < 0.72)
+  }
+}
+
 export function structures(scene: T.Scene, daily: T.Group, { world, height }: Terrain, annex: T.Group, cloth?: T.Group) {
   const { scenery } = world.config
   const { annex: plan, clothShop, counterOffset } = scenery
@@ -772,6 +839,7 @@ export function structures(scene: T.Scene, daily: T.Group, { world, height }: Te
     const c = Math.cos(b.bearing),
       s = Math.sin(b.bearing)
     if (kind === 'palace') {
+      if (world.era === '1930') seraiShutters(parts, b, y)
       const unit = depth / 17
       shade.add(x + s * 1.5 * unit, z - c * 1.5 * unit, width, 14 * unit, b.bearing)
       shade.add(x - s * 7 * unit, z + c * 7 * unit, width * 9.16 / 17, 3 * unit, b.bearing)
@@ -812,6 +880,10 @@ export function structures(scene: T.Scene, daily: T.Group, { world, height }: Te
   }
   for (const [x, z] of world.wells) {
     const y = height(x, z)
+    if (world.era === '1948' && x === 647.88 && z === 813.79) {
+      footprints.push(coveredWell(scene, parts, x, y, z))
+      continue
+    }
     for (let i = 0; i < 22; i++) {
       const a = (Math.PI * i) / 11
       detail.add(stone[i % 6], x + 1.45 * Math.sin(a), y + 0.2, z - 1.45 * Math.cos(a), 0.44, 1.3, 0.37, a)

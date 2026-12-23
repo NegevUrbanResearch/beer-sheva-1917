@@ -82,6 +82,11 @@ def load_building(era, building_id):
     if building_id == 'tegart' and 'tegart' in world['config']:
         b = dict(world['config']['tegart'], kind='tegart', id='tegart')
         heights = [7.43, 6.88, 8.15, 6.88]
+    elif building_id == 'well-house' and world['era'] == '1948':
+        # The housing sits over a mapped well, outside the town building inventory.
+        at = next(pt for pt in world['wells'] if pt == [647.88, 813.79])
+        b = dict(id=building_id, at=at, width=2.4, depth=3., bearing=.12)
+        heights = [2.76] * 4
     else:
         b = next((b for b in world['buildings'] if b['id'] == building_id), None)
         if b is None:
@@ -187,7 +192,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--era', required=True)
     parser.add_argument('--camera', required=True)
-    parser.add_argument('--building', required=True, help='Compiled building ID, or tegart for the police station')
+    parser.add_argument('--building', required=True, help='Compiled building ID, or tegart / well-house in 1948')
     parser.add_argument('--face', choices=FACES, help='Default is largest projected visible face. Front is local +Z.')
     parser.add_argument('--height-m', type=float, help='Override wall height, measured from building base')
     parser.add_argument('--px-per-m', '--px_per_m', type=float, default=50)

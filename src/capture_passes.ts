@@ -31,7 +31,9 @@ const vertexShader = `
   #include <logdepthbuf_pars_vertex>
   varying vec3 world;
   varying float depthM, water;
+  varying vec2 cutoutUv;
   void main() {
+    cutoutUv = uv;
     #include <skinbase_vertex>
     #include <begin_vertex>
     #include <morphtarget_vertex>
@@ -92,8 +94,10 @@ export function capturePass(mode: 'semantic' | 'depth', scene: T.Scene, { world,
   scene.fog = null
   const { x, z } = civicGarden(world)
   const materials = new Map<string, T.ShaderMaterial>()
-  function material(category: Category, side: T.Side) {
-    const key = mode === 'depth' ? String(side) : category + side
+  function material(category: Category, original: T.Material) {
+    const { side, alphaTest } = original
+    const cutout = alphaTest && original instanceof T.MeshLambertMaterial ? original.map : null
+    const key = (mode === 'depth' ? String(side) : category + side) + (cutout ? original.uuid : '')
     const existing = materials.get(key)
     if (existing) return existing
     const flat = new T.ShaderMaterial({
@@ -101,16 +105,21 @@ export function capturePass(mode: 'semantic' | 'depth', scene: T.Scene, { world,
       uniforms: {
         extent: { value: world.extent }, surfaceMask: { value: surface },
         garden: { value: new T.Vector2(x, z) },
+        cutout: { value: cutout }, threshold: { value: alphaTest },
       },
       vertexShader,
       fragmentShader: `
         #include <logdepthbuf_pars_fragment>
         varying vec3 world;
         varying float depthM, water;
+        varying vec2 cutoutUv;
+        uniform sampler2D cutout;
+        uniform float threshold;
         uniform sampler2D surfaceMask;
         uniform float extent;
         uniform vec2 garden;
         void main() {
+          ${cutout ? 'if (texture2D(cutout, cutoutUv).a < threshold) discard;' : ''}
           #include <logdepthbuf_fragment>
           ${mode === 'depth' ? depth : semantic(category)}
         }
@@ -141,8 +150,9 @@ export function capturePass(mode: 'semantic' | 'depth', scene: T.Scene, { world,
           if (original.transparent && !original.depthWrite) mesh.visible = false
           let category = group
           if (mesh.name === 'vegetation') category = 'vegetation'
+          else if (mesh.name === 'trough-water') category = 'water'
           else if (group === 'fence_wall' && mesh.geometry instanceof T.IcosahedronGeometry) category = 'terrain'
-          return material(category, original.side)
+          return material(category, original)
         }
         mesh.material = Array.isArray(mesh.material) ? mesh.material.map(replace) : replace(mesh.material)
       })
