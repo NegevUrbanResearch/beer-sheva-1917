@@ -100,27 +100,27 @@ export function footprintShade(height: Height) {
     geometry.setIndex(indices)
     // Black contact shading works in either color space. Sharing the program
     // across direct and HDR draws also keeps the same camera uniforms current.
-    const mesh = new T.Mesh(geometry, new T.RawShaderMaterial({
-      glslVersion: T.GLSL3, transparent: true, depthWrite: false,
+    const mesh = new T.Mesh(geometry, new T.ShaderMaterial({
+      transparent: true, depthWrite: false,
       polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1,
       vertexShader: `
-        uniform mat4 projectionMatrix, viewMatrix, modelMatrix;
-        in vec3 position;
-        in float occlusion;
-        out float shade;
+        #include <common>
+        #include <logdepthbuf_pars_vertex>
+        attribute float occlusion;
+        varying float shade;
         void main() {
-          vec4 eye = viewMatrix * modelMatrix * vec4(position, 1.);
+          vec4 eye = modelViewMatrix * vec4(position, 1.);
           shade = occlusion * (1. - smoothstep(65., 450., -eye.z));
           gl_Position = projectionMatrix * eye;
+          #include <logdepthbuf_vertex>
         }`,
       fragmentShader: `
-        precision highp float;
-        uniform float logDepthBufFC;
-        in float shade;
-        out vec4 color;
+        #include <common>
+        #include <logdepthbuf_pars_fragment>
+        varying float shade;
         void main() {
-          gl_FragDepth = log2(1. + 1. / gl_FragCoord.w) * logDepthBufFC * .5;
-          color = vec4(0., 0., 0., shade);
+          #include <logdepthbuf_fragment>
+          gl_FragColor = vec4(0., 0., 0., shade);
         }`,
     }))
     mesh.name = 'contact'

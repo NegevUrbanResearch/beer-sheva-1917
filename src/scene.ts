@@ -64,31 +64,45 @@ function service(parent: T.Group, route: PassengerRoute, world: World) {
   return { locomotive, show, advance, stageStation }
 }
 
+function probeReversedDepth() {
+  const probe = document.createElement('canvas')
+  const gl = probe.getContext('webgl2')
+  const supported = Boolean(gl?.getExtension('EXT_clip_control'))
+  gl?.getExtension('WEBGL_lose_context')?.loseContext()
+  return supported
+}
+
 export function createRenderer(canvas: HTMLCanvasElement, structural = false, capture = false) {
   const mode = capture ? diagnosticMode() : undefined
+  const reversedDepth = !capture && probeReversedDepth()
   const renderer = new T.WebGLRenderer({
     canvas,
-    antialias: !mode,
+    alpha: capture,
+    antialias: capture ? !mode : structural,
     preserveDrawingBuffer: capture,
-    logarithmicDepthBuffer: true,
+    reversedDepthBuffer: reversedDepth,
+    logarithmicDepthBuffer: !reversedDepth,
     powerPreference: 'high-performance',
   })
   renderer.shadowMap.enabled = !structural && !mode
   renderer.shadowMap.type = T.PCFShadowMap
   renderer.outputColorSpace = T.SRGBColorSpace
   renderer.toneMapping = structural || mode ? T.NoToneMapping : T.AgXToneMapping
-  return { renderer, mode, post: createPostPipeline(renderer) }
+  return { renderer, mode, reversedDepth, post: createPostPipeline(renderer) }
 }
 
 export type EraLayer = Awaited<ReturnType<typeof createEraLayer>>
 
 export async function createEraLayer(
-  { renderer, post, mode }: ReturnType<typeof createRenderer>, era: string, idle?: () => Promise<void>,
+  { renderer, post, mode, reversedDepth }: ReturnType<typeof createRenderer>,
+  era: string,
+  step: (fraction: number) => Promise<void>,
 ) {
   const camera = new T.PerspectiveCamera(65, 1, 0.14, 9700)
   const scene = new T.Scene()
   const loader = new GLTFLoader()
   const terrain = await load(era)
+  await step(0.1)
   const { height, world } = terrain
   const { models } = world.config
   const model = (path: string) => loader.loadAsync('./' + path)
@@ -103,6 +117,7 @@ export async function createEraLayer(
     saloon ? model(saloon.model) : undefined,
     square ? model(square.sheepModel) : undefined,
   ])
+  await step(0.3)
   const materials = new Set<T.Material>()
   function collect(material: T.Material | T.Material[]) {
     if (Array.isArray(material)) material.forEach(m => materials.add(m))
@@ -114,19 +129,19 @@ export async function createEraLayer(
     })
   }
   world.tracks = railPaths(world.tracks)
-  if (idle) await idle()
+  await step(0.4)
   const { sky: updateLandscape, groundMaterial, textures } = landscape(scene, terrain)
   const pass = mode && capturePass(mode, scene, terrain)
   pass?.mark('terrain')
   const daily = new T.Group()
-  if (idle) await idle()
+  await step(0.55)
   const wall = structures(scene, daily, terrain, annex.scene, cloth?.scene)
   const fort = world.config.tegart && policeStation(scene, height, world.config.tegart)
   pass?.mark('building_wall')
-  if (idle) await idle()
+  await step(0.65)
   const { floor, main, route } = railway(scene, world, height, groundMaterial)
   pass?.mark('railway_bridge')
-  if (idle) await idle()
+  await step(0.75)
   const { obstacle, gravel } = planting(scene, terrain, gardener?.scene, fountain?.scene, cloth?.scene.position, main)
   pass?.mark('fence_wall')
   function sky(lens: T.PerspectiveCamera) {
@@ -137,7 +152,7 @@ export async function createEraLayer(
   }
   if (gardener) daily.add(gardener.scene)
   if (cloth) daily.add(cloth.scene)
-  if (idle) await idle()
+  await step(0.85)
   const parked = carriage(daily, terrain, {
     coach: coach?.scene, donkey: donkey?.scene, truck: truck?.scene, car: car?.scene, sheep: sheep?.scene,
   })
@@ -162,7 +177,7 @@ export async function createEraLayer(
       }
     })
   }
-  const lighting = lightEra(renderer, post, scene, camera, terrain)
+  const lighting = lightEra(renderer, post, scene, camera, terrain, reversedDepth)
   const solid = (x: number, z: number) =>
     wall(x, z) || obstacle(x, z) || parked.blocked(x, z) || stalls(x, z) || !!fort?.(x, z)
   const tend = gardener && gardenWork(gardener.scene)

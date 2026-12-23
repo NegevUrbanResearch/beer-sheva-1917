@@ -1,6 +1,6 @@
 # Current State & Handoff
 
-Entry points: [AGENTS.md](../AGENTS.md) (guardrails & worktree workflow) · [roadmap.md](roadmap.md) (active milestones) · [next-thread.md](next-thread.md) (Wave 1 kickoff prompt).
+[Project instructions](../AGENTS.md) · [Roadmap](roadmap.md) · [Photo collaboration plan](photo-collaboration.md) · [Next session](next-thread.md)
 
 ## Current State Summary
 
@@ -18,12 +18,14 @@ Full Phase 4 overnight logs and audit verdicts live in [overnight-report.md](ove
 
 ## Immediate Next Steps
 
+The [photo collaboration pilot](photo-collaboration.md) is planned. Wait for explicit approval to start development. The owner and agents will try the tool together on the 1917 civic garden and nearby blocks before any saved camera or reconstruction changes. See the [kickoff prompt](next-thread.md).
+
+## Phase 5 close-out
+
 **Phase 5 · Wave 2** is **merged, verified, and published on `origin/main` and `origin/gh-pages`** (including Wave 1, Wave 2 `c0d289a`, and the UX polish pass `4948290`):
 1. **PR 3 · `feat/seamless-eras-evolution` (`ac3fc86`, merge `18845a5`):** **Merged.** Stay-in-place instant era switching, preloaded payloads, persistent single `AudioContext` crossfade (350 ms), live 60 FPS Map scrubber, bilingual Evolution mode (Map + 3D Aerial story pins), 6-stop Guided Tour wired to `[data-slot="guided-tour"]`, aerial landmark labels, softened night glare, and Fix 1 for `390px` Hebrew map leader-line clearance + `200 מ׳` / `500 מ׳` bidi scale bar.
 2. **PR 4 · `feat/cv-tools-street-anchors` (`9341eed`, merge `c0d289a`):** **Merged.** Three.js `?capture=semantic` / `?capture=depth` passes (contact-shadow discs excluded via render layers), `tools/facade_rectify.py`, `tools/epipolar.py`, `tools/gpu_vision.py`, 7 CPU unit tests (`tools/test_cv_tools.py`), **4 new street-level anchors** (`serai-review`, `mosque-assembly` dated 16 Nov 1920; `market-shade`, `watering-place` dated 1 Oct 1946; **33 cameras total**: 16/8/9) with verified SHA-256 hashes, and street-level refinements (Serai shutters, Market Road shop/counter/trees, covered well `16.25 px → 4.92 px` Chamfer).
 3. **UX polish pass (`4948290`):** Kept all 3 catalog eras warm with idle background shader prewarming + 250 ms crossfade (constant WebGL counts, zero fixture leaks); replaced Map year slider with 3-button segmented control (`1917 | 1930 | 1948`); moved **Changes / שינויים** inside Map with *"View changes in 3D"* button + compact 3D *"Exit changes"* pill; defaulted sound ON (auto-unlocking on first gesture, persisting explicit mute in `br7-sound`); added touch-clean Hebrew/English copy with zero desktop key hints on phones; fixed desktop `Q / E Down / Up`. Passed `npm test` (40/40), `npm run build`, `npm run test:browser` (33/33 overlays, 44 switches), and `node tools/sound.mjs` (5/5).
-
-Review live on `http://localhost:5173/`, then decide on follow-up polish, additional street-level Mandate photo sourcing, Phase 6 (`Today`), and whether to push/publish to `gh-pages`.
 
 ## Phase 4 Evidence Summary
 
@@ -35,6 +37,8 @@ Review live on `http://localhost:5173/`, then decide on follow-up polish, additi
 
 ## Known Open Items
 
+- **Garden trial.** The elevated 1917 photograph shows two apparent radial frames. Match the vine-covered arbor to the correct candidate, check the central upper opening in the gabled house and compare roofed areas with the open spaces in the neighbouring blocks.
+
 ### Wave 1 Status (Merged on `main`, `fb86d0e`)
 - **PR 1 (`feat/lighting-day-night`, `bdaf4aa`):** Fixed stray Mosque railing, added AgX/Sky/PMREM/Oklab LUT/CSM/AO/emissive windows/lanterns/Day-Golden-Night. Non-blocking polish noted: warm glare on right Khan lantern (`khan-night.jpg`, `1930-khan-night.jpg`), brightest upper window bloom (`tegart-night.jpg`, `main-night.jpg`), faint 1 px grazing glints on Mosque right wing in Golden Hour, night-only lantern posts, and tall portrait touch stack.
 - **PR 2 (`feat/hebrew-copy-fonts`, `19fd26f`):** Hebrew RTL default, `עב / EN` toggle, self-hosted OFL fonts, 3-card Walkthrough, 2-tab `?`, OSM moved off main HUD, 47 Place stories + 29 photo captions. Non-blocking polish noted: `הבתים` leader line touches behind `המסגד` pill on `390px` 1948 Hebrew map, `באר שבע` peeks slightly past top-right rounded corner behind mobile `?` dialog, and no trailing period on `"A research project by Negev Urban Research"`.
@@ -42,6 +46,12 @@ Review live on `http://localhost:5173/`, then decide on follow-up polish, additi
 ### Wave 2 Status (Merged on `main`, `c0d289a`)
 - **PR 3 (`feat/seamless-eras-evolution`, `ac3fc86`):** PASS after Fix 1. Non-blocking notes: `Q / E Down / up` lowercase `up` in `data/i18n/en.json`; minimap `Mosque` sits beneath `N` in `tegart-night-1440.png`; `sound.ts` crossfade cleanup uses wall-clock `setTimeout`; sustained phone perf untested.
 - **PR 4 (`feat/cv-tools-street-anchors`, `9341eed`):** PASS after Fix 1 (`test_mandate.py:20` + shadow-disc render-layer exclusion). Non-blocking notes: `capture_passes.ts` `face.y > .6` leaves small red `roof` flecks on bevels/arch mouldings and orange telegraph wires in `market-shade`; `serai-review` rectification Sobel profile counts ashlar joints (20 peaks vs. 3); `market-shade` street trees are sparser than JNF 025765 and `watering-place` omits flanking rubble walls; `seraiShutters` gated to `1930` only; `gpu_vision.py` PyTorch/CUDA weights not installed in `.venv-cv`; JNF 025765/025766 US copyright status remains unverified (noted in `THIRD_PARTY.txt`).
+- **Branch `feat/perf-smooth-start` (ready for real-device review, not merged):**
+  - Replaced startup background prewarming during the intro flight with a full-screen progress-bar loader that builds, compiles, and renders the first era before starting the flight. Remaining eras (`1930`, `1948`) warm only while `#walkthrough`, `#menu`, or `document.hidden` is active; uncached switches show the same progress bar and immediately promote any pending background build.
+  - Enabled `reversedDepthBuffer: true` (probing `EXT_clip_control`, `?capture` stays on `logarithmicDepthBuffer: true`), switched `footprintShade` to `ShaderMaterial`, updated `CSM` frustum bounds (`zNear=1, zFar=0`), moved MSAA to `EffectComposer` (`samples: 4`, canvas `antialias: false` and `alpha: false` in live view), switched resolution cap to `3.7M` pixels (`2560×1440` native, phone `780×1688`) with one-way 0.85× step-down (max 3×, floor density 1) if median active frame >25 ms, and added `?perf` HUD.
+  - `tools/perf.mjs` baseline → after (RTX 5070 Ti headless Chrome): desktop `1440×900` loaderHiddenAt `4400→2229 ms`, post-loader long tasks >100 ms `11 (max 403 ms)→0`, heap `417→145 MB`; mobile `390×844` 4× CPU throttle loaderHiddenAt `8696→5576 ms`, post-loader long tasks >100 ms `18 (max 1854 ms)→0 (max 56 ms)`, heap `403→141 MB`; walkthrough warms all 3 eras by `4911 ms` with `0` post-close long tasks >100 ms.
+  - Verification passed: `npm test` (40/40, `tsc`, `railway.mjs`), `npm run test:browser` (33/33 overlays, 12+10 switches, `added: {}`), `node tools/sound.mjs` (5/5), and `photo_diff.py --era 1917 --baseline` (14/16 exact, 2/16 max delta 1).
+  - Open follow-ups: test `?perf` on real GTX 970 (`1440p`) and Samsung A73 phone; optional GPU pass (shadow cascade tuning, daytime lantern shader trade-off, folding Oklab LUT into output pass) pending real-phone numbers.
 - **Pre-existing district/asset notes (unchanged):** Memorial side-face stipple & rear mortar line; `1930` Allenby pergola; `1948` 4-quadrant park / Bedouin market seated groups; `1930` water-carrier jug tilt; lorry/saloon minor trims.
 
 ### Historical / GIS Limits (Do Not Tunnel-Vision)

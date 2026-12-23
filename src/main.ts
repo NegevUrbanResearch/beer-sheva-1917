@@ -14,9 +14,62 @@ import { guidedTour } from './tour'
 
 const canvas = document.querySelector<HTMLCanvasElement>('#scene')!
 const loading = document.querySelector<HTMLElement>('#loading')!
+const loadingText = loading.querySelector<HTMLElement>('.loader-text')!
+const loadingBar = loading.querySelector<HTMLElement>('[role="progressbar"]')!
+const walkthroughDialog = document.querySelector<HTMLDialogElement>('#walkthrough')!
 const menu = document.querySelector<HTMLDialogElement>('#menu')!
 const hint = document.querySelector<HTMLElement>('#hint')!
 const $ = (id: string) => document.getElementById(id)!
+
+type Time = 'day' | 'golden' | 'night'
+
+function setLoaderProgress(fraction: number) {
+  const pct = Math.round(T.MathUtils.clamp(fraction, 0, 1) * 100)
+  loadingBar.style.setProperty('--progress', pct + '%')
+  loadingBar.setAttribute('aria-valuenow', String(pct))
+}
+
+function showLoader(fraction = 0) {
+  loading.classList.remove('failed')
+  loadingText.textContent = t('loading')
+  setLoaderProgress(fraction)
+  loading.hidden = false
+  if (menu.open && typeof loading.showPopover === 'function' && !loading.hasAttribute('popover')) {
+    loading.setAttribute('popover', 'manual')
+    try { loading.showPopover() } catch { /* already open */ }
+  }
+}
+
+function hideLoader() {
+  if (loading.hasAttribute('popover')) {
+    try { loading.hidePopover() } catch { /* not open */ }
+    loading.removeAttribute('popover')
+  }
+  loading.hidden = true
+}
+
+function paint() {
+  if (structural || capture) return Promise.resolve()
+  return new Promise<void>(resolve => requestAnimationFrame(() => setTimeout(resolve, 0)))
+}
+
+export async function warmLayer(
+  layer: EraLayer,
+  graphics: ReturnType<typeof createRenderer>,
+  time: Time,
+  step: (fraction: number) => Promise<void>,
+) {
+  if (structural || capture) {
+    await step(1)
+    return
+  }
+  layer.sky(layer.camera)
+  layer.animate(0)
+  await layer.lighting.warm?.(time)
+  await step(0.95)
+  graphics.post.offscreen(() => graphics.renderer.render(layer.scene, layer.camera))
+  await step(1)
+}
 
 const modes = {
   walk: { eye: 1.68, speed: 2.05, fast: 6.1, hint: 'walkHint' },
@@ -28,11 +81,52 @@ type Mode = keyof typeof modes
 const params = new URLSearchParams(location.search)
 const structural = params.has('structural')
 const capture = params.has('capture')
+const showPerf = params.has('perf')
+let resolutionScale = 1
+let resolutionSteps = 0
+
+const perfHud = showPerf ? (() => {
+  const el = document.createElement('div')
+  el.dir = 'ltr'
+  el.style.cssText = [
+    'position:fixed',
+    'bottom:6px',
+    'left:50%',
+    'transform:translateX(-50%)',
+    'z-index:9999',
+    'pointer-events:none',
+    'padding:2px 8px',
+    'border-radius:999px',
+    'background:rgba(12,18,16,0.78)',
+    'color:#e8f2ec',
+    'font:11px/1.3 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace',
+    'letter-spacing:0.01em',
+    'white-space:nowrap',
+  ].join(';')
+  el.textContent = '-- FPS'
+  document.body.append(el)
+  return el
+})() : undefined
+
+function median(values: number[]) {
+  const sorted = values.slice().sort((a, b) => a - b)
+  const mid = sorted.length >> 1
+  return sorted.length % 2 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) * 0.5
+}
+
+function baseDensity(w: number, h: number) {
+  return Math.min(devicePixelRatio, 2, Math.sqrt(3_700_000 / Math.max(1, w * h)))
+}
+
+function targetDensity(w: number, h: number) {
+  const base = baseDensity(w, h)
+  return base * Math.max(resolutionScale, Math.min(1, 1 / base))
+}
 
 type Pose = { x: number; z: number; agl: number; yaw: number; pitch: number; mode: Mode }
 
 function explore(renderer: T.WebGLRenderer, layer: EraLayer, options: {
-  signal: AbortSignal; pose?: Pose; eras: string[]; select: (id: string) => Promise<boolean>
+  signal: AbortSignal; pose?: Pose; intro?: boolean; eras: string[]; select: (id: string) => Promise<boolean>
 }) {
   const { camera, daily, terrain, sky, solid, floor, animate, trains, sound } = layer
   const { signal } = options
@@ -58,10 +152,12 @@ function explore(renderer: T.WebGLRenderer, layer: EraLayer, options: {
       lighting?.time ?? 'day', structural || capture || !!photo, !reduced.matches, dt, structural || capture,
     )
   }
+  let currentDensity = 1
   function projectPhoto(view: View) {
     const { width, height, caption, fov } = view
     if (capture) {
-      renderer.setDrawingBufferSize(width, height + caption, Math.max(1, 2048 / width))
+      currentDensity = Math.max(1, 2048 / width)
+      renderer.setDrawingBufferSize(width, height + caption, currentDensity)
       camera.fov = fov
       camera.setViewOffset(width, height, 0, 0, width, height + caption)
       return
@@ -76,9 +172,9 @@ function explore(renderer: T.WebGLRenderer, layer: EraLayer, options: {
   function resize() {
     viewDirty = true
     const w = canvas.clientWidth, h = canvas.clientHeight
-    const density = Math.min(devicePixelRatio, 1.5, 1850 / w)
-    if (canvas.width !== Math.floor(w * density) || canvas.height !== Math.floor(h * density))
-      renderer.setDrawingBufferSize(w, h, density)
+    currentDensity = targetDensity(w, h)
+    if (canvas.width !== Math.floor(w * currentDensity) || canvas.height !== Math.floor(h * currentDensity))
+      renderer.setDrawingBufferSize(w, h, currentDensity)
     if (photo) return projectPhoto(photo)
     camera.aspect = w / h
     camera.fov = T.MathUtils.clamp(65 / Math.sqrt(camera.aspect), 65, 76)
@@ -444,15 +540,20 @@ function explore(renderer: T.WebGLRenderer, layer: EraLayer, options: {
   sound.connect(toggle, signal)
   speaker.hidden = toggle.disabled
   speaker.setAttribute('aria-pressed', String(toggle.checked))
-  if (!pose && !reduced.matches) {
-    const landing = p.clone(), startYaw = yaw
-    travel(places[0], 5.4, progress => {
-      const t = (1 + Math.cos(Math.PI * progress)) * 0.5
-      yaw = T.MathUtils.lerp(startYaw, Math.atan2(-590, -180), t)
-      const range = Math.hypot(590, 180) * t * t
-      p.set(landing.x + range * Math.sin(yaw), landing.y + 445 * t ** 2.4, landing.z + range * Math.cos(yaw))
-      pitch = places[0].tilt - 0.77 * t
-    })
+  const landing = p.clone(), startYaw = yaw
+  function sampleIntro(progress: number) {
+    const t = (1 + Math.cos(Math.PI * progress)) * 0.5
+    yaw = T.MathUtils.lerp(startYaw, Math.atan2(-590, -180), t)
+    const range = Math.hypot(590, 180) * t * t
+    p.set(landing.x + range * Math.sin(yaw), landing.y + 445 * t ** 2.4, landing.z + range * Math.cos(yaw))
+    pitch = places[0].tilt - 0.77 * t
+  }
+  let introStarted = false
+  function startIntro() {
+    if (introStarted || !options.intro || pose || reduced.matches || photo || transition) return
+    if (menu.open || !$('tour').hidden || !unfollow.hidden) return
+    introStarted = true
+    travel(places[0], 5.4, sampleIntro)
   }
   function reportView(position: T.Vector3, heading: number, tilt: number) {
     const { x, y, z } = position
@@ -505,6 +606,12 @@ function explore(renderer: T.WebGLRenderer, layer: EraLayer, options: {
     resize()
   }
   const photos = album(canvas, world.cameras, signal, pauseTravel, lockPhoto, releasePhoto)
+  if (options.intro && !pose && !reduced.matches && !photo) {
+    destination = undefined
+    sampleIntro(0)
+    camera.position.copy(p)
+    camera.rotation.set(pitch, yaw, 0, 'YXZ')
+  }
   function destinationName() {
     if (featured && !visitButton.hidden) {
       if (pose && !transition && mode === 'fly' && p.x === pose.x && p.z === pose.z &&
@@ -532,6 +639,66 @@ function explore(renderer: T.WebGLRenderer, layer: EraLayer, options: {
   let last = performance.now(),
     lastMap = 0,
     mapDirty = true
+  let adaptStart = 0,
+    adaptLast = 0
+  const adaptIntervals: number[] = []
+  let perfStart = 0,
+    perfLast = 0,
+    perfCalls = 0
+  const perfIntervals: number[] = []
+  function resetAdapt() {
+    adaptStart = 0
+    adaptLast = 0
+    adaptIntervals.length = 0
+  }
+  function drawWithStats(dt: number) {
+    if (!perfHud) return renderFrame(dt)
+    const previous = renderer.info.autoReset
+    renderer.info.autoReset = false
+    renderer.info.reset()
+    try {
+      renderFrame(dt)
+      perfCalls = renderer.info.render.calls
+    } finally {
+      renderer.info.autoReset = previous
+    }
+  }
+  function recordPerf(now: number) {
+    if (!perfHud) return
+    if (!perfStart) perfStart = now
+    if (perfLast) perfIntervals.push(now - perfLast)
+    perfLast = now
+    const span = now - perfStart
+    if (span < 500 || !perfIntervals.length) return
+    const p50 = median(perfIntervals)
+    const fps = p50 > 0 ? Math.round(1000 / p50) : 0
+    perfHud.textContent =
+      `${fps} FPS · ${p50.toFixed(1)} ms · ${perfCalls} calls · ${canvas.width}×${canvas.height} · ${currentDensity.toFixed(2)}`
+    perfStart = now
+    perfIntervals.length = 0
+  }
+  function recordAdapt(now: number) {
+    if (structural || capture || photo || loading.hidden === false || transition || document.body.inert || resolutionSteps >= 3) {
+      resetAdapt()
+      return
+    }
+    if (!adaptStart) adaptStart = now
+    if (adaptLast) adaptIntervals.push(now - adaptLast)
+    adaptLast = now
+    if (now - adaptStart < 2000 || adaptIntervals.length < 5) return
+    const p50 = median(adaptIntervals)
+    adaptStart = now
+    adaptIntervals.length = 0
+    if (p50 <= 25) return
+    const base = baseDensity(canvas.clientWidth, canvas.clientHeight)
+    const minScale = Math.min(1, 1 / base)
+    const nextScale = Math.max(resolutionScale * 0.85, minScale)
+    if (nextScale < resolutionScale - 1e-4) {
+      resolutionScale = nextScale
+      resolutionSteps++
+      resize()
+    }
+  }
   let scheduled = 0
   signal.addEventListener('abort', () => {
     cancelAnimationFrame(scheduled)
@@ -539,10 +706,12 @@ function explore(renderer: T.WebGLRenderer, layer: EraLayer, options: {
     stop()
   }, { once: true })
   function paused() {
-    return document.hidden || (menu.open && (!trackTrain || reduced.matches || structural))
+    return document.hidden || walkthroughDialog.open || (menu.open && (!trackTrain || reduced.matches || structural))
   }
   function wake() {
     last = performance.now()
+    resetAdapt()
+    perfLast = 0
     if (scheduled || paused()) return
     scheduled = requestAnimationFrame(frame)
   }
@@ -554,9 +723,12 @@ function explore(renderer: T.WebGLRenderer, layer: EraLayer, options: {
     }
     wake()
   }, { signal })
+  walkthroughDialog.addEventListener('close', wake, { signal })
   document.addEventListener('visibilitychange', wake, { signal })
   function frame(now: number) {
     if (paused()) {
+      resetAdapt()
+      perfLast = 0
       scheduled = 0
       return
     }
@@ -565,15 +737,21 @@ function explore(renderer: T.WebGLRenderer, layer: EraLayer, options: {
     const live = !reduced.matches && !structural && !capture
     if (live && !photo?.stageTrain) trains?.advance(dt)
     if (photo) {
+      resetAdapt()
       sound.listen(dt, 0)
       if (viewDirty) sky(camera)
       const active = daily.visible && (live || viewDirty) && animate(live ? dt : 0)
-      if (viewDirty || active) renderFrame(dt)
+      if (viewDirty || active) {
+        drawWithStats(dt)
+        recordPerf(now)
+      }
       viewDirty = false
       scheduled = requestAnimationFrame(frame)
       return
     }
     if (menu.open) {
+      resetAdapt()
+      perfLast = 0
       sound.listen(dt, 0)
       trackTrain?.()
       scheduled = requestAnimationFrame(frame)
@@ -604,7 +782,12 @@ function explore(renderer: T.WebGLRenderer, layer: EraLayer, options: {
     }
     if (moving || live) {
       if (daily.visible) animate(live ? dt : 0)
-      renderFrame(dt)
+      drawWithStats(dt)
+      recordPerf(now)
+      recordAdapt(now)
+    } else {
+      resetAdapt()
+      perfLast = 0
     }
     if ((live || mapDirty) && (now - lastMap > 80 || refreshMap)) {
       const agl = p.y - height(p.x, p.z)
@@ -643,11 +826,18 @@ function explore(renderer: T.WebGLRenderer, layer: EraLayer, options: {
     renderFrame(0)
     reportView(p, yaw, pitch)
     redrawMaps()
+  } else if (!pose && !menu.open && !photo) {
+    sky(camera)
+    if (daily.visible) animate(0)
+    renderFrame(0)
+    reportView(p, yaw, pitch)
+    redrawMaps()
   }
   if (pose && !menu.open) frame(last)
   else wake()
   return {
     get time() { return lighting?.time ?? 'day' },
+    startIntro,
     snapshot() {
       // WebGL discards the drawing buffer after composition. Copy in the same task as the draw.
       const overlay = document.createElement('canvas')
@@ -689,26 +879,111 @@ async function start() {
   if (!initial) throw Error('No available town')
   const timeline = $('timeline')
   let current: EraLayer | undefined
-  let controls: ReturnType<typeof explore>
+  let controls: ReturnType<typeof explore> | undefined
   const years = available.map(item => item.id)
 
+  const requestedTime = params.get('time')
+  const initialTime: Time = requestedTime === 'golden' || requestedTime === 'night' ? requestedTime : 'day'
   const cache = new Map<string, EraLayer>()
+  const warmed = new Set<string>()
   const pending = new Map<string, Promise<EraLayer>>()
+  const warming = new Map<string, Promise<void>>()
+  const foreground = new Set<string>()
+  const progress = new Map<string, number>()
+  const wakeQueue = new Set<() => void>()
   const historical = years.filter(id => ['1917', '1930', '1948'].includes(id))
   let activeSession: AbortController | undefined
   let closed = false
 
-  function idle() {
+  const quiet = () => foreground.size === 0 && (walkthroughDialog.open || menu.open || document.hidden)
+
+  function wakeAllQuiet() {
+    for (const check of Array.from(wakeQueue)) check()
+  }
+
+  function idle(id?: string) {
     return new Promise<void>(resolve => {
-      if (window.requestIdleCallback) window.requestIdleCallback(() => resolve(), { timeout: 1000 })
-      else setTimeout(resolve, 32)
+      let done = false
+      let timer: ReturnType<typeof setTimeout> | undefined
+      let ric: number | undefined
+      const finish = () => {
+        if (done) return
+        done = true
+        if (timer !== undefined) clearTimeout(timer)
+        if (ric !== undefined && window.cancelIdleCallback) window.cancelIdleCallback(ric)
+        if (id) wakeQueue.delete(check)
+        resolve()
+      }
+      const check = () => {
+        if (closed || (id && foreground.has(id))) finish()
+      }
+      if (id) wakeQueue.add(check)
+      if (window.requestIdleCallback) ric = window.requestIdleCallback(finish, { timeout: 1000 })
+      else timer = setTimeout(finish, 32)
     })
   }
 
-  function acquire(id: string, background = false) {
+  function waitQuietOrForeground(id: string) {
+    if (closed || foreground.has(id) || quiet()) return Promise.resolve()
+    return new Promise<void>(resolve => {
+      const listeners = new AbortController()
+      const { signal } = listeners
+      const timer = setInterval(check, 200)
+      function check() {
+        if (closed || foreground.has(id) || quiet()) {
+          clearInterval(timer)
+          listeners.abort()
+          resolve()
+        }
+      }
+      walkthroughDialog.addEventListener('close', check, { signal })
+      menu.addEventListener('close', check, { signal })
+      document.addEventListener('visibilitychange', check, { signal })
+      wakeQueue.add(check)
+      signal.addEventListener('abort', () => wakeQueue.delete(check), { once: true })
+    })
+  }
+
+  function makeStep(id: string) {
+    return async (fraction: number) => {
+      progress.set(id, fraction)
+      if (foreground.has(id)) {
+        setLoaderProgress(fraction)
+        await paint()
+        return
+      }
+      await waitQuietOrForeground(id)
+      if (closed) return
+      if (foreground.has(id)) {
+        setLoaderProgress(fraction)
+        await paint()
+        return
+      }
+      await idle(id)
+      if (closed) return
+      if (foreground.has(id)) {
+        setLoaderProgress(fraction)
+        await paint()
+        return
+      }
+      await waitQuietOrForeground(id)
+      if (foreground.has(id)) {
+        setLoaderProgress(fraction)
+        await paint()
+      }
+    }
+  }
+
+  function markWarmed(id: string) {
+    if (!historical.includes(id) || warmed.has(id)) return
+    warmed.add(id)
+    canvas.dataset.warmEras = Array.from(warmed).join(',')
+  }
+
+  function acquire(id: string) {
     const existing = pending.get(id)
     if (existing) return existing
-    const request = createEraLayer(graphics, id, background ? idle : undefined).then(layer => {
+    const request = createEraLayer(graphics, id, makeStep(id)).then(layer => {
       if (closed) layer.dispose()
       else if (historical.includes(id)) cache.set(id, layer)
       return layer
@@ -717,25 +992,33 @@ async function start() {
     return request
   }
 
+  function warmEra(id: string, layer: EraLayer) {
+    if (warmed.has(id)) return Promise.resolve()
+    const existing = warming.get(id)
+    if (existing) return existing
+    if (current && current !== layer) {
+      layer.camera.copy(current.camera, false)
+      layer.camera.clearViewOffset()
+    }
+    const task = warmLayer(layer, graphics, controls?.time ?? initialTime, makeStep(id)).then(() => {
+      if (!closed) markWarmed(id)
+    }).finally(() => warming.delete(id))
+    warming.set(id, task)
+    return task
+  }
+
   async function prewarm() {
-    for (const id of historical) {
-      await idle()
+    const remaining = historical.filter(id => id !== initial.id)
+    for (const id of remaining) {
       if (closed) return
-      if (cache.has(id) || pending.has(id)) continue
+      if (warmed.has(id)) continue
       try {
-        const layer = await acquire(id, true)
-        await idle()
+        await waitQuietOrForeground(id)
+        if (closed) return
+        if (warmed.has(id)) continue
+        const layer = await acquire(id)
         if (closed || current === layer) continue
-        if (current) {
-          layer.camera.copy(current.camera, false)
-          layer.camera.clearViewOffset()
-        }
-        layer.sky(layer.camera)
-        layer.animate(0)
-        await layer.lighting.warm?.(controls.time)
-        await idle()
-        if (!closed && current !== layer)
-          graphics.post.offscreen(() => graphics.renderer.render(layer.scene, layer.camera))
+        await warmEra(id, layer)
       } catch (error) {
         console.warn('Unable to prewarm era ' + id, error)
       }
@@ -763,28 +1046,42 @@ async function start() {
     if (closed || !era || document.body.inert) return false
     if (current?.terrain.world.era === id) return true
     const focus = menu.open ? document.activeElement : null
+    const first = !current
     let next = cache.get(id)
-    if (!next) {
+    const needsLoad = !next || (!structural && !capture && !warmed.has(id))
+    if (needsLoad) {
       document.body.inert = true
       menu.inert = menu.open
+      foreground.add(id)
+      wakeAllQuiet()
+      showLoader(progress.get(id) ?? 0)
       try {
-        next = await acquire(id)
-        if (closed) return false
+        if (!next) {
+          next = await acquire(id)
+          if (closed) return false
+        }
+        if (!structural && !capture && !warmed.has(id)) {
+          await warmEra(id, next)
+          if (closed) return false
+        }
       } catch (error) {
         if (!current) throw error
+        hideLoader()
         hint.textContent = t('switchFailed')
         hint.style.opacity = '1'
         console.error(error)
         return false
       } finally {
+        foreground.delete(id)
+        wakeAllQuiet()
         menu.inert = false
         document.body.inert = false
       }
     }
-    const first = !current
+    if (!next) return false
     const pose = controls?.pose()
     const overlay = !first && !capture && !structural && !matchMedia('(prefers-reduced-motion: reduce)').matches
-      ? controls.snapshot() : undefined
+      ? controls?.snapshot() : undefined
     activeSession?.abort()
     if (current && !cache.has(current.terrain.world.era)) current.dispose()
     activeSession = new AbortController()
@@ -815,7 +1112,9 @@ async function start() {
     }
     translateTimeline()
     onLanguageChange(translateTimeline, signal)
-    controls = explore(graphics.renderer, next, { signal, pose, eras: years, select })
+    controls = explore(graphics.renderer, next, {
+      signal, pose, intro: first && !structural && !capture && !params.has('photo'), eras: years, select,
+    })
     if (overlay) {
       const fade = overlay.animate({ opacity: [1, 0] }, 250)
       const remove = () => {
@@ -826,20 +1125,24 @@ async function start() {
       signal.addEventListener('abort', remove, { once: true })
     }
     if (focus instanceof HTMLElement && menu.open) focus.focus({ preventScroll: true })
-    if (first) loading.hidden = true
+    if (!first && needsLoad) hideLoader()
     return true
   }
   await select(initial.id)
-  const tour = guidedTour(async stop => await select(stop.era) && controls.guide(stop.place, stop.view), () => {
-    controls.finish()
+  const tour = guidedTour(async stop => await select(stop.era) && Boolean(controls?.guide(stop.place, stop.view)), () => {
+    controls?.finish()
     canvas.focus()
   })
-  walkthrough(menu, params, tour)
+  const walkthroughOpen = walkthrough(menu, params, tour)
+  hideLoader()
+  if (walkthroughOpen) walkthroughDialog.addEventListener('close', () => controls?.startIntro(), { once: true })
+  else controls?.startIntro()
   if (!structural && !capture && !params.has('photo')) void prewarm()
 }
 
 start().catch((error) => {
   loading.hidden = false
-  loading.textContent = t('loadFailed')
+  loading.classList.add('failed')
+  loadingText.textContent = t('loadFailed')
   console.error(error)
 })
