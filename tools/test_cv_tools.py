@@ -5,6 +5,8 @@ import numpy as np
 
 from epipolar import Camera, fundamental_matrix, triangulate
 from facade_rectify import choose_face, edge_profiles, peak_metrics, rectification
+from gpu_vision import align_depth_scale_shift, compute_class_iou
+from photo_diff import PALETTE, decode_depth, encode_depth
 
 
 def camera(position, **changes):
@@ -70,6 +72,40 @@ class FacadeTest(unittest.TestCase):
             np.testing.assert_allclose(metrics['spacing_m'], [spacing] * 3, atol=.03)
         blank = edge_profiles(np.zeros_like(image), 40)
         self.assertIsNone(peak_metrics(blank['x'], 40)['median_spacing_m'])
+
+
+class DiagnosticTest(unittest.TestCase):
+    def test_legend_and_packed_depth(self):
+        colors = np.array(list(PALETTE.values()))
+        self.assertEqual(colors.shape, (11, 3))
+        self.assertEqual(len(np.unique(colors, axis=0)), len(colors))
+        self.assertTrue(((colors >= 0) & (colors <= 255)).all())
+        self.assertTrue(colors.any(axis=1).all())
+        distances = np.array([[0., .14, .255, .256], [65.535, 65.536, 126.7654, 9700.]])
+        encoded = encode_depth(distances)
+        np.testing.assert_array_equal(encoded[1, 1], [1, 0, 0])
+        np.testing.assert_allclose(decode_depth(encoded), distances, atol=.0005, rtol=0)
+        np.testing.assert_array_equal(encode_depth(18000.), [255, 255, 255])
+        self.assertEqual(decode_depth([255, 255, 255]), 0)
+
+    def test_class_iou(self):
+        road, sky = PALETTE['road'], PALETTE['sky']
+        result = compute_class_iou([[road, road, sky]], [[road, sky, sky]], PALETTE)
+        self.assertEqual(result['road'], .5)
+        self.assertEqual(result['sky'], .5)
+        self.assertIsNone(result['water'])
+
+    def test_depth_alignment(self):
+        prediction = np.linspace(.02, .5, 100).reshape(10, 10)
+        inverse = 1.8 * prediction + .03
+        inverse[0, 0] = 0
+        prediction[0, 1] = 250
+        aligned, scale, shift = align_depth_scale_shift(prediction, inverse)
+        np.testing.assert_allclose([scale, shift], [1.8, .03])
+        residual = 1 / aligned[1:] - 1 / inverse[1:]
+        self.assertLess(np.sqrt(np.mean(residual ** 2)), 1e-9)
+        with self.assertRaises(ValueError):
+            align_depth_scale_shift(prediction, np.zeros_like(inverse))
 
 
 if __name__ == '__main__':
