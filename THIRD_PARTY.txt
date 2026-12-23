@@ -43,3 +43,511 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+Quaternius, Animated Human Low Poly (3 November 2017)
+https://opengameart.org/content/animated-human-low-poly
+https://opengameart.org/sites/default/files/Animated%20Human%20by%20%40Quaternius_0.zip
+SHA-256 dcd72162b5e59495efc629fb624d9e1deb12124b68291ad4fa3ce66b4fc24db3
+CC0 1.0 Universal, confirmed in the source listing and bundled License.txt
+https://creativecommons.org/publicdomain/zero/1.0/
+person.glb SHA-256 53da19f5f0d0370f440835446b9778ff17afbaa7bb4e138cee4490de06c64f5b
+person.glb uses the mesh and reduced skin from Blend/Animated Human.blend.
+tools/normalize_human.py replaces textures, realigns joints, adds sockets
+and authors five new loops. Wardrobe and accessories are project geometry.
+
+Animated Animal Pack, Quaternius
+Public domain under CC0 1.0, https://creativecommons.org/publicdomain/zero/1.0/
+Pack and license https://poly.pizza/bundle/Animated-Animal-Pack-ILAPXeUYiS
+Horse https://poly.pizza/m/qvTrSG9pZF
+  archives/equids/horse.glb
+  SHA-256 fae7a7ec91e0d6a33554efb896fac9c4e8c632644183bcb8cc962f673d3ce609
+  https://static.poly.pizza/d37dbc87-ca61-4b2c-a2da-d2f0c4240bef.glb
+Donkey https://poly.pizza/m/qmX6nhnvp7
+  archives/equids/donkey.glb
+  SHA-256 b3a529f300a3d2e62db7ac02f45df42327af9740146f0b27c5cae7b5d234f1d2
+  https://static.poly.pizza/ca29f94e-0874-41b6-8334-66642af56a61.glb
+
+tools/normalize_equids.py verifies the source hashes and rebuilds carriage.glb
+and donkey.glb in Blender 5.3. Adaptations include meter scale, matte vertex
+colors, harnesses, panniers and local ear and tail motion. The open carriage
+and team follow LOC 13709-00139. The donkey load and colors are conjectural.
+
+Photographic references for dress, activity and street displays
+Library of Congress, album 13709, files 00132, 00135, 00138, 00142 and 00151
+https://www.loc.gov/resource/ppmsca.13709/
+Australian War Memorial, H12489 (30 October 1917)
+https://www.awm.gov.au/collection/C330709
+D. Macaulay, Australian War Memorial, P01668.004 (November 1917)
+https://www.awm.gov.au/collection/C254306
+
+Sound recordings for Spring 1917 and circa 1930
+Only hooves, market and garden play in the 1930 scene.
+
+These modern recordings suggest activities in the reconstruction. None is
+archival audio of Beer Sheva. The voices do not identify historical residents,
+and the locomotive recordings do not establish the type of engine in service.
+The source pages on Freesound list the following licenses.
+
+CC BY 4.0 (Creative Commons Attribution 4.0 International)
+https://creativecommons.org/licenses/by/4.0/
+
+sounds/steam.mp3
+Steam Train 3205 1.wav by Keith Selmes
+https://freesound.org/people/Keith%20Selmes/sounds/248098/
+https://cdn.freesound.org/previews/248/248098_1182495-hq.mp3
+Freesound listing dated September 11th, 2014
+Source MP3 SHA-256 0372c7b76cbedfeb809284b8605509c8e2437e78f3ae5958446114d9cbba63ba
+Edited MP3 SHA-256 884e50b86320d3cc5edcee15aa75fc83aecbc83f52fe3b708d4f0b10d09a1f2c
+Mixed two excerpts of engine 3205 leaving Buckfastleigh on the South Devon
+Railway, UK, to bring the exhaust and the wheels together.
+
+sounds/whistle.mp3
+steam train horn 01 by eliasheuninck
+https://freesound.org/people/eliasheuninck/sounds/170464/
+https://cdn.freesound.org/previews/170/170464_1407-hq.mp3
+Freesound listing dated November 25th, 2012
+Source MP3 SHA-256 9dfd5933dbe3985886e77a789b1a97a4d54f077633d84f8e6988a89164a5929e
+Edited MP3 SHA-256 1153a7342762f1a3655bb1274b04799b78e8c73d21646d238a309c456081af7a
+Trimmed the wind around the whistle and spaced out repetitions.
+
+CC0 1.0 Universal
+https://creativecommons.org/publicdomain/zero/1.0/
+
+sounds/hooves.mp3
+Horse Clip Clopping Downhill (stereo) by swiftoid
+https://freesound.org/people/swiftoid/sounds/182504/
+https://cdn.freesound.org/previews/182/182504_854782-hq.mp3
+Freesound listing dated March 30th, 2013
+Source MP3 SHA-256 1954351fbb9e9faaffc95c42df7ed476a2af5117a952125235ffe63beeebd5c0
+Edited MP3 SHA-256 2995a5dcb4628622326396a981045b2788282ad41ed9629f4cf80f1bc514579d
+Isolated the passing horse and reduced peak levels of the nearest steps.
+
+sounds/market.mp3
+market ext clothing covered alley Palestine busy crowd arabic walla and
+sandy steps1 Gaza 2016.wav by kyles
+https://freesound.org/people/kyles/sounds/406313/
+https://cdn.freesound.org/previews/406/406313_612689-hq.mp3
+Freesound listing dated October 29th, 2017
+Source MP3 SHA-256 fa2a0b34aa3985a9a14b16f7a723430445049d1d542d3241a05e5310defa464b
+Edited MP3 SHA-256 f52321f47fe88f9fd75aa4ff2f0b5152627b2ebe35fafedff7619e9efb2487c7
+Crossfaded four sections of conversation and footsteps in a covered alley.
+
+sounds/garden.mp3
+House sparrow.wav by straget
+https://freesound.org/people/straget/sounds/404663/
+https://cdn.freesound.org/previews/404/404663_7707368-hq.mp3
+Freesound listing dated October 13th, 2017
+Source MP3 SHA-256 5eeb3ee9d4414e330008214358a7699bce880b43e0b78f3b1c407cbb3583d187
+Edited MP3 SHA-256 bbcd979344b8271174b2b74b64ba9ec9c2a2f21952b3b2c768e0bf4d383a37ed
+Spaced four excerpts of sparrow calls with silence between them.
+
+All edits use filtered, level-adjusted excerpts with fades, converted to
+24 kHz mono MP3 for positional playback. Ride and the moving engine vary
+playback speed. Source checksums, cuts and levels are in tools/recordings.py.
+
+British Mandate comparison photographs
+
+photographs/LOC-matpc-03788v.jpg
+Beersheba District. Main Street, 1932. G. Eric and Edith Matson Photograph
+Collection, Library of Congress, Prints and Photographs Division.
+LC-DIG-matpc-03788. Uncropped LOC service JPEG of the monochrome negative.
+Public domain. Commons records PD-Matson and PD-US-no-notice.
+https://hdl.loc.gov/loc.pnp/matpc.03788
+https://commons.wikimedia.org/wiki/File:Beersheba_District._Main_Street_LOC_matpc.03788.tif
+https://tile.loc.gov/storage-services/service/pnp/matpc/03700/03788v.jpg
+SHA-256 2a09d8ca5919ae77c8b73f53a10cf58fb0b8326db5ac88255de116a5f10b3031
+
+photographs/GPO-D1-033.jpg
+An aerial view of Be'er Sheva, 1 August 1938. Zoltan Kluger, National Photo
+Collection of Israel, Government Press Office, D1-033. Original JPEG from
+Wikimedia Commons. The image metadata corroborates the catalog date.
+Public domain in Israel (PD-Israel, pre-2008 photograph, term expired in
+1989). The record does not specify US status. Verify before US publication.
+https://commons.wikimedia.org/wiki/File:AN_AERIAL_VIEW_OF_BE%27ER_SHEVA._%D7%A6%D7%99%D7%9C%D7%95%D7%9D_%D7%90%D7%95%D7%99%D7%A8_%D7%A9%D7%9C_%D7%91%D7%90%D7%A8_%D7%A9%D7%91%D7%A2..jpg
+https://upload.wikimedia.org/wikipedia/commons/a/af/AN_AERIAL_VIEW_OF_BE%27ER_SHEVA._%D7%A6%D7%99%D7%9C%D7%95%D7%9D_%D7%90%D7%95%D7%99%D7%A8_%D7%A9%D7%9C_%D7%91%D7%90%D7%A8_%D7%A9%D7%91%D7%A2..jpg
+SHA-256 9c484176ca635f9c1e8ef528eb6e5a460553b0e50895a66280ba0e1f5a7c2b44
+
+allenby.glb
+Original procedural reconstruction, 23 December 2026, CC0 1.0 Universal.
+https://creativecommons.org/publicdomain/zero/1.0/
+Source in this checkout: tools/fountain.py (Blender 5.3, -- --allenby).
+Includes the project's modeled Ottoman pedestal and a new, approximate
+portrait. No scanned sculpture or external model was used. Avraham Melnikov's
+bust was unveiled in March 1923. Historical reference, Conservation Council,
+Na'amanegev 13, page 12.
+https://www.shimur.org/wp-content/uploads/2018/11/%D7%A0%D7%90%D7%9E%D7%A0%D7%92%D7%91-%D7%9E%D7%A1-13.pdf#page=12
+The peaked cap and steps also follow YBZ.0054.0013 below. Facial details
+and orientation are inferred. The historical photograph licenses do not
+extend to any other material in the collection.
+SHA-256 46f20871823d20da61efbb67129f1c6e58592fc20d34d4c6d9fb782fc3868938
+
+photographs/YBZ-0054-0013.jpg
+Bust of General Allenby on a column, Beer Sheva. Yad Izhak Ben-Zvi,
+Israel Revealed, YBZ.0054.0013. Catalogue date 1923–1930. The record
+does not identify an exposure day or photographer. Original medium JPEG.
+Used with project permission. No open license claimed.
+https://israelalbum.org.il/image-page/?id=YBZ.0054.0013&type=objects
+https://static.eshmor.org.il/israelalbum/images_2/3/3/9/0/16064_ca_object_representations_media_339004_medium.jpg
+SHA-256 9075c4ea2cbb6a45eef4f5cd2ad84cf9b62c11094618bd2dd4614d7c112afe67
+
+photographs/LOC-matpc-02906-left.png
+Beersheba and surroundings (Beer Saba). Beersheba. A general view.
+American Colony (Jerusalem), Photo Department, Matson Collection,
+Library of Congress, LC-DIG-matpc-02906, item 2019693627.
+Catalogue date approximately 1920 to 1933. No closer date given.
+No known restrictions on publication. Left stereo image, skyline detail
+(x 46, y 248, width 458, height 234 in the service JPEG), saved as PNG.
+https://www.loc.gov/item/2019693627/
+https://tile.loc.gov/storage-services/service/pnp/matpc/02900/02906v.jpg
+Source JPEG SHA-256 d880233264af5c1b6b93a58c5e27c4db6aad2039d07c7ec09e23b6df7c764245
+SHA-256 0fdbed8ab048a66a417c857a0c82f49fe50029e90e036fcb338bb1a4d0148f29
+
+photographs/19566-36.png
+Beer Sheva from the Hebron road. Gershon Dubenboim 1 conservation
+dossier, February 2021, plan 605-0791558, p. 36, citing Biger and
+Schiller (1991), p. 50. Caption date late 1930s. No day or photographer
+given. The table has a conflicting century typo. Original image object
+473 extracted without page annotations. Used with project permission.
+https://storage.nadlancenter.co.il/media/Storage/19566.pdf#page=36
+Source PDF SHA-256 87f10273b3199b2700c0eb6d34c13748f77df8ab46267df6f21b51202c75c39b
+SHA-256 f40edac2dff50902d5ce6b716a5bbc90c2427b809d42e10a487dd88ca7eda7e7
+
+photographs/19566-38.png
+Livestock market aerial, 1938. No month, day or photographer given.
+Tuviyahu Archive, Y. Gradus and E. Stern, Sefer Be'er Sheva, reproduced
+in the Gershon Dubenboim 1 conservation dossier, February 2021, p. 38.
+Original image strips 489 above 488, without page annotations.
+Used with project permission. No open license claimed for either aerial.
+https://storage.nadlancenter.co.il/media/Storage/19566.pdf#page=38
+Source PDF SHA-256 87f10273b3199b2700c0eb6d34c13748f77df8ab46267df6f21b51202c75c39b
+SHA-256 b44014fec5ab5b849fb5da8f6ee13698e0d59ffc36745b61a2b0942ccb591e63
+
+Reference only (not distributed): LOC-matpc-20010v.jpg
+American Colony (Jerusalem), Photo Department. Women at the Beersheba
+market, 18 January 1940. G. Eric and Edith Matson Photograph Collection,
+Library of Congress, Prints and Photographs Division, LC-DIG-matpc-20010.
+Rights advisory: No known restrictions on publication.
+https://www.loc.gov/item/2019710779/
+https://tile.loc.gov/storage-services/service/pnp/matpc/20000/20010v.jpg
+SHA-256 8f1403e15e0d128ef1f091bd53c76bb801263ae93e3e9b31c25abeda57c94d08
+Later analogy for dark draped clothes, sacks and a weighing scale only.
+
+models/lorry.glb
+Original procedural reconstruction, 23 December 2026, CC0 1.0 Universal.
+https://creativecommons.org/publicdomain/zero/1.0/
+Source in this checkout: tools/lorry.py. Blender 5.3.0, meter units.
+No external model, texture, scan, badge, or photograph was incorporated.
+Generic late-1920s commercial lorry with closed cab, timber drop-side bed,
+dual rear tires, leaf springs, running boards, radiator and cab interior.
+Its make, presence in Beer Sheva, dimensions, paint and timber finish are
+inferred reconstruction choices. It is not an identified archival vehicle.
+Build from repository root:
+blender -b --factory-startup --disable-autoexec --python-exit-code 1 -P tools/lorry.py -- --evidence output/4a2-final/1930/lorry
+The script generates primitives in meters with Blender Z up, combines them
+into four vertex-colored material meshes, exports glTF Y up, reimports the
+actual GLB, checks wheel contacts and dimensions, and renders four views.
+GLB axes: +X forward, +Y up, +Z right. Origin at wheelbase midpoint on ground.
+Envelope: 5.406667 m long, 2.280000 m wide, 2.420000 m high. Wheelbase 3.34 m.
+Ground contacts (X,Y,Z meters): front (1.67,0,+/-0.82); rear dual tires
+(-1.67,0,+/-0.73) and (-1.67,0,+/-0.98). All six measured minima are 0 m.
+Source SHA-256 (LF line endings) 6e4216243fc4f171308701dcac9cd3ded067adae9e947771b7217811c404ff12
+GLB SHA-256 30acf5361a7f5b449b40ad178ffceab28328483e5a91e640024973b833db6750
+
+Early 1948, before British withdrawal in May
+The project owner authorized use of the supplied photographs and documents.
+No open licence or independent catalogue date is claimed for the private
+scans. Their album links open the public copies. No external 3D assets were
+added for this era. The fort, garden, inscriptions and road surface are
+original procedural reconstructions. The gate profiles, heights, lettering,
+planting, individual plots and limits of paving are estimates.
+
+photographs/mandate-town-oblique-tegart.jpg
+Project archive, archives/mandate/mandate-town-oblique-tegart.jpg.
+Photographer and flight day unknown. The completed police station places
+this view in or after 1942. The garden looks different from the vertical.
+Used for massing and storey counts, without assigning a pre-May flight date.
+SHA-256 cc29321b8747276ec9253505e6c1e760c2a4ec82bd50e24fc2184767b400bcbb
+
+photographs/mandate-civic-oblique-garden.jpg
+Project archive, archives/mandate/mandate-civic-oblique-garden.jpg.
+Photographer and flight date unknown. The mosque, residence and street
+fronts are visible. The partial garden view cannot date the redesign.
+SHA-256 b9fff0d7105ff63f1c9c5c3915aaf979debdf901c56e0d4e13d28b80749a3404
+
+photographs/mandate-vertical.png
+Project archive. Both scans are undated. Thousands of common features
+match the print labelled 1948 on p. 40 below. No flight day is known.
+Source archives/mandate/mandate-vertical-north-tegart.jpg
+SHA-256 f82732fa9b6fa400b43362535d02f7a3505449ccf4f6a09efe613f8a891f54e9
+Source archives/mandate/mandate-vertical-south-tegart.jpg
+SHA-256 e7e2e4267a4d24b5363ec574d62693c7e0eb10ca6d1bb28c2cc65b181b09789b
+tools/late_mandate.py excludes the first 90 southern rows and retains
+northern columns 24 through 1529 before matching. SIFT and a RANSAC
+homography align the southern image. The seam is at mosaic row 950.
+Grayscale PNG SHA-256 32641b70f941995621e23cfb2f88d0a639d9dfe250fd079228aeb6f5c518d7c7
+
+photographs/mandate-aerial-wide-1945.jpg
+Project archive, archives/mandate/mandate-aerial-wide-1945.jpg.
+The filename suggests 1945. The grid and roofs correspond closely to frame
+5093. No catalogue reference, photographer or independent date supplied.
+SHA-256 aa5e3dfede5e02fc72e61851d6ac393342a6df3ae4e3f333b164dcf65a377694
+
+photographs/19566-39.png
+Survey of Israel collection, frame 5093. The film edge appears to read
+26 April 1945. The dossier confirms the year. Predates the 1947 redesign.
+Gershon Dubenboim 1 conservation dossier, February 2021, p. 39.
+Source archives/19566.pdf, strips 498, 497, 496, 495 in order, grayscale.
+https://storage.nadlancenter.co.il/media/Storage/19566.pdf#page=39
+Source PDF SHA-256 87f10273b3199b2700c0eb6d34c13748f77df8ab46267df6f21b51202c75c39b
+PNG SHA-256 be3a9b51fd05dac6c304a9c0ce57393f2255840c52eb7f28692d7f79ed9fe6ce
+
+photographs/19566-40.png
+Gradus and Stern, 1979, reproduced in the Gershon Dubenboim 1 conservation
+dossier, February 2021, p. 40. Labelled 1948. Flight day unknown. The
+overlap with the mosaic represents substantially the same photographic
+evidence. Its wider coverage shows the disused rail corridor.
+Source archives/19566.pdf, strips 503, 506, 505 in order, grayscale.
+https://storage.nadlancenter.co.il/media/Storage/19566.pdf#page=40
+Source PDF SHA-256 87f10273b3199b2700c0eb6d34c13748f77df8ab46267df6f21b51202c75c39b
+PNG SHA-256 c2ee5ae0a200fef2967b841da60d8b2274d14c936541ba51034f056a85be3a38
+
+Additional references for the early 1948 scene
+The earlier market comparison reuses photographs/GPO-D1-033.jpg, credited
+and hashed above. Kluger's photograph dates to 1 August 1938.
+The same Dubenboim dossier, pp. 17 and 28, describes the 1942 police
+station, street works and approximate extent of the town.
+https://storage.nadlancenter.co.il/media/Storage/19566.pdf#page=17
+HaAvot 31 conservation dossier, archives/6054227.pdf, pp. 37–41. The 1945
+aerial provides a local example of a three-wing courtyard.
+https://apps.land.gov.il/IturTabotData/nispachim/darom/6054227/12.pdf#page=41
+PDF SHA-256 737ec8dc1f36732db53ac76fa931ccce5d5cb60a19d10ff5a9cf372158f7a784
+Conservation Council, Na'amanegev 13 (נאמנגב 13), p. 12. The text dates the
+inscribed stone and garden works to 1947. The accompanying aerial dates
+to 1949 and serves only as a later comparison.
+https://www.shimur.org/wp-content/uploads/2018/11/%D7%A0%D7%90%D7%9E%D7%A0%D7%92%D7%91-%D7%9E%D7%A1-13.pdf#page=12
+PDF SHA-256 b3b582a3ea005477b7f1a93768fefd299e33a3ee43e1f226352f948f51f6fe5a
+Project archive, archives/mandate/mandate-bedouin-market-oblique.jpg.
+Undated market-day view, photographer and rights holder unknown. No reuse
+license supplied. Local reference only. The clusters, livestock, shade and
+low walls guide the reconstruction. The image cannot date a specific market
+to early 1948 or establish everyday density or individual stall locations.
+SHA-256 16ba9654d916bf618309d384ebc4c59761ef8440349f186e74220945007429a1
+
+Early 1948 weekly market and street life, before the May withdrawal
+Gershon Dubenboim 1 conservation dossier, February 2021, p. 20, weekly trade.
+https://storage.nadlancenter.co.il/media/Storage/19566.pdf#page=20
+Local reference archives/19566.pdf, rights as above. No scan included here.
+PDF SHA-256 87f10273b3199b270a0c0eb6d34c13748f77df8ab46267df6f21b51202c75c39b
+The police cap, khaki, traders' clothing, goods, routes and quantities are
+inferred. These are original additions to src/portrait.ts, src/wardrobe.ts,
+src/street.ts and data/eras/1948.json, 23 December 2026. The people use
+the credited CC0 person.glb rig. The pack animal uses the CC0 Quaternius
+donkey above, source date unknown. Normalized with tools/normalize_equids.py.
+donkey.glb SHA-256 6f8e87c3f71ecf0fb479f3bf25bb18cac56b0e0c4fc41a3bc593069fadc2787a
+The CC0 late-1920s lorry credited above represents an older truck still
+in service. Both vehicle locations are inferred. The market, garden and
+hoofbeat MP3s use the three credited CC0 recordings above. The recording
+days are unknown. The sounds illustrate the activity in the reconstruction.
+
+models/saloon.glb
+Original procedural reconstruction, 23 December 2026, CC0 1.0 Universal.
+https://creativecommons.org/publicdomain/zero/1.0/
+Source in this checkout is tools/saloon.py with tools/carriage.py, Blender 5.3.
+Generic 1940s four-door saloon. Shape, dimensions and paint are inferred.
+No imported assets or identified historical make.
+SHA-256 c24a9dd7666a14d70e2e7598d0a68b552f1c977430544c1c6872daaa7f8068b5  public/models/saloon.glb
+SHA-256 727613bbe84fa4f537f587a4526fee6e7323a599fcd587741746a04424498e2d  tools/saloon.py (LF)
+
+models/sheep.glb
+Original procedural reconstruction, 23 December 2026, CC0 1.0 Universal.
+https://creativecommons.org/publicdomain/zero/1.0/
+Source in this checkout is tools/sheep.py with tools/carriage.py, Blender 5.3.
+Market ewe with inferred fleece and markings. No imported assets or breed
+identification. Both Blender scripts export in meters with +X forward.
+SHA-256 029c56dbb2a980f1f35c54919ce68e36fd8ba170a8a9cd3fb6b1408860db6738  public/models/sheep.glb
+SHA-256 9b9cd1a6e060e5a0a0755ee6e11f5c8caa869fc04a6d43595554a78be1202037  tools/sheep.py (LF)
+
+Self-hosted fonts (SIL Open Font License 1.1, OFL-1.1)
+https://openfontlicense.org/open-font-license-official-text/
+Unmodified WOFF2 subsets from Google Fonts via Fontsource 5.3.1.
+The package paths below identify the files in each source archive.
+
+IBM Plex Sans Hebrew, Google Fonts v12 (2025-09-05)
+Hebrew subset, 400, 500, 600, 700, normal style
+Copyright 2019 IBM Corp. All rights reserved.
+IBMPlexSansHebrew-ExtraLight.ttf: Copyright 2019 IBM Corp. All rights reserved.
+IBMPlexSansHebrew-Light.ttf: Copyright 2019 IBM Corp. All rights reserved.
+IBMPlexSansHebrew-Regular.ttf: Copyright 2019 IBM Corp. All rights reserved.
+IBMPlexSansHebrew-Medium.ttf: Copyright 2019 IBM Corp. All rights reserved.
+IBMPlexSansHebrew-SemiBold.ttf: Copyright 2019 IBM Corp. All rights reserved.
+IBMPlexSansHebrew-Bold.ttf: Copyright 2019 IBM Corp. All rights reserved.
+https://registry.npmjs.org/@fontsource/ibm-plex-sans-hebrew/-/ibm-plex-sans-hebrew-5.3.1.tgz
+  package/files/ibm-plex-sans-hebrew-hebrew-400-normal.woff2
+  SHA-256 087793392c1abaa1ad918f3e2ca7e991cbf2cb6d4a991944fa8b9e336c12aab1  fonts/ibm-plex-sans-hebrew-400.woff2
+  package/files/ibm-plex-sans-hebrew-hebrew-500-normal.woff2
+  SHA-256 3f85b2d84d91b35cdd7abb4b7b100bd218a5e5de83fc19b2d7e0d2f174a10e18  fonts/ibm-plex-sans-hebrew-500.woff2
+  package/files/ibm-plex-sans-hebrew-hebrew-600-normal.woff2
+  SHA-256 2a0832e31ca7571d89f13a385d1b45f431415160b631eff71636c2a9483b87dc  fonts/ibm-plex-sans-hebrew-600.woff2
+  package/files/ibm-plex-sans-hebrew-hebrew-700-normal.woff2
+  SHA-256 7127a3cf5a6f98b5db2a89ca2802765fd9e2d34336dde46423fa421214796e03  fonts/ibm-plex-sans-hebrew-700.woff2
+
+IBM Plex Sans, Google Fonts v23 (2025-09-08)
+Latin subset, variable weight 100 to 700, normal style
+Copyright 2019 IBM Corp. All rights reserved.
+IBMPlexSans-Italic[wdth,wght].ttf: Copyright 2019 IBM Corp. All rights reserved.
+https://registry.npmjs.org/@fontsource-variable/ibm-plex-sans/-/ibm-plex-sans-5.3.1.tgz
+  package/files/ibm-plex-sans-latin-wght-normal.woff2
+  SHA-256 e2291e842cf5af167122a22881a740c7f2dda7716f1e8cd76680264f4a859470  fonts/ibm-plex-sans-latin.woff2
+
+Frank Ruhl Libre, Google Fonts v23 (2025-09-10)
+Hebrew subset, variable weight 300 to 900, normal style
+Copyright 2015 The Frank Ruhl Libre Project Authors (https://github.com/fontef/frankruhllibre)
+https://registry.npmjs.org/@fontsource-variable/frank-ruhl-libre/-/frank-ruhl-libre-5.3.1.tgz
+  package/files/frank-ruhl-libre-hebrew-wght-normal.woff2
+  SHA-256 acdf9ed0a3fc287df8401d796892c1f72118f291e510e38328396f48e200b08c  fonts/frank-ruhl-libre-hebrew.woff2
+
+This Font Software is licensed under the SIL Open Font License, Version 1.1.
+This license is copied below, and is also available with a FAQ at:
+http://scripts.sil.org/OFL
+
+
+-----------------------------------------------------------
+SIL OPEN FONT LICENSE Version 1.1 - 26 February 2007
+-----------------------------------------------------------
+
+PREAMBLE
+The goals of the Open Font License (OFL) are to stimulate worldwide
+development of collaborative font projects, to support the font creation
+efforts of academic and linguistic communities, and to provide a free and
+open framework in which fonts may be shared and improved in partnership
+with others.
+
+The OFL allows the licensed fonts to be used, studied, modified and
+redistributed freely as long as they are not sold by themselves. The
+fonts, including any derivative works, can be bundled, embedded,
+redistributed and/or sold with any software provided that any reserved
+names are not used by derivative works. The fonts and derivatives,
+however, cannot be released under any other type of license. The
+requirement for fonts to remain under this license does not apply
+to any document created using the fonts or their derivatives.
+
+DEFINITIONS
+"Font Software" refers to the set of files released by the Copyright
+Holder(s) under this license and clearly marked as such. This may
+include source files, build scripts and documentation.
+
+"Reserved Font Name" refers to any names specified as such after the
+copyright statement(s).
+
+"Original Version" refers to the collection of Font Software components as
+distributed by the Copyright Holder(s).
+
+"Modified Version" refers to any derivative made by adding to, deleting,
+or substituting -- in part or in whole -- any of the components of the
+Original Version, by changing formats or by porting the Font Software to a
+new environment.
+
+"Author" refers to any designer, engineer, programmer, technical
+writer or other person who contributed to the Font Software.
+
+PERMISSION & CONDITIONS
+Permission is hereby granted, free of charge, to any person obtaining
+a copy of the Font Software, to use, study, copy, merge, embed, modify,
+redistribute, and sell modified and unmodified copies of the Font
+Software, subject to the following conditions:
+
+1) Neither the Font Software nor any of its individual components,
+in Original or Modified Versions, may be sold by itself.
+
+2) Original or Modified Versions of the Font Software may be bundled,
+redistributed and/or sold with any software, provided that each copy
+contains the above copyright notice and this license. These can be
+included either as stand-alone text files, human-readable headers or
+in the appropriate machine-readable metadata fields within text or
+binary files as long as those fields can be easily viewed by the user.
+
+3) No Modified Version of the Font Software may use the Reserved Font
+Name(s) unless explicit written permission is granted by the corresponding
+Copyright Holder. This restriction only applies to the primary font name as
+presented to the users.
+
+4) The name(s) of the Copyright Holder(s) or the Author(s) of the Font
+Software shall not be used to promote, endorse or advertise any
+Modified Version, except to acknowledge the contribution(s) of the
+Copyright Holder(s) and the Author(s) or with their explicit written
+permission.
+
+5) The Font Software, modified or unmodified, in part or in whole,
+must be distributed entirely under this license, and must not be
+distributed under any other license. The requirement for fonts to
+remain under this license does not apply to any document created
+using the Font Software.
+
+TERMINATION
+This license becomes null and void if any of the above conditions are
+not met.
+
+DISCLAIMER
+THE FONT SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO ANY WARRANTIES OF
+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT
+OF COPYRIGHT, PATENT, TRADEMARK, OR OTHER RIGHT. IN NO EVENT SHALL THE
+COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
+INCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL
+DAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
+OTHER DEALINGS IN THE FONT SOFTWARE.
+
+
+Street-level comparisons for the Mandate scenes
+
+The two Matson negatives show the High Commissioner's visit on 16 November
+1920. Both carry the date along the left edge. They precede the 1930 plan
+and the Allenby bust. Only permanent architecture informs the model. Neither
+the parade nor its decorations represent everyday activity in 1930.
+Series context: https://www.loc.gov/item/2019700797/
+Collection rights advisory: https://hdl.loc.gov/loc.pnp/res.258.mats
+
+photographs/LOC-matpc-10391v.jpg
+Guard of honour in front of the Serai, 16 November 1920.
+Library of Congress, Prints and Photographs Division, G. Eric and Edith
+Matson Photograph Collection, LC-DIG-matpc-10391. Uncropped service JPEG.
+No known restrictions on publication per LOC. No separate license claimed.
+https://hdl.loc.gov/loc.pnp/matpc.10391
+https://cdn.loc.gov/service/pnp/matpc/10300/10391v.jpg
+SHA-256 ccea49c7e8ef17a04d55ac8e4ccef6a6387566fdd0da1ecafbb4f1f9527c79b7
+
+photographs/LOC-matpc-10393v.jpg
+Gathering beside the Great Mosque, 16 November 1920.
+Library of Congress, Prints and Photographs Division, G. Eric and Edith
+Matson Photograph Collection, LC-DIG-matpc-10393. Uncropped service JPEG.
+No known restrictions on publication per LOC. No separate license claimed.
+https://hdl.loc.gov/loc.pnp/matpc.10393
+https://cdn.loc.gov/service/pnp/matpc/10300/10393v.jpg
+SHA-256 b275329b025fca027d09d3e0377474268415a9d5de38e2a9cce7f02d5cdfe88f
+
+photographs/JNF-025765.jpg
+באר שבע - מראה, 1 October 1946 (catalogue date).
+Sternberg (שטרנברג), Jewish National Fund photo archive, 025765.
+Wikimedia Commons 500 px thumbnail of the 600 × 392 scan, uncropped.
+The catalogue names the town, not the street. The view along Market Road
+toward the civic quarter is inferred from the paving, shop row, trees
+and distant two-storey mass. Individual shop identities are unknown.
+Commons marks this photograph PD-Israel. US status unverified.
+Check rights before publication. No worldwide open license claimed.
+https://commons.wikimedia.org/wiki/File:באר_שבע_-_מראה-JNF025765.jpeg
+https://thumb.wikimedia.org/wikipedia/commons/thumb/d/da/%D7%91%D7%90%D7%A8_%D7%A9%D7%91%D7%A2_-_%D7%9E%D7%A8%D7%90%D7%94-JNF025765.jpeg/500px-%D7%91%D7%90%D7%A8_%D7%A9%D7%91%D7%A2_-_%D7%9E%D7%A8%D7%90%D7%94-JNF025765.jpeg
+SHA-256 c7db7e2a351be77c2502d9e00fe4961f9e8442bc5edc707dfcd93468394c0658
+
+photographs/JNF-025766.jpg
+באר שבע - ליד הבאר, 1 October 1946 (catalogue date).
+Sternberg (שטרנברג), Jewish National Fund photo archive, 025766.
+Wikimedia Commons original 600 × 390 JPEG. The catalogue names no well.
+The southeast approach and the choice of mapped well are inferred from
+the far-left skyline and open ground. The arched housing, beam and trough
+follow the photograph. Their dimensions and orientation are estimates.
+Commons marks this photograph PD-Israel. US status unverified.
+Check rights before publication. No worldwide open license claimed.
+https://commons.wikimedia.org/wiki/File:באר_שבע_-_ליד_הבאר-JNF025766.jpeg
+https://upload.wikimedia.org/wikipedia/commons/7/74/%D7%91%D7%90%D7%A8_%D7%A9%D7%91%D7%A2_-_%D7%9C%D7%99%D7%93_%D7%94%D7%91%D7%90%D7%A8-JNF025766.jpeg
+SHA-256 1302778274489f60fc1c0fdc396fae30f40a179730b25fc554a46f76bebc4de0
