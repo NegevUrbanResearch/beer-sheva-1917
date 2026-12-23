@@ -48,7 +48,9 @@ function explore(renderer: T.WebGLRenderer, layer: EraLayer, descend: boolean) {
   let viewDirty = true
   const lighting = structural || capture ? undefined : mountLighting(signal, () => { viewDirty = true })
   function renderFrame(dt: number) {
-    layer.lighting.renderFrame(lighting?.time ?? 'day', structural || capture || !!photo, !reduced.matches, dt)
+    layer.lighting.renderFrame(
+      lighting?.time ?? 'day', structural || capture || !!photo, !reduced.matches, dt, structural || capture,
+    )
   }
   function projectPhoto(view: View) {
     const { width, height, caption, fov } = view

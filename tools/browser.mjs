@@ -98,15 +98,24 @@ function observeLens() {
   const gl = WebGL2RenderingContext.prototype
   const { getUniformLocation, uniformMatrix4fv } = gl
   const names = new WeakMap()
+  const perspective = new WeakSet()
   window.lens = {}
   gl.getUniformLocation = function (program, name) {
     const location = getUniformLocation.call(this, program, name)
-    if (location && (name === 'projectionMatrix' || name === 'viewMatrix')) names.set(location, name)
+    if (location && (name === 'projectionMatrix' || name === 'viewMatrix'))
+      names.set(location, { name, program })
     return location
   }
   gl.uniformMatrix4fv = function (location, transpose, data, ...rest) {
-    const name = names.get(location)
-    if (name && this.canvas.id === 'scene') window.lens[name] = Array.from(data)
+    const entry = names.get(location)
+    if (entry && this.canvas.id === 'scene') {
+      if (entry.name === 'projectionMatrix' && data[15] === 0) {
+        perspective.add(entry.program)
+        window.lens.projectionMatrix = Array.from(data)
+      } else if (entry.name === 'viewMatrix' && perspective.has(entry.program)) {
+        window.lens.viewMatrix = Array.from(data)
+      }
+    }
     return uniformMatrix4fv.call(this, location, transpose, data, ...rest)
   }
 }

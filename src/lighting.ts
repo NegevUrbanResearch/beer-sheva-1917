@@ -195,13 +195,14 @@ export function createPostPipeline(renderer: T.WebGLRenderer) {
   composer.addPass(color)
   return {
     pmrem,
-    draw(scene: T.Scene, camera: T.PerspectiveCamera, time: Time) {
+    draw(scene: T.Scene, camera: T.PerspectiveCamera, time: Time, archival = false) {
       const { width, height } = renderer.domElement
       if (composer.readBuffer.width !== width || composer.readBuffer.height !== height)
         composer.setSize(width, height)
       render.scene = scene
       render.camera = camera
-      bloom.enabled = time === 'night'
+      bloom.enabled = !archival && time === 'night'
+      color.enabled = !archival
       color.uniforms.lut.value = luts[time]
       composer.render()
     },
@@ -378,7 +379,7 @@ export function lightEra(renderer: T.WebGLRenderer, post: ReturnType<typeof crea
     night: new T.Vector3(0.64, 0.85, -0.48).normalize(),
   }
   const reflection = new T.Scene()
-  let environment: T.WebGLCubeRenderTarget | undefined
+  const environments: Partial<Record<Time, T.WebGLCubeRenderTarget>> = {}
   let current: Time | undefined
   function apply(time: Time) {
     const preset = presets[time]
@@ -404,18 +405,21 @@ export function lightEra(renderer: T.WebGLRenderer, post: ReturnType<typeof crea
     uniforms.mieCoefficient.value = preset.mie
     uniforms.skyGain.value = preset.skyGain
     uniforms.twilight.value = night ? 1 : 0
-    uniforms.showSunDisc.value = 0
-    sky.position.setScalar(0)
-    reflection.add(sky)
-    environment?.dispose()
-    environment = post.pmrem.fromScene(reflection, 0, 1, 10000)
-    scene.environment = environment.texture
+    let env = environments[time]
+    if (!env) {
+      uniforms.showSunDisc.value = 0
+      sky.position.setScalar(0)
+      reflection.add(sky)
+      env = post.pmrem.fromScene(reflection, 0, 1, 10000)
+      environments[time] = env
+      scene.add(sky)
+    }
+    scene.environment = env.texture
     scene.environmentIntensity = preset.environment
     uniforms.showSunDisc.value = night ? 0 : 1
-    scene.add(sky)
     current = time
   }
-  function renderFrame(selected: Time, archival: boolean, animate: boolean, dt: number) {
+  function renderFrame(selected: Time, archival: boolean, animate: boolean, dt: number, direct = archival) {
     const time = archival ? 'day' : selected
     const changed = current !== time
     if (changed) apply(time)
@@ -426,8 +430,8 @@ export function lightEra(renderer: T.WebGLRenderer, post: ReturnType<typeof crea
     sky.position.copy(camera.position)
     stars.position.copy(camera.position)
     update(changed || windChanged)
-    if (archival) renderer.render(scene, camera)
-    else post.draw(scene, camera, time)
+    if (direct) renderer.render(scene, camera)
+    else post.draw(scene, camera, time, archival)
   }
   function dispose() {
     csm.dispose()
@@ -436,7 +440,7 @@ export function lightEra(renderer: T.WebGLRenderer, post: ReturnType<typeof crea
     scene.remove(sky)
     sky.dispose()
     scene.environment = null
-    environment?.dispose()
+    for (const env of Object.values(environments)) env?.dispose()
     post.release()
   }
   return { renderFrame, setup, dispose }
