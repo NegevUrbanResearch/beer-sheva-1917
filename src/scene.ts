@@ -68,8 +68,10 @@ export function createRenderer(canvas: HTMLCanvasElement, structural = false, ca
   const mode = capture ? diagnosticMode() : undefined
   const renderer = new T.WebGLRenderer({
     canvas,
-    antialias: !mode,
+    antialias: structural && !mode,
     preserveDrawingBuffer: capture,
+    // Keep logarithmic depth until src/facades.ts (footprintShade) stops writing
+    // log gl_FragDepth unconditionally and CSM frustums handle reversed depth.
     logarithmicDepthBuffer: true,
     powerPreference: 'high-performance',
   })

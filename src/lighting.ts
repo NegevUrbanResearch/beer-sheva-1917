@@ -173,7 +173,9 @@ function grade(time: Time) {
 export function createPostPipeline(renderer: T.WebGLRenderer) {
   const pmrem = new T.PMREMGenerator(renderer)
   const luts = { day: grade('day'), golden: grade('golden'), night: grade('night') }
-  const composer = new EffectComposer(renderer)
+  const target = new T.WebGLRenderTarget(1, 1, { type: T.HalfFloatType, samples: 4 })
+  target.texture.name = 'EffectComposer.rt1'
+  const composer = new EffectComposer(renderer, target)
   const render = new RenderPass(new T.Scene(), new T.Camera())
   const bloom = new UnrealBloomPass(new T.Vector2(1, 1), 0.16, 0.35, 1.05)
   const output = new OutputPass()
@@ -424,7 +426,7 @@ export function lightEra(renderer: T.WebGLRenderer, post: ReturnType<typeof crea
     uniforms.showSunDisc.value = night ? 0 : 1
     current = time
   }
-  function renderFrame(selected: Time, archival: boolean, animate: boolean, dt: number, direct = archival) {
+  function renderFrame(selected: Time, archival: boolean, animate: boolean, dt: number, direct = false) {
     const time = archival ? 'day' : selected
     const changed = current !== time
     if (changed) apply(time)
