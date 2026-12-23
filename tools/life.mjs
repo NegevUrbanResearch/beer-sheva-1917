@@ -39,9 +39,38 @@ async function checkRigs() {
 
 await checkRigs()
 const args = process.argv.slice(2)
-const mandate = args.includes('--mandate')
-const out = args.find(arg => arg !== '--mandate') ?? (mandate ? 'output/mandate-life' : 'output/life')
-const views = mandate ? [
+const late = args.includes('--1948')
+const mandate = late || args.includes('--mandate')
+const out = args.find(arg => !arg.startsWith('--')) ?? (late ? 'output/4b2-final/life' : mandate ? 'output/mandate-life' : 'output/life')
+const views = late ? [
+  ['square', [112, 368, 9], [88, 347, 1.2]],
+  ['oblique', [137, 390, 32], [82, 340, 1.3]],
+  ['traders', [86, 348, 1.68], [82, 337, 1.18]],
+  ['textiles', [81.3, 343.1, 1.6], [78, 338, 1.33]],
+  ['grain', [89.1, 341.6, 1.56], [87.4, 337, 1]],
+  ['pottery', [90.2, 342.1, 1.6], [92, 337, 1.11]],
+  ['produce', [94.1, 343.4, 1.62], [99, 341, 1.12]],
+  ['donkeys', [85.9, 347.7, 1.5], [89, 350, .82]],
+  ['flock', [94.4, 342.6, 1.07], [91.42, 345.65, .58]],
+  ['shepherds', [99.6, 358.65, 1.57], [102.5, 362.58, .86]],
+  ['lorry', [80.2, 368.8, 1.56], [73.894, 370.259, 1.24]],
+  ['lorry-tires', [77.6, 366.7, .28], [73.894, 370.259, .6]],
+  ['saloon', [-313.55, 201.34, 1.36], [-308.053, 201.326, .86]],
+  ['saloon-tires', [-310.9, 204.45, .26], [-308.053, 201.326, .44]],
+  ['main', [-321.9, 191.7, 4.2], [-298, 213, 1.1]],
+  ['police', [-422.4, 169.1, 1.65], [-426.5, 173.1, 1.26]],
+  ['guard', [-422.8, 174.2, 1.55], [-424.903, 176.824, 1.09]],
+  ['window', [-429.9, 166.3, 1.72], [-433.2, 170.4, 2.12]],
+  ['gate', [-419.518, 166.81, 1.68], [-428, 176, 3.95]],
+  ['court', [-438.8, 188.1, 1.68], [-451, 201, 2.42]],
+  ['court-bench', [-446.7, 205.3, 1.6], [-450, 211.8, 1.08]],
+  ['memorial-front', [-371.661, 182.779, 1.68], [-377.085, 188.66, 1.79]],
+  ['memorial-back', [-382.509, 194.54, 1.68], [-377.085, 188.66, 1.79]],
+  ['garden', [-366.1, 198.8, 1.65], [-377.085, 188.66, 1.24]],
+  ['khan', [19.64, 294.54, 1.68], [25.24, 276.82, 1.25]],
+  ['well', [650.16, 704.83, 1.68], [645.16, 713.83, 1.1]],
+  ['square-motion', [112, 368, 9], [88, 347, 1.2], 1.25],
+] : mandate ? [
   ['lorry', [44, 284, 1.55], [50.12, 283.43, 1.12]],
   ['wheel-level', [46.85, 280.11, 0.34], [50.12, 283.43, 0.66]],
   ['rear-wheels', [54.88, 284, 0.29], [51.35, 282.43, 0.45]],
@@ -108,7 +137,7 @@ try {
   const errors = []
   page.on('pageerror', error => errors.push(error.message))
   page.on('console', message => { if (message.type() === 'error') errors.push(message.text()) })
-  await page.goto(server.resolvedUrls.local[0] + 'tools/life.html?era=' + (mandate ? '1930' : '1917'))
+  await page.goto(server.resolvedUrls.local[0] + 'tools/life.html?era=' + (late ? '1948' : mandate ? '1930' : '1917'))
   await page.waitForFunction(() => !!window.capture)
   const captures = new Map()
   for (const [name, ...args] of views) {
@@ -118,20 +147,29 @@ try {
     await writeFile(out + '/' + name + '.png', frame)
     captures.set(name, frame)
   }
-  const motions = mandate ? [['scales', 'scales-work'], ['garden-path', 'garden-talk']] : [
+  const motions = late ? [['square', 'square-motion']] : mandate ? [['scales', 'scales-work'], ['garden-path', 'garden-talk']] : [
     ['gardener', 'gardener-draw'], ['gardener-draw', 'gardener-lift'],
     ['seller', 'seller-lift'], ['walker', 'stride'], ['pair', 'gesture']]
   for (const [a, b] of motions)
     assert.ok(!captures.get(a).equals(captures.get(b)), a + ' did not move')
-  assert.equal(await page.evaluate(() => window.gates()), mandate ? 24 : 15)
+  assert.equal(await page.evaluate(() => window.gates()), late ? 73 : mandate ? 24 : 15)
   const crowd = await page.evaluate(() => window.crowd())
   console.log(crowd)
   if (mandate) {
-    assert.ok(crowd.people >= 65 && crowd.people <= 80)
+    assert.ok(late ? crowd.people >= 80 && crowd.people <= 110 : crowd.people >= 65 && crowd.people <= 80)
     assert.ok(crowd.samples.slice(0, -1).every(view => view.moving > 0))
     const contacts = await page.evaluate(() => window.contacts())
-    console.log('Ground clearance in metres', contacts)
-    assert.ok(contacts.tires.every(gap => Math.abs(gap) < 0.001), 'A lorry tire is off the road')
+    await writeFile(out + '/contacts.json', JSON.stringify(contacts, null, 2) + '\n')
+    console.log('Ground clearance in metres', contacts.feet, 'tires', contacts.tires.length,
+      'hooves', contacts.hooves.length, 'maximum absolute tire or hoof gap',
+      Math.max(...contacts.tires.concat(contacts.hooves).map(Math.abs)))
+    assert.equal(contacts.tires.length, late ? 10 : 6)
+    if (late) {
+      assert.ok(crowd.sheep >= 2 && crowd.donkeys >= 2)
+      assert.equal(contacts.hooves.length, 4 * (crowd.sheep + crowd.donkeys))
+      assert.ok(contacts.hooves.every(gap => Math.abs(gap) < 0.001), 'Hoof off the ground')
+    }
+    assert.ok(contacts.tires.every(gap => Math.abs(gap) < 0.001), 'A tire is off the road')
     assert.deepEqual(Object.keys(contacts.feet).sort(), ['idle', 'sit', 'talk', 'walk', 'work'])
     for (const [clip, range] of Object.entries(contacts.feet))
       assert.ok(range.every(gap => Math.abs(gap) < 0.001), clip + ' feet off the street')
@@ -142,7 +180,7 @@ try {
   assert.ok(crowd.samples[0].moving >= 15)
   assert.equal(crowd.samples.at(-1).moving, 0)
   for (const { visible, moving } of crowd.samples) {
-    assert.ok(moving <= 25)
+    if (!late) assert.ok(moving <= 25)
     assert.equal(visible, moving)
   }
   assert.deepEqual(errors, [])

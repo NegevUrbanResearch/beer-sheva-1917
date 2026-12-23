@@ -15,6 +15,10 @@ export function policeStation(scene: T.Scene, height: Height, plan: Plan) {
   scene.add(fort)
   const stone = new Batch(new T.BoxGeometry(), surface('limestone'))
   const detail = new Batch()
+  const trim = new Batch(new T.BoxGeometry(), surface('limestone'))
+  const fittings = new Batch()
+  const c = Math.cos(bearing), s = Math.sin(bearing)
+  const ground = (u: number, v: number) => height(x + c * u - s * v, z + s * u + c * v) - fort.position.y
   const w = width / 2, d = depth / 2
   const cream = 0xdac9ac, buff = 0xc1aa8b, coping = 0xebdabe, shade = 0x282626
   const solids: { u: number, v: number, halfWidth: number, halfDepth: number }[] = []
@@ -42,7 +46,16 @@ export function policeStation(scene: T.Scene, height: Height, plan: Plan) {
       detail.add(shade, a, level, b, aperture, rise, 0.045, angle)
       stone.add(buff, a, level - rise / 2 - 0.075, b, aperture + 0.32, 0.15, 0.36, angle)
       stone.add(coping, a, level + rise / 2 + 0.09, b, aperture + 0.45, 0.18, 0.4, angle)
+      const sill = level - rise / 2, lintel = level + rise / 2
+      fittings.add(i % 3 ? 0x465253 : 0x404b4d, a, level, b, aperture - 0.07, rise - 0.08, 0.07, angle)
+      if (aperture > 0.6) {
+        fittings.add(0x796d59, a, level + 0.14 * rise, b, aperture, 0.045, 0.12, angle)
+        trim.add(coping, a, sill - 0.04, b, aperture + 0.4, 0.094, 0.48, angle)
+        trim.add(0xc2ac8c, a, lintel + 0.195, b, aperture + 0.51, 0.055, 0.47, angle)
+      }
       for (const sign of [-1, 1]) {
+        const reveal = sign * (aperture / 2 - 0.025)
+        fittings.add(0x756754, a + c * reveal, level, b + s * reveal, 0.052, rise, 0.19, angle)
         const jamb = sign * (aperture / 2 + 0.08)
         stone.add(cream, a + c * jamb, level, b + s * jamb, 0.16, rise, 0.26, angle)
         if (aperture > 0.6) {
@@ -100,7 +113,12 @@ export function policeStation(scene: T.Scene, height: Height, plan: Plan) {
   arch.add(cream, 0, 2.6, -d, 1, 1, 1)
   arch.draw(fort)
   stone.add(buff, 0, 5.47, -d - 0.12, 6.53, 0.23, 0.86)
+  trim.add(coping, 0, 5.615, -d - 0.16, 6.71, 0.08, 0.88)
   for (const sign of [-1, 1]) {
+    for (const u of [1.42, 2.87]) {
+      trim.add(buff, sign * u, 5.08, -d - 0.115, 0.27, 0.54, 0.43)
+      trim.add(cream, sign * u, 5.27, -d - 0.225, 0.36, 0.17, 0.51)
+    }
     detail.add(0x403f38, sign * (passage - 0.11), 1.17, -d + 2.53, 0.09, 2.97, 2.12)
     for (const y of [0.59, 1.98])
       detail.add(0x605f54, sign * (passage - 0.16), y, -d + 2.53, 0.09, 0.13, 2.07)
@@ -143,9 +161,41 @@ export function policeStation(scene: T.Scene, height: Height, plan: Plan) {
   row(0, d + 13, 0, 2.15, 20, 5)
   row(29, d + 13, 0, 2.15, 28, 7)
 
+  const court = d - wing
+  for (const sign of [-1, 1]) {
+    const end = sign < 0 ? w : towers[1][0] - towers[1][2] / 2
+    const count = Math.ceil((end - passage) / 1.2)
+    const length = (end - passage) / count
+    for (let i = 0; i < count; i++) {
+      const u = sign * (passage + (i + 0.5) * length), v = -d - 0.16
+      fittings.add(0x927c64, u, ground(u, v) - 0.04, v, length - 0.005, 0.28, 0.29)
+    }
+    for (const v of [-court + 0.74, court - 0.74]) {
+      const u = sign * (w - wing - 0.13)
+      fittings.add(0x686557, u, 3.25, v, 0.134, 7.42, 0.134)
+      for (const y of [0.49, 3.65, 6.75])
+        fittings.add(0x443e35, u + sign * 0.04, y, v, 0.27, 0.082, 0.19)
+    }
+    const u = 7.55 * sign, v = court - 0.62, y = ground(u, v)
+    solids.push({ u, v, halfWidth: 1.62, halfDepth: 0.68 })
+    for (const offset of [-0.81, 0.81]) {
+      trim.add(buff, u + offset, y + 0.16, v, 0.19, 0.5, 0.53)
+      fittings.add(0x625046, u + offset, y + 0.6, v + 0.2, 0.09, 0.68, 0.085)
+    }
+    for (const offset of [-0.165, 0, 0.165])
+      fittings.add(0x87664a, u, y + 0.449, v + offset, 2.45, 0.078, 0.148)
+    for (const level of [0.705, 0.87])
+      fittings.add(0x775740, u, y + level, v + 0.114, 2.45, 0.14, 0.09)
+  }
+  const step = ground(0, court - 1)
+  trim.add(buff, 0, step - 0.06, court - 0.71, 3.08, 0.39, 1.38)
+  trim.add(cream, 0, step + 0.205, court - 0.5, 2.82, 0.14, 0.98)
+  solids.push({ u: 0, v: court - 0.71, halfWidth: 1.9, halfDepth: 1.05 })
+
   stone.draw(fort)
   detail.draw(fort)
-  const c = Math.cos(bearing), s = Math.sin(bearing)
+  trim.draw(fort).name = 'ground-detail'
+  fittings.draw(fort).name = 'ground-detail'
   return (a: number, b: number) => {
     const u = (a - x) * c + (b - z) * s, v = (b - z) * c - (a - x) * s
     return solids.some(part => Math.abs(u - part.u) < part.halfWidth && Math.abs(v - part.v) < part.halfDepth)

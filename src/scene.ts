@@ -84,21 +84,23 @@ export async function createEraLayer(renderer: T.WebGLRenderer, era: string) {
   const { height, world } = terrain
   const { models } = world.config
   const model = (path: string) => loader.loadAsync('./' + path)
-  const { lorry } = world.config.scenery
-  const [annex, gardener, fountain, cloth, coach, donkey, person, truck] = await Promise.all([
+  const { lorry, saloon, square } = world.config.scenery
+  const [annex, gardener, fountain, cloth, coach, donkey, person, truck, car, sheep] = await Promise.all([
     model(models.annex), models.gardener ? model(models.gardener) : undefined,
     models.fountain ? model(models.fountain) : undefined, models.cloth ? model(models.cloth) : undefined,
     world.config.scenery.carriage ? model(models.carriage) : undefined,
-    world.config.scenery.donkey ? model(models.donkey) : undefined,
+    world.config.scenery.donkey || square ? model(models.donkey) : undefined,
     world.config.scenery.groups.length ? model(models.person) : undefined,
     lorry ? model(lorry.model) : undefined,
+    saloon ? model(saloon.model) : undefined,
+    square ? model(square.sheepModel) : undefined,
   ])
   const materials = new Set<T.Material>()
   function collect(material: T.Material | T.Material[]) {
     if (Array.isArray(material)) material.forEach(m => materials.add(m))
     else materials.add(material)
   }
-  for (const glb of [annex, gardener, fountain, cloth, coach, donkey, person, truck]) {
+  for (const glb of [annex, gardener, fountain, cloth, coach, donkey, person, truck, car, sheep]) {
     glb?.scene.traverse(node => {
       if (node instanceof T.Mesh) collect(node.material)
     })
@@ -118,10 +120,13 @@ export async function createEraLayer(renderer: T.WebGLRenderer, era: string) {
   }
   if (gardener) daily.add(gardener.scene)
   if (cloth) daily.add(cloth.scene)
-  const parked = carriage(daily, terrain, coach?.scene, donkey?.scene, truck?.scene)
+  const parked = carriage(daily, terrain, {
+    coach: coach?.scene, donkey: donkey?.scene, truck: truck?.scene, car: car?.scene, sheep: sheep?.scene,
+  })
   const stalls = street(daily, terrain)
   const ground = (x: number, z: number) => floor(x, z, height(x, z))
-  const residents = person && pedestrians(daily, ground, world.config.scenery, person, era === '1930' ? height : undefined)
+  const residents = person && pedestrians(daily, ground, world.config.scenery, person,
+    era === '1930' || era === '1948' ? height : undefined)
   const trains = service(daily, route, world)
   scene.add(daily)
   if (!renderer.shadowMap.enabled) {

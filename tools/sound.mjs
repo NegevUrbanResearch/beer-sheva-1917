@@ -36,7 +36,7 @@ function measure() {
   }
 }
 
-async function checkMandate(browser, url, mobile) {
+async function checkMandate(browser, url, mobile, era) {
   const viewport = mobile ? { width: 390, height: 844 } : { width: 1440, height: 900 }
   const page = await browser.newPage({ viewport, hasTouch: mobile, isMobile: mobile, reducedMotion: 'reduce' })
   const errors = [], recordings = []
@@ -46,7 +46,7 @@ async function checkMandate(browser, url, mobile) {
     if (path.startsWith('/sounds/')) recordings.push(path.slice('/sounds/'.length))
   })
   await page.addInitScript(measure)
-  await page.goto(url + '?era=1930')
+  await page.goto(url + '?era=' + era)
   await page.waitForSelector('#scene[data-view]')
   const press = selector => mobile ? page.locator(selector).tap() : page.locator(selector).click()
   async function visit(name) {
@@ -62,7 +62,7 @@ async function checkMandate(browser, url, mobile) {
   assert.ok(await page.locator('#sound').isEnabled())
   assert.ok(await page.locator('#sound-option').isVisible())
   assert.ok(await page.locator('#train-help').isHidden())
-  assert.ok(await page.locator('#mandate-help').isVisible())
+  assert.ok(await page.locator('#about [data-era="' + era + '"]').isVisible())
   assert.ok(!(await page.locator('#sound').isChecked()))
   assert.equal(await page.evaluate(() => window.audio), undefined)
   assert.deepEqual(recordings, [])
@@ -90,6 +90,11 @@ async function checkMandate(browser, url, mobile) {
     await page.waitForFunction(() => atView() && sources().some(source => source.level > 0.001 &&
       Math.hypot(source.x - audio.listener.positionX.value, source.z - audio.listener.positionZ.value) < 40))
   }
+  if (era === '1948') {
+    await visit('Bedouin market square')
+    await page.waitForFunction(() => atView() && sources().some(source => source.level > 0.001 &&
+      Math.hypot(source.x - 84, source.z - 350) < 25))
+  }
   await press('#photos')
   await page.waitForFunction(() => audio.state === 'running' && atView())
   await press('#restore')
@@ -104,7 +109,8 @@ async function checkMandate(browser, url, mobile) {
   await page.waitForFunction(() => atView() && level() === 0)
   await press('#ride')
   await page.keyboard.down('w')
-  await page.waitForFunction(() => atView() && level() > 0.001)
+  await page.waitForFunction(() => atView() && sources().some(source => source.level > 0.001 &&
+    Math.hypot(source.x - audio.listener.positionX.value, source.z - audio.listener.positionZ.value) < 0.1))
   await page.keyboard.up('w')
   await page.waitForFunction(() => level() === 0)
   await press('#walk')
@@ -124,10 +130,12 @@ async function checkMandate(browser, url, mobile) {
   const evidence = process.env.BR7_OUTPUT
   if (evidence) {
     await mkdir(evidence, { recursive: true })
-    await page.screenshot({ path: evidence + '/1930-sound-' + viewport.width + '.png' })
+    await page.screenshot({ path: evidence + '/' + era + '-sound-' + viewport.width + '.png' })
   }
   assert.deepEqual(errors, [])
-  console.log(viewport, '1930 opt-in, garden quiet gaps, Main Street and khan sources, photos, silent station, Ride movement, walking and mute passed; no train recordings or controls')
+  const markets = era === '1948' ? 'khan and market square' : 'khan'
+  console.log(viewport, era, 'opt-in, garden quiet gaps, Main Street,', markets,
+    'photos, silent station, Ride, walking and mute passed without train recordings or controls')
   await page.close()
 }
 
@@ -256,7 +264,8 @@ const server = await preview({ preview: { host: '127.0.0.1', port: 0 } })
 const browser = await chromium.launch({ channel: 'chrome' })
 try {
   if (!process.argv.includes('--mandate')) await checkSpring(browser, server.resolvedUrls.local[0])
-  for (const mobile of [false, true]) await checkMandate(browser, server.resolvedUrls.local[0], mobile)
+  for (const era of ['1930', '1948'])
+    for (const mobile of [false, true]) await checkMandate(browser, server.resolvedUrls.local[0], mobile, era)
 } finally {
   await browser.close()
   await server.close()

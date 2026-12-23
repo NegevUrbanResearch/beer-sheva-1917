@@ -1,8 +1,9 @@
 import hashlib
 import json
 import unittest
+from itertools import combinations
 
-from shapely import LineString, Point, STRtree
+from shapely import LineString, Point, STRtree, affinity, box
 
 from generate import OUTPUT, footprint, mandate_1948
 from mandate_blocks import occupied
@@ -70,7 +71,61 @@ class LateMandateTest(unittest.TestCase):
         self.assertFalse(any("train" in p for p in config["atlas"]["places"]))
         self.assertEqual({b["id"] for b in self.world["buildings"] if b["kind"] == "shed"},
                          {"shed-16", "shed-17"})
-        self.assertTrue(config["silent"])
-        self.assertNotIn("lorry", config["scenery"])
-        self.assertEqual(config["scenery"]["groups"], [])
-        self.assertEqual(config["scenery"]["stalls"], [])
+        self.assertFalse(config.get("silent"))
+        self.assertTrue(config["gardenBirds"])
+        for place in config["atlas"]["places"]:
+            if place["id"] in {"main", "khan", "square"}:
+                self.assertTrue(any(Point(place["at"]).distance(Point(v["at"])) < v["far"]
+                                    for v in config["marketVoices"]), place["id"])
+
+    def test_market_day(self):
+        scenery = self.world["config"]["scenery"]
+        people = [p for group in scenery["groups"] for p in group["people"]]
+        self.assertTrue(80 <= len(people) <= 110)
+        self.assertEqual({p["outfit"] for p in people}, set(scenery["outfits"]))
+        for person in people:
+            outfit = scenery["outfits"][person["outfit"]]
+            if person["clip"] == "sit":
+                self.assertEqual(outfit["coat"], "suit")
+            if outfit.get("carry") == "jug":
+                self.assertEqual(person["clip"], "idle")
+        square = scenery["square"]
+        self.assertGreaterEqual(sum("shade" in s for s in square["stalls"]), 2)
+        self.assertTrue({"grain", "rugs", "crates", "produce", "potter"} <= {s["kind"] for s in square["stalls"]})
+        animals = []
+        for species, bounds in [("donkeys", (-1, -.42, .84, .42)), ("sheep", (-.53, -.22, .675, .22))]:
+            for animal in square[species]:
+                body = affinity.rotate(box(*bounds), animal["angle"], origin=(0, 0))
+                animals.append(affinity.translate(body, *animal["at"]))
+        barriers = [LineString(segment).buffer(.24) for segment in square["walls"]]
+        for stall in square["stalls"]:
+            area = box(-1.61, -1.12, 1.61, 1.51) if "shade" in stall else box(-1.32, -.12, 1.32, 1.15)
+            barriers.append(affinity.translate(affinity.rotate(area, stall["angle"], origin=(0, 0)), *stall["at"]))
+        for animal in animals:
+            self.assertTrue(all(animal.disjoint(barrier) for barrier in barriers))
+        for a, b in combinations(animals, 2):
+            self.assertTrue(a.disjoint(b), (a, b))
+
+    def test_vehicles_on_pavement(self):
+        scenery = self.world["config"]["scenery"]
+        people = [p for group in scenery["groups"] for p in group["people"]]
+        roads = [LineString(r["points"]).buffer(r["paved"] / 2) for r in self.world["roads"] if r.get("paved")]
+        for name, bounds in [("lorry", (-3.047, -1.14, 2.36, 1.14)), ("saloon", (-2.28, -.89, 2.28, .89))]:
+            vehicle = scenery[name]
+            body = affinity.rotate(box(*bounds), vehicle["angle"], origin=(0, 0))
+            parked = affinity.translate(body, *vehicle["at"])
+            self.assertTrue(any(road.contains(parked) for road in roads), name)
+            for building in self.world["buildings"]:
+                self.assertTrue(parked.disjoint(footprint(building)), building["id"])
+            for person in people:
+                route = LineString([person["at"], person["to"]]) if "to" in person else Point(person["at"])
+                self.assertGreater(route.distance(parked), .4, person)
+
+    def test_activity_credits(self):
+        config = self.world["config"]
+        scenery = config["scenery"]
+        credits = (OUTPUT / "THIRD_PARTY.txt").read_text("utf8")
+        for path in [config["models"]["person"], config["models"]["donkey"], scenery["square"]["sheepModel"],
+                     scenery["lorry"]["model"], scenery["saloon"]["model"],
+                     "sounds/garden.mp3", "sounds/market.mp3", "sounds/hooves.mp3"]:
+            self.assertIn(hashlib.sha256((OUTPUT / path).read_bytes()).hexdigest(), credits, path)

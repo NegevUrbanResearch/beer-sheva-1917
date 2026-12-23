@@ -68,7 +68,7 @@ function leafSpray() {
   return new Batch(geometry, material)
 }
 
-function rootShade() {
+export function rootShade() {
   const canvas = document.createElement('canvas')
   canvas.width = canvas.height = 64
   const ctx = canvas.getContext('2d')!

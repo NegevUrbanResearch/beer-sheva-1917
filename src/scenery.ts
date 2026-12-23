@@ -2,11 +2,13 @@ import { z } from 'zod'
 
 const point = z.tuple([z.number(), z.number()])
 const segment = z.tuple([point, point])
+const placement = z.object({ at: point, angle: z.number() })
+const goods = z.enum(['grain', 'cafe', 'fruit', 'rugs', 'crates', 'potter', 'bundles', 'rolls', 'produce', 'scales'])
 const color = z.string().regex(/^#[a-f0-9]{6}$/i)
 export const model = z.string().regex(/^[a-zA-Z0-9_/-]+\.glb$/)
 const outfit = z.object({
   coat: z.enum(['robe', 'cloak', 'vest', 'shirt', 'uniform-shorts', 'uniform-trousers', 'suit', 'dress', 'patterned-dress']),
-  hat: z.enum(['fez', 'turban', 'keffiyeh', 'pith', 'felt', 'headscarf']),
+  hat: z.enum(['fez', 'turban', 'keffiyeh', 'pith', 'felt', 'headscarf', 'service-cap']),
   hair: z.enum(['beard', 'mustache', 'shaven']),
   hairColor: color, cloth: color, trousers: color, sash: color, skin: color, linen: color,
   carry: z.enum(['parcel', 'jug']).optional(),
@@ -57,11 +59,19 @@ export const scenerySchema = z.object({
   verges: z.array(z.string()),
   courtBeds: z.array(point),
   courtShrubs: z.array(z.number()),
-  carriage: z.object({ at: point, angle: z.number() }).optional(),
-  lorry: z.object({ at: point, angle: z.number(), model }).optional(),
-  donkey: z.object({ at: point, angle: z.number() }).optional(),
+  carriage: placement.optional(),
+  lorry: placement.extend({ model }).optional(),
+  saloon: placement.extend({ model }).optional(),
+  donkey: placement.optional(),
+  square: z.object({
+    walls: z.array(segment),
+    stalls: z.array(placement.extend({ kind: goods, shade: color.optional() })),
+    donkeys: z.array(placement),
+    sheep: z.array(placement),
+    sheepModel: model,
+  }).optional(),
   stalls: z.array(z.object({
-    kind: z.enum(['grain', 'cafe', 'fruit', 'rugs', 'crates', 'potter', 'bundles', 'rolls', 'produce', 'scales']),
+    kind: goods,
     building: z.string(), offset: z.number(),
     yard: z.object({ depth: z.number(), turn: z.int().min(0).max(3) }).optional(),
   })),

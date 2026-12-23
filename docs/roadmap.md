@@ -89,7 +89,7 @@ Chronological plan for Beer Sheva Old City reconstruction. Work one milestone pe
 
 ## Phase 4 — Chronological Era Rollout (v1 Each, Then Iterate)
 
-Two focused threads per era: **Thread 1** builds the physical town, landmarks, CV/GIS alignment tooling, and era photo anchors; **Thread 2** adds era crowd scale, wardrobe, vehicles, and positional sound. Early `1948` is locked to peak Mandate before the May 1948 British withdrawal. `Today` stays deferred until after `1948`.
+Two focused threads per era: **Thread 1** builds the physical town, landmarks, CV/GIS alignment tooling, and era photo anchors; **Thread 2** adds era crowd scale, wardrobe, vehicles, and positional sound. Early `1948` is locked to peak Mandate before the May 1948 British withdrawal. Phase 4C (`Today`) remains deferred.
 
 ### Phase 4A · `~1930` (British Mandate)
 
@@ -109,19 +109,21 @@ Two focused threads per era: **Thread 1** builds the physical town, landmarks, C
   - [x] Add opt-in market voices, sparrows and Ride hoofbeats. Keep the railway closed. Check mute, movement and disposal on desktop and touch, including the train-free fixture.
   - [x] Match all six Mandate and 16 Spring structural comparisons. See the [4A-2 evidence and limits](handoff.md#milestone-4a-2-evidence).
 
-### Phase 4B · Early `1948` (Peak British Mandate, Eve of Statehood)
+### Phase 4B (complete locally) · Early `1948` before the May withdrawal
 
 - **Milestone 4B-1 (complete locally) · Early 1948 physical town and photo comparisons**
   - [x] Crop and stitch the vertical aerials. Register the wide aerial, both obliques and the prints on pp. 39–40 of `19566.pdf`. Check withheld junctions and roof patterns.
   - [x] Enable the pre-May town with 89 occupied model cells, the 1942 Tegart compound, the 1947 memorial garden, paved streets, a closed railway yard and an empty market square.
   - [x] Verify 17 Places, seven photo comparisons, 20 walking stops, three-era switching and all 22 earlier comparisons. See [4B-1 evidence and limits](handoff.md#milestone-4b-1-evidence).
 
-- **Milestone 4B-2 (active next) · Early `1948` Street life, Bedouin market square, vehicles and positional sound**
-  - [ ] Populate `1948` (~80–110 people, frustum/140 m culled) with late-Mandate civilian/police/Bedouin wardrobe, the Bedouin market square scene (`archives/mandate/mandate-bedouin-market-oblique.jpg` with stalls, donkeys/livestock), 1940s trucks/buses/cars on paved streets, and 1948 positional audio.
+- **Milestone 4B-2 (complete locally) · Early 1948 market day and street life**
+  - [x] Place 106 rigged people across nine districts. Add 12 displays, six awnings, seven donkeys and 18 sheep at the square. Keep the market-day photograph explicitly undated.
+  - [x] Park a 1940s saloon on Main Street and an older lorry by the market. Add opt-in voices, garden sparrows and Ride hoofbeats. Keep the railway closed.
+  - [x] Finish the memorial stonework, paved shoulders and police station. Match all 29 structural comparisons and verify three-era disposal on desktop and touch. See [4B-2 evidence and limits](handoff.md#milestone-4b-2-evidence).
 
 ### Phase 4C · `Today` (Deferred / Last Priority)
 
-- [ ] Modern Beer Sheva overlay using `archives/buildings.json`, `archives/preservation.json`, and `data/streets.json` (plan threads later, after `1948`).
+- [ ] Modern Beer Sheva overlay using `archives/buildings.json`, `archives/preservation.json`, and `data/streets.json` only after explicit approval to start Phase 4C. Keep `available: false` until then.
 
 ## Out of Scope / Do Not Sink Time Into
 

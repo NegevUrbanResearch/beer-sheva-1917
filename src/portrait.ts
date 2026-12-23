@@ -75,6 +75,15 @@ export function portrait({ attach, panel, joint }: Tailoring, outfit: Scenery['o
     })
     attach('head', helmet)
     attach('head', new T.SphereGeometry(1, 8, 4).scale(14, 6, 14).translate(0, 252, -7), deep)
+  } else if (hat === 'service-cap') {
+    const crown = panel([[138, 87, 105], [143, 92, 111], [164, 94, 114],
+      [178, 109, 131], [202, 112, 134], [213, 101, 123], [218, 0, 0]],
+      20, row => row < 2 ? 0x413832 : outfit.cloth, ({ point, row }) => {
+        if (row >= 3) point.y += point.z * 0.11
+      })
+    attach('head', crown.translate(0, 0, -6))
+    attach('head', oval(87, 5, 66).rotateX(0.17).translate(0, 136, 83), 0x382f2a)
+    attach('head', oval(12, 14, 4).translate(0, 174, 118), 0xb79951)
   } else if (hat === 'felt') {
     const felt = panel([[146, 142, 165], [150, 143, 167], [158, 93, 112],
       [165, 92, 111], [184, 91, 109], [233, 81, 99], [243, 54, 74], [245, 0, 0]],

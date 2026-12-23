@@ -8,11 +8,9 @@
   import { clone } from 'three/addons/utils/SkeletonUtils.js'
   import { dress } from '/src/wardrobe.ts'
   import { createRenderer } from '/src/scene.ts'
-  import spring from '/data/eras/1917.json'
-  import mandate from '/data/eras/1930.json'
 
   const era = new URLSearchParams(location.search).get('era') ?? '1917'
-  const outfits = era === '1930' ? mandate.scenery.outfits : spring.scenery.outfits
+  const { config: { scenery: { outfits, groups } } } = await (await fetch('/eras/' + era + '/world.json')).json()
   const model = await new GLTFLoader().loadAsync('/person.glb')
   const base = model.scene.getObjectByName('Body')
   const canvas = document.querySelector('canvas')
@@ -31,7 +29,8 @@
     const mixer = new T.AnimationMixer(root)
     const clips = Object.fromEntries(model.animations.map(clip => [clip.name, mixer.clipAction(clip)]))
     stage.add(root)
-    return { name, root, body, mixer, clips }
+    const worn = groups.flatMap(group => group.people).filter(person => person.outfit === name)
+    return { name, root, body, mixer, clips, worn }
   })
 
   window.wardrobe = (angle, portrait, clip = 'idle', time = 0.47) => {
@@ -44,12 +43,13 @@
     renderer.setSize(1280, rows * h)
     renderer.setScissorTest(true)
     actors.forEach(({ root }) => root.visible = false)
-    actors.forEach(({ root, mixer, clips }, i) => {
+    actors.forEach(({ root, mixer, clips, worn }, i) => {
       root.position.set(0, 0, 0)
       root.rotation.set(0, 0, 0)
       root.visible = true
       mixer.stopAllAction()
-      clips[clip].reset().play()
+      const available = era !== '1948' || worn.some(person => person.clip === clip)
+      clips[available ? clip : 'idle'].reset().play()
       mixer.setTime(time)
       root.updateMatrixWorld(true)
       const chin = root.getObjectByName('head').getWorldPosition(new T.Vector3())
@@ -66,7 +66,9 @@
   }
   window.wardrobeInfo = {
     era,
-    presets: actors.map(({ name, body }) => ({ name, triangles: body.geometry.index.count / 3 })),
+    presets: actors.map(({ name, body, worn }) => ({
+      name, triangles: body.geometry.index.count / 3, worn: [...new Set(worn.map(actor => actor.clip))],
+    })),
     clips: model.animations.map(clip => clip.name),
   }
 </script>

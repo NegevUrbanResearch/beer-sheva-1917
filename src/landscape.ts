@@ -57,11 +57,13 @@ const ground = (civicPaths: boolean) => `
   #ifdef PAVED_STREETS
     vec2 lanes = texture2D(street, local).ba;
     float dirt = smoothstep(.19,.8,lanes.y);
-    float pavement = smoothstep(.45-.32*dirt,.54,lanes.x + (dust-.5)*.025);
-    float kerb = (1.-smoothstep(.018,.062,abs(lanes.x-.468)))*(1.-dirt);
+    float feather = min(.16, .55*fwidth(lanes.x));
+    float edgeWear = lanes.x + (dust-.5)*.035 + (clods-.5)*.025;
+    float pavement = smoothstep(.39-.25*dirt-feather,.58+feather,edgeWear);
+    float shoulder = (1.-smoothstep(.015,.12+feather,abs(edgeWear-.425)))*(1.-dirt);
     vec3 macadam = mix(vec3(.125,.113,.097),vec3(.213,.183,.15),.54*patches+.46*clods);
     sand = mix(sand,macadam,pavement);
-    sand = mix(sand,vec3(.57,.49,.39),kerb);
+    sand = mix(sand,vec3(.37,.302,.227),.54*shoulder);
   #endif
   float verge = 4.*road*(1.-road);
   float rut = detail.g + .12*(dust-.5) + drift.y*.08;
@@ -85,7 +87,7 @@ const ground = (civicPaths: boolean) => `
   float natural = (1.-max(road,mask.b))*(1.-.8*yard);
   float relief = (.012*dust+.014*clods)*scatter-.12*tracks-.026*worn;
   #ifdef PAVED_STREETS
-    relief += .095*kerb;
+    relief += .018*shoulder;
   #endif
   relief += natural*(.015*bank*strata-.19*rill+.15*(land.b-.5)*mapped);
   tone += (dust-.5)*.25 + (clods-.5)*.2 + (patches-.5)*.14 + (hills-.5)*.09;
@@ -122,7 +124,7 @@ export function landscape(scene: T.Scene, { world, heights, surface, landforms }
     texture.anisotropy = 4
   }
   const { civicPaths } = world.config.ground
-  const paved = detail.street.value.format === T.RGBAFormat
+  const paved = world.era === '1948' && detail.street.value.format === T.RGBAFormat
   mat.customProgramCacheKey = () => `soil-${civicPaths}-${detail.borders.value.length}-${paved}-${!!world.config.tegart}`
   mat.onBeforeCompile = (s) => {
     s.defines = { ...s.defines, GARDEN_SIDES: detail.borders.value.length }

@@ -1,3 +1,4 @@
+import argparse
 import hashlib
 import json
 import math
@@ -252,11 +253,15 @@ def mandate_1948():
     world["era"] = "1948"
     world["cameras"] = [c for c in read_layer("cameras") if c["public"] and c["era"] == "1948"]
     config = world["config"]
-    config.update(silent=True, tegart=changes["tegart"])
-    del config["models"]["fountain"], config["gardenBirds"], config["marketVoices"]
+    config.update(tegart=changes["tegart"], marketVoices=changes["marketVoices"])
+    del config["models"]["fountain"]
     scenery = config["scenery"]
-    del scenery["lorry"], scenery["gardenHouse"]
-    scenery.update(groups=[], stalls=[], outfits={})
+    del scenery["gardenHouse"]
+    activity = changes["scenery"]
+    scenery["outfits"].update(activity["outfits"])
+    scenery["lorry"].update(activity["lorry"])
+    for key in ("groups", "square", "saloon"):
+        scenery[key] = activity[key]
     scenery["treeRows"] = [row for row in scenery["treeRows"]
                            if row["road"] != "market-road" or row["segment"] != 0]
     atlas = config["atlas"]
@@ -289,6 +294,11 @@ if __name__ == "__main__":
     tif = ROOT / "archives/Copernicus_DSM_COG_10_N31_00_E034_00_DEM.tif"
     if hashlib.sha256(tif.read_bytes()).hexdigest() not in (ROOT / "data/manifest.tsv").read_text():
         raise ValueError("Unrecognized elevation tile")
-    for world in (spring_1917(), mandate_1930(), mandate_1948()):
+    builders = {"1917": spring_1917, "1930": mandate_1930, "1948": mandate_1948}
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--era", choices=builders, help="Write only this era's bundle")
+    era = parser.parse_args().era
+    for build in ([builders[era]] if era else builders.values()):
+        world = build()
         write_bundle(world, tif, OUTPUT, fallow=INFERRED_FALLOW)
         print(world["era"], len(world["buildings"]), "volumes,", len(world["roads"]), "roads")

@@ -6,7 +6,7 @@ const args = process.argv.slice(2)
 const eraIndex = args.indexOf('--era')
 const era = eraIndex === -1 ? '1917' : args.splice(eraIndex, 2)[1]
 const out = args[0] ?? 'output/wardrobe'
-if (!['1917', '1930'].includes(era)) throw Error('Unknown wardrobe era ' + era)
+if (!['1917', '1930', '1948'].includes(era)) throw Error('Unknown wardrobe era ' + era)
 await mkdir(out, { recursive: true })
 const server = await createServer({ server: { host: '127.0.0.1', port: 0, hmr: false } })
 const browser = await chromium.launch({ channel: 'chrome' })
@@ -29,7 +29,7 @@ try {
       await writeFile(out + '/' + (portrait ? 'faces' : 'coats') + '-' + angle + '.png', Buffer.from(png.split(',')[1], 'base64'))
     }
   }
-  if (era === '1930') {
+  if (era !== '1917') {
     for (const clip of ['walk', 'talk', 'sit', 'work']) {
       for (const [i, time] of [0.23, 0.83].entries()) {
         const png = await page.evaluate(([clip, time]) => window.wardrobe(0.6, false, clip, time), [clip, time])

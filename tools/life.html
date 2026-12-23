@@ -34,21 +34,35 @@
   }
 
   window.contacts = () => {
-    const rubber = daily.getObjectByName('Rubber')
-    rubber.updateWorldMatrix(true, false)
+    daily.updateMatrixWorld(true)
     const p = new T.Vector3()
-    const tires = [0.82, -0.82, 0.73, -0.73, 0.98, -0.98].map((z, i) => {
-      const x = i < 2 ? 1.67 : -1.67
-      const positions = rubber.geometry.attributes.position
+    function contact(mesh, x, z, dx, dz) {
       let clearance = Infinity
-      for (let j = 0; j < positions.count; j++) {
-        p.fromBufferAttribute(positions, j)
-        if (Math.abs(p.x - x) > 0.48 || Math.abs(p.z - z) > 0.105) continue
-        p.applyMatrix4(rubber.matrixWorld)
+      for (let j = 0; j < mesh.geometry.attributes.position.count; j++) {
+        mesh.getVertexPosition(j, p)
+        if (Math.abs(p.x - x) > dx || Math.abs(p.z - z) > dz) continue
+        p.applyMatrix4(mesh.matrixWorld)
         clearance = Math.min(clearance, p.y - terrain.height(p.x, p.z))
       }
+      if (!Number.isFinite(clearance)) throw Error('Missing contact on ' + mesh.name)
       return clearance
-    })
+    }
+    const tires = [], hooves = []
+    for (const vehicle of daily.children) {
+      const rubber = vehicle.getObjectByName('Rubber')
+      if (!rubber) continue
+      const car = vehicle.name === 'saloon'
+      const axles = car ? [[1.33, .705], [-1.33, .705]] : [[1.67, .82], [-1.67, .73], [-1.67, .98]]
+      for (const [x, z] of axles)
+        for (const side of [-1, 1]) tires.push(contact(rubber, x, side * z, .48, .105))
+    }
+    for (const animal of daily.children) {
+      const donkey = animal.name === 'pack-donkey'
+      if (!donkey && animal.name !== 'market-sheep') continue
+      const mesh = animal.getObjectByName(donkey ? 'donkey' : 'Sheep')
+      for (const x of donkey ? [-.78, .23] : [-.31, .31])
+        for (const side of [-1, 1]) hooves.push(contact(mesh, x, side * .12, .17, .105))
+    }
     const feet = {}
     for (const root of daily.children) {
       const body = root.getObjectByName('Body')
@@ -74,7 +88,7 @@
         bounds[1] = Math.max(bounds[1], gap)
       }
     }
-    return { tires, feet }
+    return { tires, feet, hooves }
   }
 
   window.crowd = () => {
@@ -92,7 +106,7 @@
         const x = a + (c - a) * j / steps, z = b + (d - b) * j / steps
         if (solid(x, z)) blocked.add(i)
         if (tracks.some(line => streetDistance(line, x, z) < 1.9)) throw Error('Track intrusion ' + i)
-        if (!actor.to && era !== '1930') continue
+        if (!actor.to && era === '1917') continue
         for (const other of people) {
           if (actor !== other && streetDistance([other.at, other.to ?? other.at], x, z) < 0.59)
             blocked.add(i + ' overlaps ' + people.indexOf(other))
@@ -102,7 +116,9 @@
     if (blocked.size) throw Error('Blocked routes: ' + [...blocked].join(', '))
     const tris = actors.map(root => root.getObjectByName('Body').geometry.index.count / 3)
     const samples = []
-    const views = era === '1930' ? [[54, 306, -30, -26], [24, 282, 1, -8], [-330, 281, 51, 47],
+    const views = era === '1948' ? [[112, 368, -24, -21], [54, 306, -30, -26], [-419, 167, -26, 28],
+      [-370, 191, -7, -3], [-374, 136, 0, -28], [-322, 192, 118, 110], [646, 705, 0, 8], [900, 0, 0, 1]]
+      : era === '1930' ? [[54, 306, -30, -26], [24, 282, 1, -8], [-330, 281, 51, 47],
       [-370, 191, -7, -3], [-374, 136, 0, -28], [-144, 69, 15, 9], [646, 705, 0, 8], [900, 0, 0, 1]]
       : [[-330, 281, 51, 47], [-374, 136, 0, 50], [-640, -324, -32, -7], [646, 705, 0, 8], [0, 0, 0, 1]]
     for (const [x, z, dx, dz] of views) {
@@ -112,13 +128,32 @@
       const heads = actors.map(root => root.getObjectByName('head').quaternion.clone())
       animate(0.37)
       const moving = actors.filter((root, i) => !heads[i].equals(root.getObjectByName('head').quaternion))
+      const view = new T.Frustum().setFromProjectionMatrix(
+        new T.Matrix4().multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse))
       for (const root of moving) {
-        if (!root.visible || root.position.distanceTo(camera.position) > 140.1)
+        const center = root.position.clone()
+        center.y += 0.9
+        if (!root.visible || center.distanceTo(camera.position) > 140.1 ||
+            !view.intersectsSphere(new T.Sphere(center, 1.1)))
           throw Error('Animated outside view at ' + [x, z])
       }
       samples.push({ x, z, visible: actors.filter(root => root.visible).length, moving: moving.length })
     }
-    return { people: actors.length, tris: [Math.min(...tris), Math.max(...tris)], samples }
+    if (era === '1948') {
+      const observer = actors[0]
+      if (people[0].clip === 'walk') throw Error('Culling probe needs a stationary trader')
+      const [x, z] = people[0].at
+      for (const [distance, heading, expected] of [[139, -1, true], [141, -1, false], [8, 1, false]]) {
+        camera.position.set(...point([x, z, 1.68]))
+        camera.position.z += distance
+        camera.lookAt(x, camera.position.y, camera.position.z + heading)
+        animate(0)
+        if (observer.visible !== expected) throw Error('Trader culling failed at ' + distance + ' m')
+      }
+    }
+    return { people: actors.length, tris: [Math.min(...tris), Math.max(...tris)], samples,
+      sheep: daily.children.filter(root => root.name === 'market-sheep').length,
+      donkeys: daily.children.filter(root => root.name === 'pack-donkey').length }
   }
 
   window.gates = () => {

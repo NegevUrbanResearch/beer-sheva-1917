@@ -4,7 +4,9 @@ Entry points: [AGENTS.md](../AGENTS.md) (guardrails & thread-stop rules) · [roa
 
 ## Current State Summary
 
-Milestone 4B-1 is complete locally on `codex/spring-1917`. Open `?era=1948` for Allenby Garden before the British withdrawal in May. The timeline also offers Spring 1917 and 1930. Today stays disabled. The early 1948 scene has 522 building records, 65 roads, a separate police compound, 17 Places and seven photo comparisons. It has no street activity, train or sound.
+Phase 4B is complete locally on `codex/spring-1917`. Open `?era=1948` for the 1947 memorial garden before the British withdrawal in May 1948. Choose **Map** and **Bedouin market square** to see the weekly market. Turn on **Town sounds** to hear nearby activity. The timeline also offers Spring 1917 and 1930. Today stays disabled.
+
+Early 1948 has 522 building records, 65 roads, a separate police compound, 17 Places, seven comparisons and 106 people. See the [local 4B-2 gallery](../output/4b2-final/index.html) and [verification notes](../output/4b2-final/verification.md).
 
 The 1930 town retains 345 building records, 40 roads, 15 Places, six photo comparisons, 78 people, a parked lorry and opt-in sound. The railway stays closed in both Mandate eras.
 
@@ -14,11 +16,20 @@ The [published viewer](https://negevurbanresearch.github.io/beer-sheva-1917/) re
 
 ## Immediate Next Steps
 
-Start **Milestone 4B-2** with the [kickoff](next-thread.md) and [roadmap](roadmap.md). Add the weekly market, people, vehicles and opt-in sound to early 1948. Keep the physical scene and all 29 structural comparisons. Preserve `output/4b1-final/` and all earlier evidence. Write to `output/4b2-final/`. Pass `dist output/4b2-final/walk` after `--1948` to redirect the walk captures.
+Stop at Phase 4B. Phase 4C (Today) remains deferred. Use the [next-thread prompt](next-thread.md) for a local review. Preserve the prior evidence folders and `output/4b2-final/`. Do not push, publish or deploy without approval.
 
 ## Important Context
 
 The survey controls the main line. The 200 m east-west registration gap remains.
+
+### Milestone 4B-2 evidence
+
+- **Market day.** Compare the [undated oblique and the square](../output/4b2-final/market-comparison.png). The photograph suggests small groups around animals and shelters beside cultivated plots. The model has 45 people at the square, 12 displays, six awnings, seven pack donkeys and 18 sheep. Attendance, positions and clothing are inferred. The scan has no supplied reuse license and stays outside the viewer.
+- **Across town.** Eight people occupy the police compound and its approaches. Ten visitors use the four garden paths. The other 43 people are at the khan, mosque, Main Street, Market Street, infill blocks and wells. The [wardrobe](../output/4b2-final/wardrobe/presets.json) includes a service cap, khaki uniforms and traders in cloaks. Only suited visitors sit. Jug carriers use the idle pose.
+- **Vehicles and sound.** A generic 1940s saloon stands on Main Street. A timber-sided lorry of an older design stands on the paved market approach. Both are parked. See the [CC0 models and recording credits](../public/THIRD_PARTY.txt). Opt in for market voices at the square, khan and Main Street, sparrows in the garden and hoofbeats in Ride. The railway remains closed, with no train audio or controls.
+- **Visible changes since 4B-1.** Both faces of the memorial now show limestone courses. Dust softens the paved shoulders. Tegart has framed windows, corbels, a curb along the front plinth, downpipes, benches and steps. These finishes and the activity change normal renders only. All seven structural views, overlays and scores match `output/4b1-final/1948`. The [activity masks](../output/4b2-final/1948/) show the differences.
+- **Earlier eras.** The [file comparison](../output/4b2-final/parity.txt) confirms eight unchanged bundle hashes. Structural images, overlays and scores match in all 16 Spring views against `output/phase3b-listening` and all six 1930 views against `output/4a2-final/1930`. Normal renders match except for four pixels in the Spring garden, each differing by one channel level.
+- **Runtime checks.** The [life check](../output/4b2-final/life.log) tests 73 courtyard gates, routes at intervals up to 20 cm, arm poses, frustum culling and the 140 m cutoff. The lowest shoe in each sampled pose, all 100 hooves and all ten tires are within 1 mm of the terrain. The [20-stop walk](../output/4b2-final/walk/walk.json) covers both garden gates, the police perimeter and court, and the khan. At 1440 × 900 and 390 × 844 touch emulation, [12 live switches and 10 fixture switches](../output/4b2-final/eras.log) per viewport left no outgoing layer buffers, vertex arrays, uploaded textures, connected audio nodes or open contexts. A separate [garbage collection check](../output/4b2-final/audio-release.log) found zero surviving tracked audio nodes, contexts or decoded buffers after each live era at both sizes. Five textures, three framebuffers and twelve programs belong to the renderer.
 
 ### Milestone 4B-1 evidence
 
@@ -293,6 +304,10 @@ The photo overlays and station views show the local 2F baseline preserved in Pha
 
 ## Known Open Items
 
+- **1948 market.** The undated reference cannot establish the crowd size, exact layout or presence of either vehicle on a specific day.
+- **1948 police plinth.** The curb covers the road junction. A few light pixels can remain at the upper stone seam at grazing angles.
+- **Park west of the Great Mosque.** The optional four-quadrant planting remains unmodeled.
+
 - **1948 police station.** One corner still differs in the oblique. The arch profile, tower heights and rear wings remain estimates.
 - **1948 garden.** The eastern boundary, gate widths and lettering are approximate. The civic oblique shows only part of the plot.
 - **1948 streets.** The undated scans leave individual roofs, the edge of paving and pre-May occupancy uncertain.
@@ -328,10 +343,12 @@ The photo overlays and station views show the local 2F baseline preserved in Pha
 
 ## Verification Commands
 
+Use the [4B-2 reproduction commands](../output/4b2-final/verification.md#reproduction) with a fresh output directory. Run `node tools/life.mjs --1948 OUT/life` and `node tools/wardrobe.mjs --era 1948 OUT/wardrobe` to inspect the crowd and clothing.
+
 - `npm test` runs the Python tests, TypeScript checks and railway geometry and train motion checks.
 - `npm run build` — production static build into `dist/`.
-- `npm run test:browser` builds and checks both eras, Places, overlays, and switching. Set `BR7_OUTPUT` to a fresh directory for screenshots.
-- Run `npm run generate` to compile both bundles. The two existing plan overlays are in `output/4a1-final/plans`. The default `tools/mandate_plan.py` output would overwrite them.
+- `npm run test:browser` builds and checks all three active eras, Places, overlays, and switching. Set `BR7_OUTPUT` to a fresh directory for screenshots.
+- Run `npm run generate -- --era 1948` to write only the late Mandate bundle. Omit the flag to regenerate all three. The two existing plan overlays are in `output/4a1-final/plans`. The default `tools/mandate_plan.py` output would overwrite them.
 - After building, run `node tools/exploration.mjs` for draw calls and memory. Use `node tools/thumbnails.mjs 1930` after visible changes to that era, then rebuild.
 - `node tools/walk.mjs --mandate dist output/check/1930/walk` checks the khan arch, posts, and yard.
 - `python tools/photo_diff.py --era 1930 --out output/check/1930 --baseline output/4a2-final/1930` checks the six Mandate views.

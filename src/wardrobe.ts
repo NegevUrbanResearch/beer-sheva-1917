@@ -83,6 +83,10 @@ export function dress(body: T.SkinnedMesh, outfit: Outfit) {
   }
 
   if (tailored) {
+    if (outfit.hat === 'service-cap') {
+      attach('hips', new T.BoxGeometry(79, 84, 48).translate(-153, 60, 94), sash)
+      attach('hips', new T.BoxGeometry(82, 24, 52).translate(-153, 86, 96), shadow)
+    }
     for (const side of [-1, 1]) {
       const collar = new T.BoxGeometry(36, 54, 13).rotateZ(side * 0.47).translate(side * 43, 389, 66)
       attach('torso', collar, suit ? linen : cloth)

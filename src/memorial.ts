@@ -75,6 +75,9 @@ export function memorialGarden(scene: T.Scene, height: Height, garden: ReturnTyp
   course(0.71, 0.86, 2.32, 1.92, light)
   course(0.86, 1.21, 1.95, 1.48, 0xbd9f79)
   detail.add(light, x, ground + 2.135, z, 1.76, 1.85, 1.27, angle)
+  const facing = new Batch(new T.BoxGeometry(), surface('limestone'))
+  facing.add(light, x, ground + 2.135, z, 1.78, 1.85, 1.29, angle)
+  facing.draw(scene).name = 'ground-detail'
   course(3.06, 3.18, 1.86, 1.37, honey)
   course(3.18, 3.34, 1.99, 1.5, light)
   const lettering = inscription()

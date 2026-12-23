@@ -327,6 +327,40 @@ to 1949 and serves only as a later comparison.
 https://www.shimur.org/wp-content/uploads/2018/11/%D7%A0%D7%90%D7%9E%D7%A0%D7%92%D7%91-%D7%9E%D7%A1-13.pdf#page=12
 PDF SHA-256 b3b582a3ea005477b7f1a93768fefd299e33a3ee43e1f226352f948f51f6fe5a
 Project archive, archives/mandate/mandate-bedouin-market-oblique.jpg.
-Undated market-day view, photographer unknown. Reference for open ground
-beside cultivation. No market-day activity is modeled in this stage.
+Undated market-day view, photographer and rights holder unknown. No reuse
+license supplied. Local reference only. The clusters, livestock, shade and
+low walls guide the reconstruction. The image cannot date a specific market
+to early 1948 or establish everyday density or individual stall locations.
 SHA-256 16ba9654d916bf618309d384ebc4c59761ef8440349f186e74220945007429a1
+
+Early 1948 weekly market and street life, before the May withdrawal
+Gershon Dubenboim 1 conservation dossier, February 2021, p. 20, weekly trade.
+https://storage.nadlancenter.co.il/media/Storage/19566.pdf#page=20
+Local reference archives/19566.pdf, rights as above. No scan included here.
+PDF SHA-256 87f10273b3199b270a0c0eb6d34c13748f77df8ab46267df6f21b51202c75c39b
+The police cap, khaki, traders' clothing, goods, routes and quantities are
+inferred. These are original additions to src/portrait.ts, src/wardrobe.ts,
+src/street.ts and data/eras/1948.json, 23 December 2026. The people use
+the credited CC0 person.glb rig. The pack animal uses the CC0 Quaternius
+donkey above, source date unknown. Normalized with tools/normalize_equids.py.
+donkey.glb SHA-256 6f8e87c3f71ecf0fb479f3bf25bb18cac56b0e0c4fc41a3bc593069fadc2787a
+The CC0 late-1920s lorry credited above represents an older truck still
+in service. Both vehicle locations are inferred. The market, garden and
+hoofbeat MP3s use the three credited CC0 recordings above. The recording
+days are unknown. The sounds illustrate the activity in the reconstruction.
+
+models/saloon.glb
+Original procedural reconstruction, 23 December 2026, CC0 1.0 Universal.
+https://creativecommons.org/publicdomain/zero/1.0/
+Source in this checkout is tools/saloon.py with tools/carriage.py, Blender 5.3.
+Generic 1940s four-door saloon. Shape, dimensions and paint are inferred.
+No imported assets or identified historical make.
+SHA-256 384f9d81ed819c35ea07b23e0b22d6a8c01b4a4fee4162a11a117de512be9546
+
+models/sheep.glb
+Original procedural reconstruction, 23 December 2026, CC0 1.0 Universal.
+https://creativecommons.org/publicdomain/zero/1.0/
+Source in this checkout is tools/sheep.py with tools/carriage.py, Blender 5.3.
+Market ewe with inferred fleece and markings. No imported assets or breed
+identification. Both Blender scripts export in meters with +X forward.
+SHA-256 e360966a8e34f3bd0af72488e872549d2ca8eab03625056fb650576d946c6f1e

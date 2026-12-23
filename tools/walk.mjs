@@ -9,7 +9,7 @@ const mandate = args.includes('--mandate')
 const late = args.includes('--1948')
 const edges = args.includes('--edges')
 const town = args.includes('--town')
-const [outDir = 'dist', out = late ? 'output/4b1-final/walk' : mandate ? 'output/mandate' : town ? 'output/town' : edges ? 'output/edges' : 'output/walk'] = args.filter(a => !a.startsWith('--'))
+const [outDir = 'dist', out = late ? 'output/4b2-final/walk' : mandate ? 'output/mandate' : town ? 'output/town' : edges ? 'output/edges' : 'output/walk'] = args.filter(a => !a.startsWith('--'))
 const viewport = { width: 1280, height: 800 }
 const khan = [
   ['frontage', 54.18, 306.13, 24.71, 279.69, 0.05],

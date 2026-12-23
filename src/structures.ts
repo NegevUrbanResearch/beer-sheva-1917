@@ -76,7 +76,7 @@ function buildingParts(era: string) {
   spandrel.absarc(0, 0, 0.5, Math.PI, 0, true)
   spandrel.lineTo(0.5, 0.5).lineTo(-0.5, 0.5)
   return {
-    shelves: era === '1930' ? new Batch() : undefined,
+    shelves: era === '1930' || era === '1948' ? new Batch() : undefined,
     walls: new Batch(new T.BoxGeometry(), masonry),
     gables: new Batch(solid(gable).rotateY(Math.PI / 2), masonry),
     spandrels: new Batch(solid(spandrel), masonry),
