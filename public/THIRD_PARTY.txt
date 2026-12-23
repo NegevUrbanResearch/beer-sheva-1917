@@ -355,7 +355,8 @@ https://creativecommons.org/publicdomain/zero/1.0/
 Source in this checkout is tools/saloon.py with tools/carriage.py, Blender 5.3.
 Generic 1940s four-door saloon. Shape, dimensions and paint are inferred.
 No imported assets or identified historical make.
-SHA-256 384f9d81ed819c35ea07b23e0b22d6a8c01b4a4fee4162a11a117de512be9546
+SHA-256 c24a9dd7666a14d70e2e7598d0a68b552f1c977430544c1c6872daaa7f8068b5  public/models/saloon.glb
+SHA-256 727613bbe84fa4f537f587a4526fee6e7323a599fcd587741746a04424498e2d  tools/saloon.py (LF)
 
 models/sheep.glb
 Original procedural reconstruction, 23 December 2026, CC0 1.0 Universal.
@@ -363,4 +364,5 @@ https://creativecommons.org/publicdomain/zero/1.0/
 Source in this checkout is tools/sheep.py with tools/carriage.py, Blender 5.3.
 Market ewe with inferred fleece and markings. No imported assets or breed
 identification. Both Blender scripts export in meters with +X forward.
-SHA-256 e360966a8e34f3bd0af72488e872549d2ca8eab03625056fb650576d946c6f1e
+SHA-256 029c56dbb2a980f1f35c54919ce68e36fd8ba170a8a9cd3fb6b1408860db6738  public/models/sheep.glb
+SHA-256 9b9cd1a6e060e5a0a0755ee6e11f5c8caa869fc04a6d43595554a78be1202037  tools/sheep.py (LF)
