@@ -12,7 +12,7 @@ Entry points: [AGENTS.md](../AGENTS.md) (guardrails & worktree workflow) · [roa
 | **`~1930` Mandate** | 345 | 40 | 6 | 78 | Closed railway, Allenby bust + garden, B5 Market Khan, CC0 late-1920s lorry |
 | **Early `1948`** *(pre-May)* | 522 | 65 | 7 | 106 | 1942 Tegart fortress, 1947 memorial garden, paved streets, Bedouin market square (7 donkeys, 18 sheep), CC0 1940s saloon + lorry |
 
-Total calibrated archival comparisons: **33** (`16` / `8` / `9`). All three eras include default-on positional field-recording audio (`public/THIRD_PARTY.txt`, unlocking on first user gesture). The railway stays closed in both Mandate eras. **Phase 6 (`Today`)** stays disabled (`available: false`). The published GitHub Pages site (`https://negevurbanresearch.github.io/beer-sheva-1917/`) is **live with Phase 5** (Wave 1 + Wave 2 + UX polish, 33 photo comparisons).
+Total calibrated archival comparisons: **33** (`16` / `8` / `9`). All three eras include default-on positional field-recording audio (`public/THIRD_PARTY.txt`, unlocking on first user gesture). The railway stays closed in both Mandate eras. **Phase 6 (`Today`)** stays disabled (`available: false`). The published GitHub Pages site (`https://negevurbanresearch.github.io/beer-sheva-old-city/`) is **live with Phase 5** (Wave 1 + Wave 2 + UX polish, 33 photo comparisons).
 
 Full Phase 4 overnight logs and audit verdicts live in [overnight-report.md](overnight-report.md). Detailed Phase 1–3 measurements and verification logs are archived verbatim in [archive-phase1-3.md](archive-phase1-3.md).
 

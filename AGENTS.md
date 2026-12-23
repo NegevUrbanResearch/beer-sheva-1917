@@ -45,5 +45,5 @@ Close-outs stay concise: 3–5 bullets on what visibly changed, open items (1 li
 
 - Do not edit or delete historical research docs (`docs/serai.md`, `docs/aerial.md`, `docs/mandate-evidence.md`, `docs/photographs.md`, `docs/archive-phase1-3.md`, etc.) unless adding a brief, directly verified correction.
 - Keep `archives/`, `output/`, `dist/`, `node_modules/`, and `.venv-cv/` out of Git.
-- Current published site (`https://negevurbanresearch.github.io/beer-sheva-1917/`) lags behind `main` and stays frozen until the user approves publishing.
+- Current published site (`https://negevurbanresearch.github.io/beer-sheva-old-city/`) is live with Phase 5 (Wave 1 + Wave 2 + UX polish, 33 photo comparisons). Do not push/redeploy without explicit user approval.
 - **Expand street-level photo anchors when useful.** Mine unused archival street-level photographs so both users and automated CV diffs get architectural ground truth, not only aerial footprints.

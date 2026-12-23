@@ -1,59 +1,66 @@
-# Beer Sheva in spring 1917
+# Beer Sheva Old City
 
-[Published prototype](https://negevurbanresearch.github.io/beer-sheva-1917/) · [Published photographs](https://negevurbanresearch.github.io/beer-sheva-1917/?photo=mosque)
+Interactive, historically grounded 3D browser reconstruction of Beer Sheva's Old City across three eras, paired with **33 calibrated archival photo comparisons** in Hebrew (RTL default) and English.
 
-The [published viewer](https://negevurbanresearch.github.io/beer-sheva-1917/?photo=palace) has nine comparisons. The local build has sixteen. [Walk from the mosque to the market](docs/walk.md) or open **Photos** and compare [the revised palace and garden](docs/serai.md). Zoom with **+** and drag to pan the photograph and town together.
+**[Open live viewer](https://negevurbanresearch.github.io/beer-sheva-old-city/)** · **[Compare archival photos](https://negevurbanresearch.github.io/beer-sheva-old-city/?photo=mosque)** · **[Guided Tour & Changes](https://negevurbanresearch.github.io/beer-sheva-old-city/?era=1948)**
 
-Explore Ottoman Beer Sheva on foot, on horseback, or in flight. The local viewer opens above the railway and descends toward the Great Mosque. Only spring 1917 is available on the timeline.
+![The Great Mosque and young street trees in the browser viewer](docs/views/mosque.jpg)
 
-![The Great Mosque and young street trees in the browser prototype](docs/views/mosque.jpg)
+## Historical Eras
 
-## Run locally
+| Era | Buildings | Photo Anchors | Key Highlights |
+| --- | ---: | ---: | --- |
+| **Spring 1917** *(Ottoman)* | 361 | 16 | Great Mosque, Ottoman civic garden & fountain, Serai, Governor's Residence, active Hejaz railway & steam train, two-horse carriage, aerodrome |
+| **`~1930`** *(British Mandate)* | 345 | 8 | Allenby bust on the Ottoman column, B5 Market Khan, 35 Mandate infill plots, closed railway, late-1920s lorry, 1920 Serai & mosque ceremony views |
+| **Early `1948`** *(pre-May withdrawal)* | 522 | 9 | 1942 Tegart police fortress, 1947 memorial garden, paved streets, Bedouin market square, 1940s saloon & lorry, 1946 street & covered well views |
 
-Use Node.js with npm and a WebGL 2 browser. The tested setup used Node 25.1 and Chrome on Windows.
+**Today** (Phase 6) remains disabled (`available: false`) pending approval.
+
+## Features
+
+- **Seamless era switching:** All three historical eras stay warm in memory after idle prewarming, preserving your camera position, travel mode, lighting preset, and sound across a 250 ms crossfade.
+- **Map & Changes mode:** Open **Map** to switch between `1917`, `1930`, and `1948` with a 3-button control, inspect 47 curated Places, and toggle **Changes** to color-code Ottoman, Mandate, and late-Mandate additions with bilingual *"What changed & why"* stories. Launch **View changes in 3D** directly from the Map.
+- **6-stop Guided Tour:** Fly smoothly across `1917 → 1930 → 1948` from the Walkthrough or HUD with bilingual narration cards, keyboard controls, and reduced-motion support.
+- **Lighting & atmosphere:** AgX tone mapping, analytic sky scattering, Oklab color-grading LUTs, 3-cascade CSM shadows, and **Day / Golden Hour / Night** mode (archival daylight stays locked inside Photo Overlay and `?capture`).
+- **33 archival photo overlays:** Center, fade, zoom, and pan calibrated historical scans over the live 3D town.
+- **Hebrew RTL default + English toggle:** Self-hosted OFL `IBM Plex Sans Hebrew`, `IBM Plex Sans`, and `Frank Ruhl Libre`, plus touch-clean mobile copy with desktop keyboard hints hidden on phones.
+- **Default-on spatial audio:** Field recordings fade in on your first click, tap, or keypress, crossfade cleanly across eras on one persistent `AudioContext`, and remember explicit mute.
+
+## Run Locally
+
+Requires Node.js with npm and a WebGL 2 browser. The generated terrain, bundles, and models are checked into Git, so the viewer runs without Python, Blender, or the local archive.
 
 ```sh
 npm ci
 npm run dev
 ```
 
-Open the local URL Vite prints. The generated terrain and scene are in Git. You can run the viewer without Python, Blender, or the research archive.
+Open the local URL Vite prints (typically `http://localhost:5173/`).
 
-| Action | Control |
-| --- | --- |
-| Walk, ride, or fly | WASD. Hold Shift to move faster. |
-| Look around | Drag, use the arrow keys, or double-click for mouse look. Escape releases the pointer. |
-| Change mode | Press R to mount or dismount. Press F to fly or land on foot. Use **Walk** for narrow gates. |
-| Change altitude | Press E to rise or Q to descend in flight. |
-| Compare photographs | Open [**Photos**](docs/views/overlay.jpg). Adjust the opacity or open the title for the caption and archive link. Use **Explore from here**, Escape, or WASD to fly from the photograph. Close with × to return to your previous view. |
-| Visit a landmark | Select the small map or press M to open [**Town Map & Places**](docs/views/map.jpg). Select a pin or a card to fly there. |
-| Find the train | Select the locomotive on the map or choose [**Follow train**](docs/views/follow.jpg). Drag to orbit. Use WASD, Escape, or **Stop following** to leave. |
-| Hear wind near the garden | Open **?** and enable simulated wind. Sound starts off. |
-| Hide or restore the display | Press H. |
-| Use a touchscreen | Move with the left pad. Drag the scene to look and use the arrows to change height. |
+### Controls
 
-Start moving to skip the approach. The viewer also respects reduced motion. Use **?** for controls and sources.
+| Action | Desktop | Touch |
+| --- | --- | --- |
+| Walk, ride, or fly | `WASD` (`Shift` faster) | Left circular pad |
+| Look around | Drag, arrow keys, or double-click (`Esc` releases) | Drag the scene |
+| Change mode | `R` horse · `F` fly/land | Mode buttons |
+| Altitude in flight | `E` up · `Q` down | `↑` / `↓` buttons |
+| Compare photos | **Photos** (adjust opacity, zoom, pan, `×` returns) | Tap **Photos** |
+| Map, eras & Changes | **Map · M** | Tap **Map** |
+| Follow train (`1917`) | Select locomotive on Map (`Esc`/`WASD` stops) | Tap locomotive |
+| Hide / restore UI | `H` | — |
 
-## Walk to the market
+## Verification & CV Tools
 
-Walk up to the mosque gate, then turn around. Cross toward the [garden entrance](docs/views/entrance.jpg) with two pale posts. The dots on the small map mark openings in the fence. Follow the path to the basin and take the southwest path toward the palace. Follow the cut corner to the right and approach the arches. Retrace your steps to the junction. Look down the [broad street](docs/views/market-turn.jpg) and look left at the first [row of shops](docs/views/shops.jpg). Walk up to the striped cloth and watch the seller check its edge.
+- `npm test` — Python unit tests (40 tests including CV/photogrammetry tools), `tsc --noEmit`, and railway geometry/motion checks.
+- `npm run build` — production static build into `dist/`.
+- `npm run test:browser` — builds and verifies all three eras, 33 photo overlays, Guided Tour, touch-clean copy, warm era caching, and leak-free disposal.
+- `node tools/sound.mjs` — verifies default-on sound, first-gesture unlock, and mute persistence.
+- `npm run generate` — compiles `public/eras/<era>/` bundles from `data/` and `tools/*.py`.
+- Diagnostic capture & photogrammetry: `?capture=semantic`, `?capture=depth`, `tools/photo_capture.mjs --passes`, `tools/photo_diff.py`, `tools/facade_rectify.py`, `tools/epipolar.py`, and optional RTX CUDA runner `tools/gpu_vision.py`.
 
-The label beside the map shows the historical location and [a nearby modern street](docs/streets.md) in English and Hebrew. The [photo notes](docs/photographs.md) explain how to reproduce the camera checks and identify each photograph.
+## Documentation & Licensing
 
-## What the prototype represents
-
-The 4 km by 4 km navigable area covers the town and the traced approaches. The [March aerial](docs/aerial.md) and [survey reproduced in June](docs/registration.md) guide the streets, railway, gardens, crossings, and occupied ground. The [landmarks](docs/landmarks.md) have individual exterior models. Other buildings approximate the massing within mapped plots.
-
-The [gardener](docs/views/garden.jpg), [cloth seller](docs/views/cloth.jpg), and pedestrians illustrate possible activities. The train follows the surveyed railway and stops on a reconstructed [station loop](docs/views/station.jpg). The timetable is imagined. Reduced motion freezes these animations and skips camera flights. Colors, weather, planting, and surface wear are reconstructions.
-
-The [registration report](docs/registration.md) explains the 9.6 m root mean square error at two civic checks and the much larger uncertainty east of town. The [terrain procedure](docs/geography.md) explains how modern elevation data informs the ground. Modern streets and buildings do not supply the historical layout.
-
-## Verify or revise
-
-- Run `npm run build` for a static build in `dist`. Serve it with `npm run preview`.
-- Run `npm run test:browser` with Chrome installed. It builds the viewer, exercises navigation, and saves screenshots under `output/views`.
-- Run `node tools/walk.mjs --breeze` for the continuous walk and cloth movement. Run `node tools/walk.mjs --edges` to test an angled approach to a gatepost and the basin.
-- After building, run `node tools/sound.mjs` to check the audio controls and `node tools/turn.mjs` to [measure a turn in the garden](docs/browser.md).
-- [Install the Python dependencies and rebuild the map](docs/geography.md). Run `npm test` for the geographic checks and TypeScript.
-- Read the [handoff and screenshots](docs/handoff.md), [decision log](docs/milestone.tsv), and [browser notes](docs/browser.md).
-- Review the [archive and reuse terms](docs/archive.md), [manifest](data/manifest.tsv), [original evidence](docs/evidence.md), and [additional spring evidence](docs/spring.md). The full archive stays outside Git. Run `python tools/photo_diff.py` to check the [live comparisons](docs/handoff.md). Use `node tools/civic.mjs` and `python tools/serai.py` to measure the palace scene.
+- Project status & architecture: [docs/roadmap.md](docs/roadmap.md), [docs/handoff.md](docs/handoff.md), [AGENTS.md](AGENTS.md)
+- Historical & GIS research notes: [docs/mandate-evidence.md](docs/mandate-evidence.md), [docs/registration.md](docs/registration.md), [docs/photographs.md](docs/photographs.md), [docs/aerial.md](docs/aerial.md), [docs/serai.md](docs/serai.md), [docs/overnight-report.md](docs/overnight-report.md)
+- Third-party provenance, licenses & SHA-256 hashes: [public/THIRD_PARTY.txt](public/THIRD_PARTY.txt)
