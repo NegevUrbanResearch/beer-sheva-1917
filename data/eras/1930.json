@@ -1,4 +1,178 @@
 {
+  "gardenBirds": {"garden": "civic-garden", "height": 2.5, "near": 10, "far": 65},
+  "marketVoices": [
+    {"at": [-355, 258], "height": 1.5, "near": 12, "far": 48},
+    {"at": [-315, 294], "height": 1.5, "near": 12, "far": 48},
+    {"at": [-275, 330], "height": 1.5, "near": 12, "far": 48},
+    {"at": [-235, 365], "height": 1.5, "near": 12, "far": 48},
+    {"at": [24, 280], "height": 1.5, "near": 12, "far": 48},
+    {"at": [37, 291], "height": 1.5, "near": 12, "far": 48}
+  ],
+  "scenery": {
+    "lorry": {"at": [50.12, 283.43], "angle": 133.283, "model": "models/lorry.glb"},
+    "outfits": {
+      "local-robe": {"coat": "robe", "hat": "turban", "hair": "beard", "hairColor": "#665346", "cloth": "#d0b994", "trousers": "#514439", "sash": "#745241", "skin": "#a46b47", "linen": "#e8ddc8"},
+      "local-keffiyeh": {"coat": "cloak", "hat": "keffiyeh", "hair": "beard", "hairColor": "#342b26", "cloth": "#b5a68d", "trousers": "#51453b", "sash": "#755143", "skin": "#965e3d", "linen": "#ded4bc"},
+      "local-fez": {"coat": "robe", "hat": "fez", "hair": "mustache", "hairColor": "#332923", "cloth": "#596270", "trousers": "#4d4843", "sash": "#895b42", "skin": "#ae7753", "linen": "#e3d4b7"},
+      "mandate-khaki-shorts": {"coat": "uniform-shorts", "hat": "pith", "hair": "mustache", "hairColor": "#655042", "cloth": "#a18f63", "trousers": "#a18f63", "sash": "#635039", "skin": "#c88e6a", "linen": "#d4c9a4"},
+      "mandate-khaki-trousers": {"coat": "uniform-trousers", "hat": "pith", "hair": "shaven", "hairColor": "#594336", "cloth": "#95835b", "trousers": "#95835b", "sash": "#554431", "skin": "#c38c68", "linen": "#cbbd96"},
+      "interwar-suit": {"coat": "suit", "hat": "felt", "hair": "mustache", "hairColor": "#463b33", "cloth": "#4b4d4b", "trousers": "#444644", "sash": "#6c3e35", "skin": "#bc825d", "linen": "#b8aa8d"},
+      "interwar-townsperson": {"coat": "suit", "hat": "felt", "hair": "shaven", "hairColor": "#5a4639", "cloth": "#847863", "trousers": "#6b6254", "sash": "#454b50", "skin": "#b57c56", "linen": "#d3c3a5"},
+      "market-woman-dark": {"coat": "dress", "hat": "headscarf", "hair": "shaven", "hairColor": "#332a27", "cloth": "#302d32", "trousers": "#3d3030", "sash": "#864e43", "skin": "#a96d49", "linen": "#3d353a"},
+      "market-woman-patterned": {"coat": "patterned-dress", "hat": "headscarf", "hair": "shaven", "hairColor": "#302824", "cloth": "#35343f", "trousers": "#423638", "sash": "#a25c49", "skin": "#a16947", "linen": "#d6c2a1"},
+      "water-carrier": {"coat": "dress", "hat": "headscarf", "hair": "shaven", "hairColor": "#332a27", "cloth": "#302d32", "trousers": "#3d3030", "sash": "#864e43", "skin": "#a96d49", "linen": "#b7a88a", "carry": "jug"},
+      "porter": {"coat": "robe", "hat": "fez", "hair": "mustache", "hairColor": "#332923", "cloth": "#86735a", "trousers": "#4d4843", "sash": "#895b42", "skin": "#ae7753", "linen": "#e3d4b7", "carry": "parcel"},
+      "indigo-robe": {"coat": "robe", "hat": "turban", "hair": "beard", "hairColor": "#665346", "cloth": "#434956", "trousers": "#514439", "sash": "#8e6e54", "skin": "#a46b47", "linen": "#c7baa2"}
+    },
+    "stalls": [
+      {"kind": "grain", "building": "bazaar-south.0.0", "offset": 12.77},
+      {"kind": "cafe", "building": "bazaar-east.0.2", "offset": -3.28},
+      {"kind": "fruit", "building": "bazaar-east.0.4", "offset": -3.28},
+      {"kind": "rugs", "building": "bazaar-south.0.0", "offset": -9.12},
+      {"kind": "crates", "building": "bazaar-east.0.0", "offset": 0},
+      {"kind": "potter", "building": "bazaar-corner.0.3", "offset": 0},
+      {"kind": "bundles", "building": "bazaar-corner.0.1", "offset": 0},
+      {"kind": "rolls", "building": "bazaar-east.0.3", "offset": 0},
+      {"kind": "produce", "building": "shops.0.0", "offset": -1.85},
+      {"kind": "fruit", "building": "mandate-B5-3", "offset": -17.425},
+      {"kind": "rugs", "building": "mandate-B5-3", "offset": -10.66},
+      {"kind": "crates", "building": "mandate-B5-3", "offset": -3.89},
+      {"kind": "bundles", "building": "mandate-B5-3", "offset": 3.89},
+      {"kind": "grain", "building": "mandate-B5-3", "offset": 10.66},
+      {"kind": "potter", "building": "mandate-B5-3", "offset": 17.425},
+      {"kind": "potter", "building": "mandate-B5-3", "offset": 2.69, "yard": {"depth": 3, "turn": 1}},
+      {"kind": "scales", "building": "mandate-B5-3", "offset": 2.62, "yard": {"depth": -1, "turn": 1}},
+      {"kind": "crates", "building": "mandate-B5-3", "offset": 2.44, "yard": {"depth": -5, "turn": 3}},
+      {"kind": "bundles", "building": "mandate-B5-3", "offset": 2.66, "yard": {"depth": -9, "turn": 1}},
+      {"kind": "produce", "building": "mandate-B5-3", "offset": -2.42, "yard": {"depth": 3, "turn": 1}},
+      {"kind": "rolls", "building": "mandate-B5-3", "offset": -2.42, "yard": {"depth": -5, "turn": 1}},
+      {"kind": "rugs", "building": "mandate-B5-3", "offset": -7, "yard": {"depth": -12.36, "turn": 0}},
+      {"kind": "grain", "building": "mandate-B5-3", "offset": -10.6, "yard": {"depth": -11.97, "turn": 0}},
+      {"kind": "produce", "building": "mandate-B5-3", "offset": -8.78, "yard": {"depth": -11.94, "turn": 0}},
+      {"kind": "crates", "building": "mandate-B5-3", "offset": -13, "yard": {"depth": -12, "turn": 0}},
+      {"kind": "bundles", "building": "mandate-B5-3", "offset": -5, "yard": {"depth": -11.9, "turn": 0}},
+      {"kind": "rolls", "building": "mandate-B5-3", "offset": -15.5, "yard": {"depth": -11.6, "turn": 0}},
+      {"kind": "rugs", "building": "mandate-B5-3", "offset": 10, "yard": {"depth": -12.34, "turn": 0}},
+      {"kind": "potter", "building": "mandate-B5-3", "offset": 8, "yard": {"depth": -12.29, "turn": 0}},
+      {"kind": "crates", "building": "mandate-B5-3", "offset": 12, "yard": {"depth": -12, "turn": 0}},
+      {"kind": "produce", "building": "mandate-B5-3", "offset": 8, "yard": {"depth": 6.94, "turn": 2}}
+    ],
+    "groups": [
+      {
+        "district": "Market Street",
+        "people": [
+          {"clip": "walk", "outfit": "local-keffiyeh", "at": [-338.4, 282], "to": [-372, 251]},
+          {"clip": "walk", "outfit": "market-woman-patterned", "at": [-323.7, 295.6], "to": [-287, 329.4]},
+          {"clip": "walk", "outfit": "local-fez", "at": [-237.8, 374.7], "to": [-272.3, 342.9]},
+          {"clip": "talk", "outfit": "market-woman-dark", "at": [-245.85, 346.22], "facing": [-244.97, 347.06]},
+          {"clip": "talk", "outfit": "local-robe", "at": [-244.97, 347.06], "facing": [-245.85, 346.22]},
+          {"clip": "sit", "outfit": "interwar-suit", "at": [-245.657, 344.085], "yaw": 0.19},
+          {"clip": "sit", "outfit": "interwar-townsperson", "at": [-244.754, 344.81], "yaw": -1.69},
+          {"clip": "idle", "outfit": "local-fez", "at": [-317.18, 307.02], "yaw": -0.74},
+          {"clip": "idle", "outfit": "local-keffiyeh", "at": [-301.08, 321.85], "yaw": -0.74},
+          {"clip": "work", "outfit": "local-robe", "at": [-258.31, 334.1], "yaw": 2.4},
+          {"clip": "work", "outfit": "local-fez", "at": [-252.84, 365.74], "yaw": -0.74},
+          {"clip": "idle", "outfit": "local-keffiyeh", "at": [-235.81, 354.86], "yaw": 2.4},
+          {"clip": "talk", "outfit": "local-robe", "at": [-356.4, 246.5], "facing": [-355.65, 247.5]},
+          {"clip": "talk", "outfit": "market-woman-patterned", "at": [-355.65, 247.5], "facing": [-356.4, 246.5]},
+          {"clip": "talk", "outfit": "local-keffiyeh", "at": [-330.8, 284.8], "facing": [-329.9, 285.7]},
+          {"clip": "talk", "outfit": "local-fez", "at": [-329.9, 285.7], "facing": [-330.8, 284.8]},
+          {"clip": "walk", "outfit": "interwar-townsperson", "at": [-340, 267.4], "to": [-312, 293.2]},
+          {"clip": "walk", "outfit": "local-robe", "at": [-280, 323], "to": [-252, 348.8]}
+        ]
+      },
+      {
+        "district": "B5 khan and arcade",
+        "people": [
+          {"clip": "work", "outfit": "local-fez", "at": [27.424, 280.513], "yaw": 2.41},
+          {"clip": "work", "outfit": "market-woman-dark", "at": [24.759, 278.108], "yaw": 2.39},
+          {"clip": "idle", "outfit": "local-keffiyeh", "at": [18.262, 279.092], "yaw": 2.41},
+          {"clip": "work", "outfit": "local-robe", "at": [24.547, 284.514], "yaw": 2.41},
+          {"clip": "walk", "outfit": "interwar-townsperson", "at": [17.298, 273.875], "to": [32.634, 287.629]},
+          {"clip": "talk", "outfit": "market-woman-patterned", "at": [22.498, 284.852], "facing": [21.989, 285.914]},
+          {"clip": "talk", "outfit": "local-keffiyeh", "at": [21.989, 285.914], "facing": [22.498, 284.852]},
+          {"clip": "talk", "outfit": "market-woman-dark", "at": [11.153, 279.889], "facing": [12.016, 279.106]},
+          {"clip": "talk", "outfit": "local-fez", "at": [12.016, 279.106], "facing": [11.153, 279.889]},
+          {"clip": "work", "outfit": "indigo-robe", "at": [9.491, 281.112], "yaw": -2.28},
+          {"clip": "walk", "outfit": "porter", "at": [8.816, 286.928], "to": [16.16, 278.739]},
+          {"clip": "talk", "outfit": "local-robe", "at": [33.174, 277.502], "facing": [33.861, 276.601]},
+          {"clip": "talk", "outfit": "interwar-suit", "at": [33.861, 276.601], "facing": [33.174, 277.502]},
+          {"clip": "idle", "outfit": "market-woman-dark", "at": [23.32, 265.064], "yaw": -2.28},
+          {"clip": "walk", "outfit": "local-fez", "at": [21.913, 269.928], "to": [31.442, 278.474]},
+          {"clip": "work", "outfit": "local-keffiyeh", "at": [19.012, 273.088], "yaw": 2.4},
+          {"clip": "idle", "outfit": "market-woman-patterned", "at": [24.326, 302.315], "yaw": -2.27},
+          {"clip": "talk", "outfit": "local-keffiyeh", "at": [28.806, 297.065], "facing": [29.789, 296.388]},
+          {"clip": "talk", "outfit": "local-fez", "at": [29.789, 296.388], "facing": [28.806, 297.065]},
+          {"clip": "work", "outfit": "local-robe", "at": [42.268, 281.964], "yaw": -2.39},
+          {"clip": "walk", "outfit": "market-woman-dark", "at": [39.99, 287.215], "to": [49.672, 276.421]},
+          {"clip": "talk", "outfit": "local-fez", "at": [48.607, 282.101], "facing": [49.223, 281.19]},
+          {"clip": "talk", "outfit": "interwar-townsperson", "at": [49.223, 281.19], "facing": [48.607, 282.101]}
+        ]
+      },
+      {
+        "district": "Allenby Garden",
+        "people": [
+          {"clip": "talk", "outfit": "interwar-suit", "at": [-381.32, 189.15], "facing": [-381.88, 190.27]},
+          {"clip": "talk", "outfit": "local-fez", "at": [-381.88, 190.27], "facing": [-381.32, 189.15]},
+          {"clip": "talk", "outfit": "local-keffiyeh", "at": [-376.1, 184.53], "facing": [-374.98, 184.36]},
+          {"clip": "talk", "outfit": "indigo-robe", "at": [-374.98, 184.36], "facing": [-376.1, 184.53]},
+          {"clip": "idle", "outfit": "interwar-townsperson", "at": [-374, 191.48], "yaw": -2.24},
+          {"clip": "talk", "outfit": "market-woman-patterned", "at": [-363.1, 188.6], "facing": [-362.9, 189.8]},
+          {"clip": "talk", "outfit": "market-woman-dark", "at": [-362.9, 189.8], "facing": [-363.1, 188.6]},
+          {"clip": "walk", "outfit": "mandate-khaki-trousers", "at": [-373.71, 185.39], "to": [-363.81, 174.66]},
+          {"clip": "walk", "outfit": "local-fez", "at": [-381.13, 192.97], "to": [-391.72, 204.43]}
+        ]
+      },
+      {
+        "district": "Great Mosque",
+        "people": [
+          {"clip": "talk", "outfit": "local-fez", "at": [-380.3, 119.7], "facing": [-379.3, 120.2]},
+          {"clip": "talk", "outfit": "local-robe", "at": [-379.3, 120.2], "facing": [-380.3, 119.7]},
+          {"clip": "walk", "outfit": "local-keffiyeh", "at": [-388, 133.7], "to": [-408, 115.25]},
+          {"clip": "idle", "outfit": "market-woman-dark", "at": [-373, 140.2], "yaw": -2.45},
+          {"clip": "walk", "outfit": "local-robe", "at": [-342, 104], "to": [-366, 130]},
+          {"clip": "talk", "outfit": "local-keffiyeh", "at": [-383.32, 128.23], "facing": [-382.36, 127.54]},
+          {"clip": "talk", "outfit": "local-fez", "at": [-382.36, 127.54], "facing": [-383.32, 128.23]},
+          {"clip": "idle", "outfit": "local-robe", "at": [-376.49, 123.43], "yaw": -2.32}
+        ]
+      },
+      {
+        "district": "Main Street and civic quarter",
+        "people": [
+          {"clip": "walk", "outfit": "interwar-suit", "at": [-375.5, 151.6], "to": [-338.8, 185.4]},
+          {"clip": "walk", "outfit": "mandate-khaki-shorts", "at": [-408.35, 174.2], "to": [-407.8, 191.8]},
+          {"clip": "walk", "outfit": "market-woman-patterned", "at": [-404.2, 203.3], "to": [-377.7, 227.7]},
+          {"clip": "walk", "outfit": "interwar-townsperson", "at": [-387.9, 144.2], "to": [-400.4, 157.5]},
+          {"clip": "idle", "outfit": "mandate-khaki-trousers", "at": [-412.45, 189.6], "yaw": 1.89},
+          {"clip": "talk", "outfit": "local-fez", "at": [-407.12, 163.88], "facing": [-406.04, 163.36]},
+          {"clip": "talk", "outfit": "mandate-khaki-shorts", "at": [-406.04, 163.36], "facing": [-407.12, 163.88]},
+          {"clip": "walk", "outfit": "local-keffiyeh", "at": [-402, 217.4], "to": [-383, 234.92]}
+        ]
+      },
+      {
+        "district": "Railway-side streets A to C",
+        "people": [
+          {"clip": "walk", "outfit": "indigo-robe", "at": [-169.81, 31.64], "to": [-141.6, 2.19]},
+          {"clip": "talk", "outfit": "local-keffiyeh", "at": [-142.7, 68.95], "facing": [-141.55, 69.34]},
+          {"clip": "talk", "outfit": "market-woman-patterned", "at": [-141.55, 69.34], "facing": [-142.7, 68.95]},
+          {"clip": "walk", "outfit": "local-fez", "at": [-112, 99.15], "to": [-86.24, 123.28]},
+          {"clip": "walk", "outfit": "porter", "at": [-221.02, 93.76], "to": [-193.55, 119.1]},
+          {"clip": "talk", "outfit": "local-robe", "at": [-43.83, 191.89], "facing": [-42.84, 191.54]},
+          {"clip": "talk", "outfit": "interwar-townsperson", "at": [-42.84, 191.54], "facing": [-43.83, 191.89]},
+          {"clip": "walk", "outfit": "local-keffiyeh", "at": [-75.19, 227.97], "to": [-39.57, 260.85]}
+        ]
+      },
+      {
+        "district": "Well approaches",
+        "people": [
+          {"clip": "talk", "outfit": "local-robe", "at": [646.9, 711.1], "facing": [646, 710.45]},
+          {"clip": "talk", "outfit": "water-carrier", "at": [646, 710.45], "facing": [646.9, 711.1]},
+          {"clip": "walk", "outfit": "water-carrier", "at": [642.66, 710.61], "to": [634.84, 700.18]},
+          {"clip": "walk", "outfit": "local-keffiyeh", "at": [79.94, 536.12], "to": [66.57, 554.3]}
+        ]
+      }
+    ]
+  },
   "warehouses": ["shed-16", "shed-17"],
   "planBlocks": {
     "A1": [

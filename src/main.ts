@@ -37,6 +37,7 @@ function explore(renderer: T.WebGLRenderer, layer: EraLayer, descend: boolean) {
   $('mandate-help').hidden = !mandate
   $('spring-help').hidden = mandate
   $('spring-activity').hidden = mandate
+  $('spring-sound-date').hidden = mandate
   $('sound-option').hidden = Boolean(world.config.silent)
   speaker.setAttribute('aria-pressed', 'false')
   speaker.addEventListener('click', () => toggle.click(), { signal })

@@ -81,26 +81,37 @@ export function bankDetails(scene: T.Scene, world: World, height: Height, main: 
       }
     }
   }
-  if (world.config.railway.lifted) {
+  if (world.era === '1930') {
+    const access = world.roads.find(road => road.id === 'yard-access')
+    function patch(x: number, z: number) {
+      const radius = 1.3 + rng() * 2.6
+      for (let i = 0; i < radius * 2; i++) {
+        const angle = rng() * Math.PI * 2, r = rng() * radius
+        const u = x + r * Math.cos(angle), v = z + r * Math.sin(angle)
+        if (access && streetDistance(access.points, u, v) < access.width / 2 + 0.8) continue
+        if (streetDistance(world.tracks.goods, u, v) < 2.1) continue
+        cluster(u, v, 0.19 + rng() * 0.47 * (1 - r / radius), rng() < 0.39)
+        if (rng() < 0.12) plants.shrub(u, v, 0.55 + rng() * 0.8)
+      }
+    }
     for (const shed of world.buildings) {
       if (shed.kind !== 'shed') continue
       const c = Math.cos(shed.bearing), s = Math.sin(shed.bearing)
       const [x, z] = shed.at
       for (const side of [-1, 1]) {
-        for (let u = -shed.width / 2; u < shed.width / 2; u += 0.7) {
-          if (rng() < 0.26) continue
-          const v = side * (shed.depth / 2 + (side > 0 ? 12 : 15) + rng() * 1.2)
-          cluster(x + u * c - v * s, z + u * s + v * c, 0.36 + rng() * 0.4, rng() < 0.21)
+        for (let i = 0; i < 5; i++) {
+          const u = (rng() - 0.5) * (shed.width + 9)
+          const v = side * (shed.depth / 2 + 7 + rng() * 13)
+          patch(x + u * c - v * s, z + u * s + v * c)
         }
       }
     }
     const goods = world.tracks.goods
     for (let i = 1; i < goods.length; i++) {
       const [x, z] = goods[i], [a, b] = goods[i - 1]
-      const offset = (2.1 + rng() * 1.7) / Math.hypot(x - a, z - b)
-      const u = x - (z - b) * offset, v = z + (x - a) * offset
-      cluster(u, v, 0.21 + rng() * 0.32, rng() < 0.41)
-      if (rng() < 0.13) plants.shrub(u - 1, v + 1, 0.78 + rng() * 0.82)
+      if (rng() > 0.14) continue
+      const offset = (3.3 + rng() * 6) / Math.hypot(x - a, z - b)
+      patch(x - (z - b) * offset, z + (x - a) * offset)
     }
   }
   rocks.draw(scene).name = 'ground-detail'

@@ -102,14 +102,16 @@ Two focused threads per era: **Thread 1** builds the physical town, landmarks, C
 - **Milestone 4A-1b (complete locally) · Photo comparisons and physical details**
   - [x] Fit six dated views, including Melnikov’s bust, the mosque skyline and the market. Record source dates and hashes. See the [camera limits and checks](handoff.md#milestone-4a-1b-evidence).
   - [x] Refine the garden, grade the goods yard, close the khan ridge and vary the openings and roof edges on all 35 new plots. Distinguish the active era on desktop and touch.
-- **Milestone 4A-2 (active next) · `~1930` Street life, Mandate wardrobe, vehicles and positional sound**
-  - [ ] Populate `1930` (~65–80 people clustered across Market/khan, Allenby Garden, Mosque, and new blocks, frustum/140 m culled) on the modular CC0 rig using 1930 Mandate wardrobe presets (local robes/keffiyehs/fezzes, British Mandate khaki/pith helmets/European suits, market women).
-  - [ ] Add 1–2 normalized CC0 late-1920s cars or a Mandate lorry/bus, expanded market displays around the 1930 khan, and 1930 positional audio (market, sparrows, hooves, no steam train).
-  - [ ] Replace the 1930 silence checks with opt-in, mute, movement, and disposal tests. Keep the train-free fixture. Compare all six 1930 views against `output/4a1b-final/1930` and all 16 Spring views against `output/phase3b-listening`. Write new evidence to `output/4a2-final`.
+
+- **Milestone 4A-2 (complete locally) · Street life, wardrobe, lorry and positional sound**
+  - [x] Dress 78 people in 12 outfits. Check all five poses, routes, ground contact, the 140 m limit and camera culling.
+  - [x] Fit a CC0 timber-sided lorry to the road beside the khan. Add displays, recessed shelves, rubble patches and a stone dock facing.
+  - [x] Add opt-in market voices, sparrows and Ride hoofbeats. Keep the railway closed. Check mute, movement and disposal on desktop and touch, including the train-free fixture.
+  - [x] Match all six Mandate and 16 Spring structural comparisons. See the [4A-2 evidence and limits](handoff.md#milestone-4a-2-evidence).
 
 ### Phase 4B · Early `1948` (Peak British Mandate, Eve of Statehood)
 
-- **Milestone 4B-1 · Early `1948` Physical town, Tegart fortress, 1947 garden and aerial/photo anchors**
+- **Milestone 4B-1 (active next) · Early `1948` Physical town, Tegart fortress, 1947 garden and aerial/photo anchors**
   - [ ] Georeference and stitch `archives/mandate/mandate-vertical-north-tegart.jpg` and `mandate-vertical-south-tegart.jpg` (plus `mandate-aerial-wide-1945.jpg`, `mandate-town-oblique-tegart.jpg`, `mandate-civic-oblique-garden.jpg`, and `archives/19566.pdf` pp. 39–40) onto local ITM meters using CV/GIS tools.
   - [ ] Compile `public/eras/1948/` and activate `1948` on the timeline: ~85 built blocks, 1942 Tegart fortified police station, 1947 garden redesign (inscribed stone memorial, raised platform, four paths, stone enclosure with two gates, mature trees), paved main streets, `public/places/1948/*.jpg`, and 3–5 `era: "1948"` photo comparison cameras (including oblique town and aerial views) verified with `tools/photo_diff.py`.
 

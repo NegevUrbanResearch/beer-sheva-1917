@@ -1,15 +1,19 @@
 import * as T from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { byId } from './scenery'
+import type { Scenery } from './scenery'
 import type { Point, Terrain } from './world'
 
 export function street(parent: T.Group, { world, height }: Terrain) {
   const parts: T.BufferGeometry[] = []
   const footprints: ((x: number, z: number) => boolean)[] = []
-  function frontage(id: string, offset: number) {
-    const { at: [x, z], bearing, depth } = byId(world.buildings, id)
+  function frontage({ building, offset, yard }: Scenery['stalls'][number]) {
+    const { at: [x, z], bearing: axis, depth } = byId(world.buildings, building)
+    const along = yard?.depth ?? depth / 2
+    const a = x + offset * Math.cos(axis) - along * Math.sin(axis)
+    const b = z + offset * Math.sin(axis) + along * Math.cos(axis)
+    const bearing = axis + (yard?.turn ?? 0) * Math.PI / 2
     const c = Math.cos(bearing), s = Math.sin(bearing)
-    const a = x + offset * c - depth / 2 * s, b = z + offset * s + depth / 2 * c
     const ground = height(a, b)
     function footprint(u: number, v: number, width: number, depth: number) {
       footprints.push((x, z) => Math.abs((x - a) * c + (z - b) * s - u) < width / 2 + 0.3 &&
@@ -31,6 +35,10 @@ export function street(parent: T.Group, { world, height }: Terrain) {
     }
     function canopy(color: number) {
       for (const side of [-1, 1]) {
+        if (yard) {
+          board(0x65452d, side * 1.27, 1.18, 0.03, 0.085, 2.56, 0.085)
+          footprint(side * 1.27, 0.03, 0.085, 0.085)
+        }
         board(0x543c2c, side * 1.27, 2.34, 0.68, 0.06, 0.08, 1.44, 0.21)
         board(0x715139, side * 1.27, 2.06, 0.48, 0.062, 0.08, 1.08, -0.5)
       }
@@ -195,9 +203,24 @@ export function street(parent: T.Group, { world, height }: Terrain) {
     }
   }
 
-  const vendors = { grain, cafe, fruit, rugs, crates, potter, bundles, rolls, produce }
-  for (const { kind, building, offset } of world.config.scenery.stalls)
-    vendors[kind](frontage(building, offset))
+  function scales(stall: Frontage) {
+    stall.stand(0, 0.48, 0.55, 1.55, 0.65)
+    const { board, pottery, place } = stall
+    board(0x44382c, 0, 0.53, 0.56, 0.62, 0.05, 0.19)
+    board(0x574535, 0, 0.68, 0.56, 0.045, 0.27, 0.06)
+    board(0x44382c, 0, 0.76, 0.56, 0.62, 0.04, 0.04)
+    for (const u of [-0.29, 0.29]) {
+      board(0x594733, u, 0.81, 0.56, 0.024, 0.1, 0.025)
+      pottery(0xb79256, u, 0.86, 0.56, [[0, 0], [0.10, 0.01], [0.18, 0.074], [0.17, 0.08], [0.09, 0.023], [0, 0.016]])
+    }
+    for (let i = 0; i < 5; i++)
+      place(new T.CylinderGeometry(0.032, 0.042, 0.1 - i * 0.012, 8), 0x83562d, i * 0.1 - 0.2, 0.555 - i * 0.006, 0.33)
+    stall.basket(-0.58, 0.505, 0.59, 0x65392c)
+    stall.basket(0.61, 0.505, 0.58, 0x857139)
+  }
+
+  const vendors = { grain, cafe, fruit, rugs, crates, potter, bundles, rolls, produce, scales }
+  for (const stall of world.config.scenery.stalls) vendors[stall.kind](frontage(stall))
   if (parts.length) {
     const stalls = new T.Mesh(mergeGeometries(parts), new T.MeshLambertMaterial({ vertexColors: true }))
     stalls.castShadow = stalls.receiveShadow = true

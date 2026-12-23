@@ -50,6 +50,7 @@ https://opengameart.org/sites/default/files/Animated%20Human%20by%20%40Quaterniu
 SHA-256 dcd72162b5e59495efc629fb624d9e1deb12124b68291ad4fa3ce66b4fc24db3
 CC0 1.0 Universal, confirmed in the source listing and bundled License.txt
 https://creativecommons.org/publicdomain/zero/1.0/
+person.glb SHA-256 53da19f5f0d0370f440835446b9778ff17afbaa7bb4e138cee4490de06c64f5b
 person.glb uses the mesh and reduced skin from Blend/Animated Human.blend.
 tools/normalize_human.py replaces textures, realigns joints, adds sockets
 and authors five new loops. Wardrobe and accessories are project geometry.
@@ -79,7 +80,8 @@ https://www.awm.gov.au/collection/C330709
 D. Macaulay, Australian War Memorial, P01668.004 (November 1917)
 https://www.awm.gov.au/collection/C254306
 
-Spring 1917 sound recordings
+Sound recordings for Spring 1917 and circa 1930
+Only hooves, market and garden play in the 1930 scene.
 
 These modern recordings suggest activities in the reconstruction. None is
 archival audio of Beer Sheva. The voices do not identify historical residents,
@@ -93,6 +95,9 @@ sounds/steam.mp3
 Steam Train 3205 1.wav by Keith Selmes
 https://freesound.org/people/Keith%20Selmes/sounds/248098/
 https://cdn.freesound.org/previews/248/248098_1182495-hq.mp3
+Freesound listing dated September 11th, 2014
+Source MP3 SHA-256 0372c7b76cbedfeb809284b8605509c8e2437e78f3ae5958446114d9cbba63ba
+Edited MP3 SHA-256 884e50b86320d3cc5edcee15aa75fc83aecbc83f52fe3b708d4f0b10d09a1f2c
 Mixed two excerpts of engine 3205 leaving Buckfastleigh on the South Devon
 Railway, UK, to bring the exhaust and the wheels together.
 
@@ -100,6 +105,9 @@ sounds/whistle.mp3
 steam train horn 01 by eliasheuninck
 https://freesound.org/people/eliasheuninck/sounds/170464/
 https://cdn.freesound.org/previews/170/170464_1407-hq.mp3
+Freesound listing dated November 25th, 2012
+Source MP3 SHA-256 9dfd5933dbe3985886e77a789b1a97a4d54f077633d84f8e6988a89164a5929e
+Edited MP3 SHA-256 1153a7342762f1a3655bb1274b04799b78e8c73d21646d238a309c456081af7a
 Trimmed the wind around the whistle and spaced out repetitions.
 
 CC0 1.0 Universal
@@ -109,6 +117,9 @@ sounds/hooves.mp3
 Horse Clip Clopping Downhill (stereo) by swiftoid
 https://freesound.org/people/swiftoid/sounds/182504/
 https://cdn.freesound.org/previews/182/182504_854782-hq.mp3
+Freesound listing dated March 30th, 2013
+Source MP3 SHA-256 1954351fbb9e9faaffc95c42df7ed476a2af5117a952125235ffe63beeebd5c0
+Edited MP3 SHA-256 2995a5dcb4628622326396a981045b2788282ad41ed9629f4cf80f1bc514579d
 Isolated the passing horse and reduced peak levels of the nearest steps.
 
 sounds/market.mp3
@@ -116,12 +127,18 @@ market ext clothing covered alley Palestine busy crowd arabic walla and
 sandy steps1 Gaza 2016.wav by kyles
 https://freesound.org/people/kyles/sounds/406313/
 https://cdn.freesound.org/previews/406/406313_612689-hq.mp3
+Freesound listing dated October 29th, 2017
+Source MP3 SHA-256 fa2a0b34aa3985a9a14b16f7a723430445049d1d542d3241a05e5310defa464b
+Edited MP3 SHA-256 f52321f47fe88f9fd75aa4ff2f0b5152627b2ebe35fafedff7619e9efb2487c7
 Crossfaded four sections of conversation and footsteps in a covered alley.
 
 sounds/garden.mp3
 House sparrow.wav by straget
 https://freesound.org/people/straget/sounds/404663/
 https://cdn.freesound.org/previews/404/404663_7707368-hq.mp3
+Freesound listing dated October 13th, 2017
+Source MP3 SHA-256 5eeb3ee9d4414e330008214358a7699bce880b43e0b78f3b1c407cbb3583d187
+Edited MP3 SHA-256 bbcd979344b8271174b2b74b64ba9ec9c2a2f21952b3b2c768e0bf4d383a37ed
 Spaced four excerpts of sparrow calls with silence between them.
 
 All edits use filtered, level-adjusted excerpts with fades, converted to
@@ -204,3 +221,34 @@ Used with project permission. No open license claimed for either aerial.
 https://storage.nadlancenter.co.il/media/Storage/19566.pdf#page=38
 Source PDF SHA-256 87f10273b3199b2700c0eb6d34c13748f77df8ab46267df6f21b51202c75c39b
 SHA-256 b44014fec5ab5b849fb5da8f6ee13698e0d59ffc36745b61a2b0942ccb591e63
+
+Reference only (not distributed): LOC-matpc-20010v.jpg
+American Colony (Jerusalem), Photo Department. Women at the Beersheba
+market, 18 January 1940. G. Eric and Edith Matson Photograph Collection,
+Library of Congress, Prints and Photographs Division, LC-DIG-matpc-20010.
+Rights advisory: No known restrictions on publication.
+https://www.loc.gov/item/2019710779/
+https://tile.loc.gov/storage-services/service/pnp/matpc/20000/20010v.jpg
+SHA-256 8f1403e15e0d128ef1f091bd53c76bb801263ae93e3e9b31c25abeda57c94d08
+Later analogy for dark draped clothes, sacks and a weighing scale only.
+
+models/lorry.glb
+Original procedural reconstruction, 23 December 2026, CC0 1.0 Universal.
+https://creativecommons.org/publicdomain/zero/1.0/
+Source in this checkout: tools/lorry.py. Blender 5.3.0, meter units.
+No external model, texture, scan, badge, or photograph was incorporated.
+Generic late-1920s commercial lorry with closed cab, timber drop-side bed,
+dual rear tires, leaf springs, running boards, radiator and cab interior.
+Its make, presence in Beer Sheva, dimensions, paint and timber finish are
+inferred reconstruction choices. It is not an identified archival vehicle.
+Build from repository root:
+blender -b --factory-startup --disable-autoexec --python-exit-code 1 -P tools/lorry.py -- --evidence output/4a2-final/1930/lorry
+The script generates primitives in meters with Blender Z up, combines them
+into four vertex-colored material meshes, exports glTF Y up, reimports the
+actual GLB, checks wheel contacts and dimensions, and renders four views.
+GLB axes: +X forward, +Y up, +Z right. Origin at wheelbase midpoint on ground.
+Envelope: 5.406667 m long, 2.280000 m wide, 2.420000 m high. Wheelbase 3.34 m.
+Ground contacts (X,Y,Z meters): front (1.67,0,+/-0.82); rear dual tires
+(-1.67,0,+/-0.73) and (-1.67,0,+/-0.98). All six measured minima are 0 m.
+Source SHA-256 (LF line endings) 6e4216243fc4f171308701dcac9cd3ded067adae9e947771b7217811c404ff12
+GLB SHA-256 30acf5361a7f5b449b40ad178ffceab28328483e5a91e640024973b833db6750

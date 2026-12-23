@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { mkdir } from 'node:fs/promises'
 import { chromium } from 'playwright-core'
 import { preview } from 'vite'
 
@@ -35,9 +36,102 @@ function measure() {
   }
 }
 
-const server = await preview({ preview: { host: '127.0.0.1', port: 0 } })
-const browser = await chromium.launch({ channel: 'chrome' })
-try {
+async function checkMandate(browser, url, mobile) {
+  const viewport = mobile ? { width: 390, height: 844 } : { width: 1440, height: 900 }
+  const page = await browser.newPage({ viewport, hasTouch: mobile, isMobile: mobile, reducedMotion: 'reduce' })
+  const errors = [], recordings = []
+  page.on('pageerror', error => errors.push(error.message))
+  page.on('request', request => {
+    const path = new URL(request.url()).pathname
+    if (path.startsWith('/sounds/')) recordings.push(path.slice('/sounds/'.length))
+  })
+  await page.addInitScript(measure)
+  await page.goto(url + '?era=1930')
+  await page.waitForSelector('#scene[data-view]')
+  const press = selector => mobile ? page.locator(selector).tap() : page.locator(selector).click()
+  async function visit(name) {
+    await press('#open-map')
+    const place = page.locator('#list').getByRole('button', { name })
+    if (mobile) await place.tap()
+    else await place.click()
+    await page.waitForFunction(name => document.querySelector('#near').textContent === name, name)
+  }
+  assert.ok(await page.locator('#speaker').isVisible())
+  assert.equal(await page.locator('#speaker').getAttribute('aria-pressed'), 'false')
+  await press('#help')
+  assert.ok(await page.locator('#sound').isEnabled())
+  assert.ok(await page.locator('#sound-option').isVisible())
+  assert.ok(await page.locator('#train-help').isHidden())
+  assert.ok(await page.locator('#mandate-help').isVisible())
+  assert.ok(!(await page.locator('#sound').isChecked()))
+  assert.equal(await page.evaluate(() => window.audio), undefined)
+  assert.deepEqual(recordings, [])
+  await press('#sound')
+  await page.waitForFunction(() => audio.state === 'running' && atView())
+  await page.keyboard.press('Escape')
+  await page.waitForFunction(() => sources().some(source => source.level > 0.0005 &&
+    Math.hypot(source.x + 377.108, source.z - 188.6575) < 0.02), null, { timeout: 10000 })
+  await page.waitForFunction(() => {
+    if (level() > 0.00001) window.quietSince = undefined
+    else window.quietSince ??= audio.currentTime
+    return audio.state === 'running' && audio.currentTime - window.quietSince > 1
+  }, null, { timeout: 12000 })
+
+  await visit('Main Street')
+  await page.waitForFunction(() => atView())
+  await page.keyboard.down('w')
+  try {
+    await page.waitForFunction(() => atView() && sources().some(source => source.x > -360 && source.x < -230 && source.level > 0.001), null, { timeout: 30000 })
+  } finally {
+    await page.keyboard.up('w')
+  }
+  for (const name of ['Market khan', 'Inside the khan']) {
+    await visit(name)
+    await page.waitForFunction(() => atView() && sources().some(source => source.level > 0.001 &&
+      Math.hypot(source.x - audio.listener.positionX.value, source.z - audio.listener.positionZ.value) < 40))
+  }
+  await press('#photos')
+  await page.waitForFunction(() => audio.state === 'running' && atView())
+  await press('#restore')
+  await page.waitForFunction(() => audio.state === 'running' && atView())
+  await visit('Former station')
+  await page.waitForFunction(() => atView() && audio.state === 'running' && level() === 0)
+  await press('#open-map')
+  for (const selector of ['#follow', '#train-pin', '#mini-train']) assert.ok(await page.locator(selector).isHidden())
+  await press('#menu form button')
+
+  await visit('Wells')
+  await page.waitForFunction(() => atView() && level() === 0)
+  await press('#ride')
+  await page.keyboard.down('w')
+  await page.waitForFunction(() => atView() && level() > 0.001)
+  await page.keyboard.up('w')
+  await page.waitForFunction(() => level() === 0)
+  await press('#walk')
+  const start = await page.evaluate(() => audio.listener.positionZ.value)
+  await page.keyboard.down('w')
+  await page.waitForFunction(z => atView() && level() === 0 && Math.abs(audio.listener.positionZ.value - z) > 0.3, start)
+  await page.keyboard.up('w')
+  await visit('Inside the khan')
+  await page.waitForFunction(() => atView() && level() > 0.001)
+  await press('#speaker')
+  await page.waitForFunction(() => audio.state === 'suspended')
+  assert.equal(await page.locator('#speaker').getAttribute('aria-pressed'), 'false')
+  await press('#speaker')
+  await page.waitForFunction(() => audio.state === 'running' && level() > 0.001)
+  assert.equal(await page.locator('#speaker').getAttribute('aria-pressed'), 'true')
+  assert.deepEqual(recordings.sort(), ['garden.mp3', 'hooves.mp3', 'market.mp3'])
+  const evidence = process.env.BR7_OUTPUT
+  if (evidence) {
+    await mkdir(evidence, { recursive: true })
+    await page.screenshot({ path: evidence + '/1930-sound-' + viewport.width + '.png' })
+  }
+  assert.deepEqual(errors, [])
+  console.log(viewport, '1930 opt-in, garden quiet gaps, Main Street and khan sources, photos, silent station, Ride movement, walking and mute passed; no train recordings or controls')
+  await page.close()
+}
+
+async function checkSpring(browser, url) {
   const page = await browser.newPage({
     hasTouch: true, isMobile: true, reducedMotion: 'reduce', viewport: { width: 390, height: 844 },
   })
@@ -49,7 +143,7 @@ try {
   })
   page.on('pageerror', error => errors.push(error.message))
   await page.addInitScript(measure)
-  await page.goto(server.resolvedUrls.local[0])
+  await page.goto(url)
   await page.waitForSelector('#scene[data-view]')
   const help = page.locator('#help')
   const toggle = page.getByRole('checkbox', { name: /town sounds/ })
@@ -155,6 +249,14 @@ try {
     s.level > 0.0005 && Math.hypot(s.x - audio.listener.positionX.value, s.z - audio.listener.positionZ.value) < 40))
   assert.deepEqual(errors, [])
   console.log('390 × 844 touch, opt-in, station whistle, moving train, garden, market, photos, Ride, mute and retry passed')
+  await page.close()
+}
+
+const server = await preview({ preview: { host: '127.0.0.1', port: 0 } })
+const browser = await chromium.launch({ channel: 'chrome' })
+try {
+  if (!process.argv.includes('--mandate')) await checkSpring(browser, server.resolvedUrls.local[0])
+  for (const mobile of [false, true]) await checkMandate(browser, server.resolvedUrls.local[0], mobile)
 } finally {
   await browser.close()
   await server.close()

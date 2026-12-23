@@ -49,7 +49,23 @@ function journey(person: Person, root: T.Object3D, ground: Height, index: number
   }
 }
 
-export function pedestrians(parent: T.Group, ground: Height, { groups, outfits }: Scenery, model: GLTF) {
+function soleContact(body: T.SkinnedMesh, height: Height) {
+  const vertices = new Set<number>()
+  const { index, attributes } = body.geometry
+  for (const i of index!.array) if (attributes.position.getY(i) < 0.015) vertices.add(i)
+  const p = new T.Vector3()
+  return (root: T.Object3D) => {
+    root.updateMatrixWorld(true)
+    let clearance = Infinity
+    for (const i of vertices) {
+      body.getVertexPosition(i, p).applyMatrix4(body.matrixWorld)
+      clearance = Math.min(clearance, p.y - height(p.x, p.z))
+    }
+    root.position.y -= clearance
+  }
+}
+
+export function pedestrians(parent: T.Group, ground: Height, { groups, outfits }: Scenery, model: GLTF, street?: Height) {
   const base = model.scene.getObjectByName('Body')
   if (!(base instanceof T.SkinnedMesh)) throw Error('Missing rigged body')
   const clothes = new Map<string, T.BufferGeometry>()
@@ -80,13 +96,14 @@ export function pedestrians(parent: T.Group, ground: Height, { groups, outfits }
     const action = play(person.clip)
     const rest = move && play('idle')
     const timeOffset = 2.05 * i
-    return { root, move, mixer, action, rest, timeOffset }
+    const settle = street && soleContact(body, street)
+    return { root, move, mixer, action, rest, timeOffset, settle }
   })
   const shadow = new T.Matrix4()
   const center = new T.Vector3()
   function update(seconds: number, inView: (center: T.Vector3, radius: number, range: number) => boolean) {
     let count = 0
-    for (const { root, move, mixer, action, rest, timeOffset } of actors) {
+    for (const { root, move, mixer, action, rest, timeOffset, settle } of actors) {
       const step = move?.(seconds)
       center.copy(root.position)
       center.y += 0.9
@@ -100,6 +117,7 @@ export function pedestrians(parent: T.Group, ground: Height, { groups, outfits }
         rest.time = time % rest.getClip().duration
       } else action.time = time % action.getClip().duration
       mixer.update(0)
+      settle?.(root)
       const { x, y, z } = root.position
       shade.setMatrixAt(count++, shadow.makeTranslation(x, y + 0.014, z))
     }

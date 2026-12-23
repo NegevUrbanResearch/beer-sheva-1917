@@ -2,7 +2,7 @@ import hashlib
 import json
 import unittest
 
-from shapely import LineString, STRtree
+from shapely import LineString, Point, STRtree, affinity, box
 
 from generate import OUTPUT, footprint, mandate_1930
 from mandate_plan import register
@@ -53,6 +53,33 @@ class MandateTest(unittest.TestCase):
             self.assertEqual(len(streets.query(plot, predicate="intersects")), 0, name)
         self.assertTrue({"A1", "A2", "A3", "B1", "B4", "C4", "B5"} <= cells)
         self.assertNotIn("A4", cells)
+
+    def test_lorry_and_pedestrians(self):
+        scenery = self.world["config"]["scenery"]
+        people = [p for group in scenery["groups"] for p in group["people"]]
+        self.assertTrue(65 <= len(people) <= 80)
+        self.assertEqual({p["outfit"] for p in people}, set(scenery["outfits"]))
+        roads = [LineString(r["points"]).buffer(r["width"] / 2) for r in self.world["roads"]]
+        vehicle = scenery["lorry"]
+        body = affinity.rotate(box(-3.047, -1.14, 2.36, 1.14), vehicle["angle"], origin=(0, 0))
+        parked = affinity.translate(body, *vehicle["at"])
+        self.assertTrue(any(road.contains(parked) for road in roads))
+        for building in self.world["buildings"]:
+            self.assertTrue(parked.disjoint(footprint(building)), building["id"])
+        for person in people:
+            start = person["at"]
+            route = LineString([start, person["to"]]) if "to" in person else Point(start)
+            self.assertGreater(route.distance(parked), 0.4, person)
+            if person["clip"] == "sit":
+                self.assertIn(scenery["outfits"][person["outfit"]]["coat"],
+                              {"suit", "uniform-shorts", "uniform-trousers"})
+
+    def test_activity_asset_credits(self):
+        credits = (OUTPUT / "THIRD_PARTY.txt").read_text("utf8")
+        config = self.world["config"]
+        for path in [config["models"]["person"], config["scenery"]["lorry"]["model"],
+                     "sounds/market.mp3", "sounds/hooves.mp3", "sounds/garden.mp3"]:
+            self.assertIn(hashlib.sha256((OUTPUT / path).read_bytes()).hexdigest(), credits, path)
 
     def test_closed_railway_and_civic_quarter(self):
         config = self.world["config"]

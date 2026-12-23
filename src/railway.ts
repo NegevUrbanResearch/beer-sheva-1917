@@ -189,18 +189,24 @@ class Parts {
     this.tints.push(new T.Color(color).multiplyScalar(shade))
   }
 
-  add(scene: T.Scene) {
+  beamMesh() {
     const mesh = new T.InstancedMesh(new T.BoxGeometry(), new T.MeshLambertMaterial(), this.beams.length)
     this.beams.forEach((m, i) => {
       mesh.setMatrixAt(i, m)
       mesh.setColorAt(i, this.tints[i])
     })
+    mesh.castShadow = mesh.receiveShadow = true
+    return mesh
+  }
+
+  add(scene: T.Scene) {
+    const mesh = this.beamMesh()
     const g = new T.BufferGeometry()
     g.setAttribute('position', new T.Float32BufferAttribute(this.positions, 3))
     g.setAttribute('color', new T.Float32BufferAttribute(this.colors, 3))
     g.computeVertexNormals()
     const solid = new T.Mesh(g, railwaySurface())
-    solid.castShadow = solid.receiveShadow = mesh.castShadow = mesh.receiveShadow = true
+    solid.castShadow = solid.receiveShadow = true
     scene.add(solid, mesh)
   }
 }
@@ -482,7 +488,8 @@ function passengerRoute(main: Line, platform: Line, center: number, photoOffset:
 
 export type PassengerRoute = ReturnType<typeof passengerRoute>
 
-function trackside(parts: Parts, line: Line, building: Building, height: Height, main?: Line) {
+function trackside(parts: Parts, line: Line, building: Building, height: Height,
+                   { main, facing }: { main?: Line, facing?: Parts }) {
   const [x, z] = building.at
   const { center, distance, sign } = project(line, x, z)
   const half = main ? 78 : 21
@@ -532,6 +539,18 @@ function trackside(parts: Parts, line: Line, building: Building, height: Height,
       parts.face(p, q, foot(q), foot(p), 0x917c60)
     }
     parts.beam(a.clone().lerp(b, 0.016), b.clone().lerp(a, 0.016), 0.32, 0.09, limestone, 0.85 + (i % 4) * 0.035)
+    if (facing) {
+      for (let row = 0; row < 4; row++) {
+        const drop = 0.15 + row * 0.22
+        const block = (s: number) => {
+          const point = level(center + s, near)
+          point.y -= drop
+          return point
+        }
+        const start = i + (row % 2) * 0.5
+        facing.beam(block(start), block(start + 0.975), 0.27, 0.212, limestone, 0.72 + 0.09 * Math.sin(7 * i + row))
+      }
+    }
     if (i % 3 === 0 && Math.abs(i) < half - 5) {
       const post = level(center + i, near - 0.12)
       parts.beam(post, post.clone().setY(height(post.x, post.z) - 0.1), 0.17, 0.18, 0x604734)
@@ -575,8 +594,14 @@ export function railway(scene: T.Scene, world: World, height: Height, groundMate
   fills.castShadow = fills.receiveShadow = true
   scene.add(fills)
   const ramp = levelCrossings(scene, groundMaterial, parts, lines.main, world.roads, height)
-  const station = trackside(parts, lines.platform, stationBuilding, height, lines.main)
-  const loading = trackside(parts, lines.goods, byId(world.buildings, scenery.goodsShed), height)
+  const station = trackside(parts, lines.platform, stationBuilding, height, { main: lines.main })
+  const facing = world.era === '1930' ? new Parts() : undefined
+  const loading = trackside(parts, lines.goods, byId(world.buildings, scenery.goodsShed), height, { facing })
+  if (facing) {
+    const blocks = facing.beamMesh()
+    blocks.name = 'ground-detail'
+    scene.add(blocks)
+  }
   if (lifted) {
     const curb = (s: number) => {
       const p = lines.goods.at(loading.center + s, 10)

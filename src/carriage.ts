@@ -5,15 +5,16 @@ import type { Point, Terrain } from './world'
 type Visible = (position: T.Vector3, radius: number, range: number) => boolean
 
 export function carriage(parent: T.Group, { height, world }: Terrain, coach?: T.Group,
-                         donkey?: T.Group) {
+                         donkey?: T.Group, truck?: T.Group) {
   const parked: ReturnType<typeof place>[] = []
   function place(model: T.Group, [x, z]: Point, bearing: number, length: number, width: number) {
     const c = Math.cos(bearing), s = Math.sin(bearing)
     const span = length * 0.6
     const slopeX = (height(x + span * c, z + span * s) - height(x - span * c, z - span * s)) / (2 * span)
     const slopeZ = (height(x - s, z + c) - height(x + s, z - c)) / 2
-    model.position.set(x, height(x, z) - 0.005, z)
-    model.rotation.set(-Math.atan(slopeZ), -bearing, Math.atan(slopeX), 'YXZ')
+    model.position.set(x, height(x, z) - (model === truck ? 0 : 0.005), z)
+    const roll = model === truck ? Math.atan2(slopeX, Math.hypot(1, slopeZ)) : Math.atan(slopeX)
+    model.rotation.set(-Math.atan(slopeZ), -bearing, roll, 'YXZ')
     parent.add(model)
     const motions: ((time: number) => void)[] = []
     model.traverse(node => {
@@ -37,6 +38,7 @@ export function carriage(parent: T.Group, { height, world }: Terrain, coach?: T.
       return Math.abs(along) < length && Math.abs(across) < width
     }
     function update(seconds: number, inView: Visible) {
+      if (!motions.length) return false
       if (!inView(model.position, length + 1, 140)) return false
       for (const motion of motions) motion(seconds)
       return true
@@ -51,6 +53,8 @@ export function carriage(parent: T.Group, { height, world }: Terrain, coach?: T.
   }
   const pack = world.config.scenery.donkey
   if (pack && donkey) parked.push(place(donkey, pack.at, T.MathUtils.degToRad(pack.angle), 1.25, 0.8))
+  const lorry = world.config.scenery.lorry
+  if (lorry && truck) parked.push(place(truck, lorry.at, T.MathUtils.degToRad(lorry.angle), 3.25, 1.34))
 
   function update(seconds: number, inView: Visible) {
     let visible = false

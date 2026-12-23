@@ -66,7 +66,7 @@ export function tailoring(body: T.SkinnedMesh) {
     return shape
   }
 
-  function finish(long: boolean, skin: string, trousers: string) {
+  function finish(long: boolean, skin: string, trousers: string, shorts = false) {
     const base = body.geometry.clone()
     const { position, _slot } = base.attributes
     const handColor = new T.Color(skin), pants = new T.Color(trousers), leather = new T.Color('#37271f')
@@ -88,7 +88,8 @@ export function tailoring(body: T.SkinnedMesh) {
       if (!hand && triangle.some(j => position.getY(j) > (long ? 0.16 : 0.98))) continue
       faces.push(...triangle)
       for (const j of triangle) {
-        const color = hand ? handColor : _slot.getX(j) === 3 ? leather : pants
+        const y = position.getY(j)
+        const color = hand || (shorts && y > 0.21 && y < 0.49) ? handColor : _slot.getX(j) === 3 ? leather : pants
         colors.setXYZ(j, color.r, color.g, color.b)
       }
     }

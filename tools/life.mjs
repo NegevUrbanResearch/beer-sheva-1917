@@ -38,8 +38,34 @@ async function checkRigs() {
 }
 
 await checkRigs()
-const out = process.argv[2] ?? 'output/life'
-const views = [
+const args = process.argv.slice(2)
+const mandate = args.includes('--mandate')
+const out = args.find(arg => arg !== '--mandate') ?? (mandate ? 'output/mandate-life' : 'output/life')
+const views = mandate ? [
+  ['lorry', [44, 284, 1.55], [50.12, 283.43, 1.12]],
+  ['wheel-level', [46.85, 280.11, 0.34], [50.12, 283.43, 0.66]],
+  ['rear-wheels', [54.88, 284, 0.29], [51.35, 282.43, 0.45]],
+  ['shops', [48, 302, 1.7], [36, 291, 1.9]],
+  ['arcade', [36.62, 290.37, 1.68], [43, 280, 1.5]],
+  ['interior', [41.2, 288.42, 1.5], [37.94, 286.05, 1.4]],
+  ['market-yard', [19.64, 294.54, 1.68], [25.24, 276.82, 1.25]],
+  ['canopy', [30.6, 284.95, 1.68], [22.5, 277.73, 1.05]],
+  ['scales', [27.9, 276.35, 1.51], [25.05, 277.5, 0.96]],
+  ['scales-work', [27.9, 276.35, 1.51], [25.05, 277.5, 0.96], 1.2],
+  ['carpets', [15.6, 282.11, 1.56], [10.45, 278.32, 1.19]],
+  ['garden', [-368.8, 194.2, 1.72], [-377.08, 188.66, 3.28]],
+  ['bust', [-383, 197.65, 1.63], [-377.08, 188.66, 3.32]],
+  ['garden-path', [-365.6, 191.4, 1.55], [-363, 189.3, 1.1]],
+  ['garden-talk', [-365.6, 191.4, 1.55], [-363, 189.3, 1.1], 1.5],
+  ['mosque', [-379.6, 135.5, 1.68], [-380.36, 119, 2.14]],
+  ['civic', [-404.42, 166.85, 1.65], [-406.74, 163.57, 1.09]],
+  ['cafe', [-249.6, 348, 1.6], [-245.5, 345.8, 1.1]],
+  ['market-street', [-326, 284, 1.67], [-275, 331, 1.5]],
+  ['infill', [-145.11, 72.45, 1.68], [-141.79, 69.24, 1.15]],
+  ['well', [650.16, 704.83, 1.68], [645.16, 713.83, 1.1]],
+  ['goods-yard', [-278, -29, 20], [-287, -78, 1.1]],
+  ['dock', [-288, -55, 1.2], [-277, -58, 0.74]],
+] : [
   ['walker', [-364, 166.5, 1.65], [-361.24, 164.74, 1]],
   ['gardener', [-366.7, 181.2, 1.55], [-364.6, 178.55, 0.79]],
   ['gardener-draw', [-366.7, 181.2, 1.55], [-364.6, 178.55, 0.79], 2],
@@ -82,7 +108,7 @@ try {
   const errors = []
   page.on('pageerror', error => errors.push(error.message))
   page.on('console', message => { if (message.type() === 'error') errors.push(message.text()) })
-  await page.goto(server.resolvedUrls.local[0] + 'tools/life.html')
+  await page.goto(server.resolvedUrls.local[0] + 'tools/life.html?era=' + (mandate ? '1930' : '1917'))
   await page.waitForFunction(() => !!window.capture)
   const captures = new Map()
   for (const [name, ...args] of views) {
@@ -92,14 +118,27 @@ try {
     await writeFile(out + '/' + name + '.png', frame)
     captures.set(name, frame)
   }
-  for (const [a, b] of [['gardener', 'gardener-draw'], ['gardener-draw', 'gardener-lift'],
-    ['seller', 'seller-lift'], ['walker', 'stride'], ['pair', 'gesture']])
+  const motions = mandate ? [['scales', 'scales-work'], ['garden-path', 'garden-talk']] : [
+    ['gardener', 'gardener-draw'], ['gardener-draw', 'gardener-lift'],
+    ['seller', 'seller-lift'], ['walker', 'stride'], ['pair', 'gesture']]
+  for (const [a, b] of motions)
     assert.ok(!captures.get(a).equals(captures.get(b)), a + ' did not move')
-  assert.equal(await page.evaluate(() => window.gates()), 15)
+  assert.equal(await page.evaluate(() => window.gates()), mandate ? 24 : 15)
   const crowd = await page.evaluate(() => window.crowd())
   console.log(crowd)
-  assert.ok(crowd.people >= 45 && crowd.people <= 60)
-  assert.ok(crowd.tris[0] >= 1500 && crowd.tris[1] <= 3000)
+  if (mandate) {
+    assert.ok(crowd.people >= 65 && crowd.people <= 80)
+    assert.ok(crowd.samples.slice(0, -1).every(view => view.moving > 0))
+    const contacts = await page.evaluate(() => window.contacts())
+    console.log('Ground clearance in metres', contacts)
+    assert.ok(contacts.tires.every(gap => Math.abs(gap) < 0.001), 'A lorry tire is off the road')
+    assert.deepEqual(Object.keys(contacts.feet).sort(), ['idle', 'sit', 'talk', 'walk', 'work'])
+    for (const [clip, range] of Object.entries(contacts.feet))
+      assert.ok(range.every(gap => Math.abs(gap) < 0.001), clip + ' feet off the street')
+  } else {
+    assert.ok(crowd.people >= 45 && crowd.people <= 60)
+    assert.ok(crowd.tris[0] >= 1500 && crowd.tris[1] <= 3000)
+  }
   assert.ok(crowd.samples[0].moving >= 15)
   assert.equal(crowd.samples.at(-1).moving, 0)
   for (const { visible, moving } of crowd.samples) {

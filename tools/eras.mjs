@@ -17,6 +17,7 @@ const local = structuredClone(original)
 local.era = 'fixture'
 delete local.config.train
 delete local.config.gardenBirds
+delete local.config.marketVoices
 delete local.config.scenery.carriage
 delete local.config.scenery.donkey
 local.config.scenery.groups = []
@@ -97,6 +98,8 @@ function observe() {
     const buffers = new Set([...sources].map(source => source.buffer))
     return [...buffers].reduce((sum, buffer) => sum + buffer.length * buffer.numberOfChannels * Float32Array.BYTES_PER_ELEMENT, 0)
   }
+  const contexts = new Set()
+  window.audioStates = () => [...contexts].map(context => context.state)
   window.audio = { contexts: 0, sources: 0, panners: 0 }
   for (const op of ['connect', 'disconnect']) {
     const run = PannerNode.prototype[op]
@@ -111,10 +114,12 @@ function observe() {
   window.AudioContext = class extends AudioContext {
     constructor(options) {
       super(options)
+      contexts.add(this)
       window.audio.contexts++
     }
     async close() {
       await super.close()
+      contexts.delete(this)
       window.audio.contexts--
     }
   }
@@ -202,6 +207,7 @@ async function check(browser, url, mobile, other) {
     assert.equal(new URL(page.url()).searchParams.get('era'), world === original ? null : era)
     assert.equal(await page.locator('[aria-current=date]').textContent(), label)
     assert.equal(await page.title(), 'Beer Sheva · ' + label)
+    await page.waitForFunction(() => audio.contexts === 0 && audio.sources === 0 && audio.panners === 0)
     assert.deepEqual(await page.evaluate(() => window.audio), { contexts: 0, sources: 0, panners: 0 })
     assert.ok(await page.locator('#unfollow').isHidden())
     assert.ok(await page.locator('#walk').isEnabled())
@@ -209,7 +215,7 @@ async function check(browser, url, mobile, other) {
     if (geometry.has(era)) assert.equal(bytes, geometry.get(era))
     geometry.set(era, bytes)
     assert.ok(bytes > 0, 'Scene geometry uploaded for ' + era)
-    assert.equal(await page.locator('#speaker').isVisible(), world !== town)
+    assert.ok(await page.locator('#speaker').isVisible())
     if (other === town && i <= 1) {
       await page.mouse.move(0, 0)
       const timeline = page.locator('#timeline')
@@ -241,23 +247,27 @@ async function check(browser, url, mobile, other) {
     assert.equal(await page.locator('#sound').isChecked(), false)
     assert.deepEqual(recordings, [], 'No recordings before opt-in')
     assert.equal(await page.locator('#train-help').isVisible(), Boolean(config.train))
-    if (world === town) {
-      assert.ok(await page.locator('#sound').isDisabled())
-    } else {
-      await press('#sound')
-      await page.waitForFunction(() => audio.sources > 0 && audio.sources === audio.panners)
-      assert.deepEqual(recordings.splice(0).sort(), config.train
-        ? ['garden.mp3', 'hooves.mp3', 'market.mp3', 'steam.mp3', 'whistle.mp3']
-        : ['hooves.mp3'])
-      const audio = await page.evaluate(() => ({ ...window.audio, sampleBytes: window.sampleBytes() }))
-      if (voices.has(era)) assert.deepEqual(audio, voices.get(era))
-      voices.set(era, audio)
-      assert.equal(audio.contexts, 1)
-      assert.equal(audio.panners, audio.sources)
-      assert.ok(audio.sampleBytes > 0)
-      if (config.train) assert.ok(audio.sources > 4)
-      else assert.equal(audio.sources, 1, 'Only Ride remains without the train, garden birds or market stalls')
-    }
+    assert.ok(await page.locator('#sound').isEnabled())
+    await press('#sound')
+    await page.waitForFunction(() => audio.sources > 0 && audio.sources === audio.panners)
+    assert.deepEqual(recordings.splice(0).sort(), config.train
+      ? ['garden.mp3', 'hooves.mp3', 'market.mp3', 'steam.mp3', 'whistle.mp3']
+      : config.marketVoices ? ['garden.mp3', 'hooves.mp3', 'market.mp3'] : ['hooves.mp3'])
+    const audio = await page.evaluate(() => ({ ...window.audio, sampleBytes: window.sampleBytes() }))
+    if (voices.has(era)) assert.deepEqual(audio, voices.get(era))
+    voices.set(era, audio)
+    assert.equal(audio.contexts, 1)
+    assert.equal(audio.panners, audio.sources)
+    assert.ok(audio.sampleBytes > 0)
+    if (config.train) assert.ok(audio.sources > 4)
+    else if (config.marketVoices) assert.equal(audio.sources, config.marketVoices.length + 2, 'Market, garden and Ride sources without a train')
+    else assert.equal(audio.sources, 1, 'Only Ride remains without the train, garden birds or market stalls')
+    await press('#sound')
+    await page.waitForFunction(() => audioStates().length === 1 && audioStates()[0] === 'suspended')
+    assert.equal(await page.locator('#speaker').getAttribute('aria-pressed'), 'false')
+    await press('#sound')
+    await page.waitForFunction(() => audioStates().length === 1 && audioStates()[0] === 'running')
+    assert.equal(await page.locator('#speaker').getAttribute('aria-pressed'), 'true')
     await press('#menu form button')
     await press('#open-map')
     assert.deepEqual(await page.locator('#plan .landmark').allTextContents(), places.flatMap(p => p.pin ? [p.pin.name] : []))

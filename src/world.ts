@@ -1,7 +1,7 @@
 import { z } from 'zod'
 import * as T from 'three'
 import { atlasSchema } from './atlas.ts'
-import { scenerySchema } from './scenery.ts'
+import { model, scenerySchema } from './scenery.ts'
 
 const point = z.tuple([z.number(), z.number()])
 const line = z.array(point).min(2)
@@ -58,7 +58,6 @@ const camera = z.object({
   hideActivity: z.boolean().optional(), stageTrain: z.boolean().optional(),
 })
 
-const model = z.string().regex(/^[a-zA-Z0-9_/-]+\.glb$/)
 const schema = z.object({
   era: eraId,
   cameras: z.array(camera),
@@ -69,6 +68,7 @@ const schema = z.object({
     models: z.object({ annex: model, gardener: model.optional(), fountain: model, cloth: model.optional(), carriage: model, person: model, donkey: model }),
     silent: z.boolean().optional(),
     gardenBirds: z.object({ garden: z.string(), height: positive, near: positive, far: positive }).optional(),
+    marketVoices: z.array(z.object({ at: point, height: positive, near: positive, far: positive })).optional(),
     railway: z.object({ station: z.string(), lifted: z.boolean().optional(), photo: z.object({ along: positive, bed: z.number() }) }),
     train: z.object({ bridge: z.string() }).optional(),
   }),

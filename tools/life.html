@@ -4,13 +4,13 @@
 <canvas></canvas>
 <script type="module">
   import * as T from 'three'
-  import { clone } from 'three/addons/utils/SkeletonUtils.js'
   import { streetDistance } from '/src/spatial.ts'
   import { createRenderer, createEraLayer } from '/src/scene.ts'
 
   const canvas = document.querySelector('canvas')
   const renderer = createRenderer(canvas)
-  const { scene, terrain, camera, sky, solid, daily, animate, trains } = await createEraLayer(renderer, '1917')
+  const era = new URLSearchParams(location.search).get('era') ?? '1917'
+  const { scene, terrain, camera, sky, solid, daily, animate, trains } = await createEraLayer(renderer, era)
   renderer.setSize(1280, 800)
   camera.aspect = 1.6
   camera.fov = 43
@@ -21,10 +21,10 @@
     camera.lookAt(...point(target))
     sky(camera)
     animate(0)
-    if (train) trains.show(train, true)
+    if (train) trains?.show(train, true)
     while (dt > 0) {
       const step = Math.min(dt, 0.05)
-      trains.advance(step)
+      trains?.advance(step)
       animate(step)
       dt -= step
     }
@@ -33,49 +33,48 @@
     return { png: canvas.toDataURL(), calls: renderer.info.render.calls }
   }
 
-  window.wardrobe = (angle, portrait) => {
-    const stage = new T.Scene()
-    stage.background = new T.Color(0xbcb2a0)
-    const light = new T.DirectionalLight(0xffecd3, 2.5)
-    light.position.set(-4, 5, 5)
-    stage.add(light, new T.HemisphereLight(0xf2f7ff, 0xf1c3a2, 1.75))
-    animate(0.47)
-    const width = portrait ? 0.48 : 1.15
-    const height = portrait ? 0.48 : 2.05
-    const lens = new T.OrthographicCamera(-width / 2, width / 2, height / 2, -height / 2, 0.01, 20)
-    lens.position.z = 5
-    const h = Math.round(320 * height / width)
-    renderer.setSize(1280, 3 * h)
-    renderer.setScissorTest(true)
-    const actors = daily.children.filter(root => root.getObjectByName('Body')?.isSkinnedMesh)
-    const { groups, outfits } = terrain.world.config.scenery
-    const people = groups.flatMap(g => g.people)
-    Object.keys(outfits).forEach((key, i) => {
-      const actor = actors[people.findIndex(p => p.outfit === key)]
-      camera.position.copy(actor.position)
-      camera.position.z += 2
-      camera.position.y += 1
-      camera.lookAt(actor.position)
-      animate(0)
-      const root = clone(actor)
-      const skull = root.getObjectByName('head')
-      const chin = skull.getWorldPosition(new T.Vector3()).sub(root.position)
-      const frame = new T.Group()
-      renderer.setViewport(320 * (i % 4), h * (2 - Math.floor(i / 4)), 320, h)
-      renderer.setScissor(renderer.getViewport(new T.Vector4()))
-      frame.rotation.y = angle
-      stage.add(frame)
-      root.visible = true
-      root.rotation.set(0, 0, 0)
-      if (portrait) root.position.set(0, -chin.y - 0.10, -chin.z)
-      else root.position.set(0, -0.88, 0)
-      frame.add(root)
-      renderer.render(stage, lens)
-      root.getObjectByName('Body').skeleton.dispose()
-      stage.remove(frame)
+  window.contacts = () => {
+    const rubber = daily.getObjectByName('Rubber')
+    rubber.updateWorldMatrix(true, false)
+    const p = new T.Vector3()
+    const tires = [0.82, -0.82, 0.73, -0.73, 0.98, -0.98].map((z, i) => {
+      const x = i < 2 ? 1.67 : -1.67
+      const positions = rubber.geometry.attributes.position
+      let clearance = Infinity
+      for (let j = 0; j < positions.count; j++) {
+        p.fromBufferAttribute(positions, j)
+        if (Math.abs(p.x - x) > 0.48 || Math.abs(p.z - z) > 0.105) continue
+        p.applyMatrix4(rubber.matrixWorld)
+        clearance = Math.min(clearance, p.y - terrain.height(p.x, p.z))
+      }
+      return clearance
     })
-    renderer.setScissorTest(false)
-    return canvas.toDataURL()
+    const feet = {}
+    for (const root of daily.children) {
+      const body = root.getObjectByName('Body')
+      if (!body?.isSkinnedMesh) continue
+      for (let frame = 0; frame < (root.name === 'walk' ? 24 : 2); frame++) {
+        camera.position.copy(root.position)
+        camera.position.z += 2
+        camera.lookAt(root.position)
+        animate(1 / 24)
+        root.updateMatrixWorld(true)
+        const left = body.skeleton.getBoneByName('hand_l').getWorldPosition(new T.Vector3())
+        const right = body.skeleton.getBoneByName('hand_r').getWorldPosition(new T.Vector3())
+        if (left.distanceTo(right) > 1.32) throw Error('Arms extended in ' + root.name)
+        const positions = body.geometry.attributes.position
+        let gap = Infinity
+        for (let j = 0; j < positions.count; j++) {
+          if (positions.getY(j) > 0.1) continue
+          body.getVertexPosition(j, p).applyMatrix4(body.matrixWorld)
+          gap = Math.min(gap, p.y - terrain.height(p.x, p.z))
+        }
+        const bounds = feet[root.name] ??= [Infinity, -Infinity]
+        bounds[0] = Math.min(bounds[0], gap)
+        bounds[1] = Math.max(bounds[1], gap)
+      }
+    }
+    return { tires, feet }
   }
 
   window.crowd = () => {
@@ -83,6 +82,7 @@
     const people = scenery.groups.flatMap(g => g.people)
     const actors = daily.children.filter(root => root.getObjectByName('Body')?.isSkinnedMesh)
     const tracks = Object.values(terrain.world.tracks)
+    const blocked = new Set()
     for (const [i, actor] of people.entries()) {
       if (actor.clip === 'sit') continue
       const [a, b] = actor.at
@@ -90,18 +90,21 @@
       const steps = Math.max(1, Math.ceil(Math.hypot(a - c, b - d) * 5))
       for (let j = 0; j <= steps; j++) {
         const x = a + (c - a) * j / steps, z = b + (d - b) * j / steps
-        if (solid(x, z)) throw Error('Blocked route ' + i + ' at ' + [x, z])
+        if (solid(x, z)) blocked.add(i)
         if (tracks.some(line => streetDistance(line, x, z) < 1.9)) throw Error('Track intrusion ' + i)
-        if (!actor.to) continue
+        if (!actor.to && era !== '1930') continue
         for (const other of people) {
           if (actor !== other && streetDistance([other.at, other.to ?? other.at], x, z) < 0.59)
-            throw Error('Routes overlap at ' + [x, z])
+            blocked.add(i + ' overlaps ' + people.indexOf(other))
         }
       }
     }
+    if (blocked.size) throw Error('Blocked routes: ' + [...blocked].join(', '))
     const tris = actors.map(root => root.getObjectByName('Body').geometry.index.count / 3)
     const samples = []
-    const views = [[-330, 281, 51, 47], [-374, 136, 0, 50], [-640, -324, -32, -7], [646, 705, 0, 8], [0, 0, 0, 1]]
+    const views = era === '1930' ? [[54, 306, -30, -26], [24, 282, 1, -8], [-330, 281, 51, 47],
+      [-370, 191, -7, -3], [-374, 136, 0, -28], [-144, 69, 15, 9], [646, 705, 0, 8], [900, 0, 0, 1]]
+      : [[-330, 281, 51, 47], [-374, 136, 0, 50], [-640, -324, -32, -7], [646, 705, 0, 8], [0, 0, 0, 1]]
     for (const [x, z, dx, dz] of views) {
       camera.position.set(...point([x, z, 1.65]))
       camera.lookAt(...point([x + dx, z + dz, 1.5]))
@@ -121,7 +124,7 @@
   window.gates = () => {
     const masonry = scene.children.filter(mesh => mesh.isInstancedMesh && mesh.name !== 'vegetation')
     const courts = terrain.world.buildings.filter(b => b.court)
-    for (const { id, at: [x, z], bearing, court: { front } } of courts) {
+    for (const { id, at: [x, z], bearing, court: { front, gate } } of courts) {
       const s = Math.sin(bearing), c = Math.cos(bearing)
       const a = x - s * front, b = z + c * front
       const base = terrain.height(a, b)
@@ -131,7 +134,9 @@
         return ray.intersectObjects(masonry, false).length > 0
       }
       if (solid(a, b) || hit(0, 1.68) || hit(0, 3.6)) throw Error(id + ' blocked arch')
-      if (!hit(-1.2, 3.8) || !hit(1.2, 3.8) || !hit(0, 4.3)) throw Error(id + ' incomplete arch')
+      const shoulder = gate / 2 - 0.2
+      if (!hit(-shoulder, 3.8) || !hit(shoulder, 3.8) || !hit(0, 2.53 + gate / 2 + 0.15))
+        throw Error(id + ' incomplete arch')
     }
     return courts.length
   }

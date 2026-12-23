@@ -20,7 +20,7 @@ export function portrait({ attach, panel, joint }: Tailoring, outfit: Scenery['o
     if (row === 6 && col > 0 && col < 3) return shade
     return skin
   }, ({ point, angle, row }) => {
-    if (hat === 'keffiyeh' && row >= 8) {
+    if ((hat === 'keffiyeh' || hat === 'headscarf') && row >= 8) {
       point.z *= 0.78
       point.x *= 0.88
     }
@@ -36,7 +36,7 @@ export function portrait({ attach, panel, joint }: Tailoring, outfit: Scenery['o
     [87, 10, 12, 94], [121, 8, 5, 89]], 8, row => row < 1 ? shade : skin)
   attach('head', nose)
   for (const side of [-1, 1]) {
-    if (hat !== 'keffiyeh') attach('head', oval(12, 24, 14).translate(side * 80, 86, -8), skin)
+    if (hat !== 'keffiyeh' && hat !== 'headscarf') attach('head', oval(12, 24, 14).translate(side * 80, 86, -8), skin)
     const eye = (shape: T.BufferGeometry, x: number, y: number, z: number, tint: T.ColorRepresentation) =>
       attach('face', shape.rotateY(side * 0.29).translate(side * x, y - 72, z - 115), tint)
     eye(oval(16, 6.5, 6), 33, 105, 83, 0xc9b7a0)
@@ -65,12 +65,32 @@ export function portrait({ attach, panel, joint }: Tailoring, outfit: Scenery['o
       point.z -= 6
     })
     attach('head', folds)
+  } else if (hat === 'pith') {
+    const helmet = panel([[142, 161, 186], [148, 163, 187], [161, 111, 132],
+      [174, 112, 131], [196, 106, 126], [229, 80, 97], [246, 38, 52], [249, 0, 0]],
+    20, row => row === 0 || row === 3 ? deep : linen,
+    ({ point, row, angle }) => {
+      point.z -= 7
+      if (row < 2) point.y -= 13 * Math.cos(angle) ** 2
+    })
+    attach('head', helmet)
+    attach('head', new T.SphereGeometry(1, 8, 4).scale(14, 6, 14).translate(0, 252, -7), deep)
+  } else if (hat === 'felt') {
+    const felt = panel([[146, 142, 165], [150, 143, 167], [158, 93, 112],
+      [165, 92, 111], [184, 91, 109], [233, 81, 99], [243, 54, 74], [245, 0, 0]],
+    20, row => row === 3 || row === 4 ? dark : linen, ({ point, angle, row }) => {
+      point.z -= 7
+      if (row > 4) point.y -= 12 * Math.cos(angle * 2) ** 2
+    })
+    attach('head', felt)
   } else {
     const hood = panel([[-184, 228, 211], [-87, 210, 181], [-42, 163, 147], [22, 119, 128],
       [122, 99, 123], [146, 97, 116], [156, 100, 117], [158, 103, 120],
       [168, 103, 120], [170, 99, 117], [174, 100, 117], [176, 103, 120],
       [186, 103, 120], [188, 101, 118], [193, 98, 114], [222, 81, 98], [239, 40, 58], [242, 0, 0]],
-    12, row => [7, 8, 11, 12].includes(row) ? dark : [0, 6, 13].includes(row) ? deep : linen,
+    12, row => hat === 'headscarf'
+      ? [0, 6, 13].includes(row) ? deep : linen
+      : [7, 8, 11, 12].includes(row) ? dark : [0, 6, 13].includes(row) ? deep : linen,
     ({ point, angle, row, width, depth }) => {
       if (row < 5) {
         const opening = [0.51, 0.63, 0.69, 0.77, 0.63][row]

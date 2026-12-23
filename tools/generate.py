@@ -180,8 +180,9 @@ def mandate_1930():
     world["era"] = "1930"
     world["cameras"] = [c for c in read_layer("cameras") if c["public"] and c["era"] == "1930"]
     config = world["config"]
-    del config["train"], config["gardenBirds"]
-    config["silent"] = True
+    del config["train"]
+    config["gardenBirds"] = changes["gardenBirds"]
+    config["marketVoices"] = changes["marketVoices"]
     config["railway"]["lifted"] = True
     config["models"]["fountain"] = "allenby.glb"
     del config["models"]["gardener"], config["models"]["cloth"]
@@ -189,7 +190,7 @@ def mandate_1930():
     for key in ("carriage", "donkey", "clothShop", "railwayHouse"):
         del scenery[key]
     del scenery["garden"]["gardener"]
-    scenery.update(groups=[], outfits={}, stalls=[], ottomanFlag=False)
+    scenery.update(changes["scenery"], ottomanFlag=False)
     for row in scenery["treeRows"]:
         row["height"] += 1.6
     scenery["treeRows"].extend(changes["treeRows"])

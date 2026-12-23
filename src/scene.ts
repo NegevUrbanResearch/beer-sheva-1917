@@ -83,26 +83,29 @@ export async function createEraLayer(renderer: T.WebGLRenderer, era: string) {
   const { height, world } = terrain
   const { models } = world.config
   const model = (path: string) => loader.loadAsync('./' + path)
-  const [annex, gardener, fountain, cloth, coach, donkey, person] = await Promise.all([
+  const { lorry } = world.config.scenery
+  const [annex, gardener, fountain, cloth, coach, donkey, person, truck] = await Promise.all([
     model(models.annex), models.gardener ? model(models.gardener) : undefined,
     model(models.fountain), models.cloth ? model(models.cloth) : undefined,
     world.config.scenery.carriage ? model(models.carriage) : undefined,
     world.config.scenery.donkey ? model(models.donkey) : undefined,
     world.config.scenery.groups.length ? model(models.person) : undefined,
+    lorry ? model(lorry.model) : undefined,
   ])
   const materials = new Set<T.Material>()
   function collect(material: T.Material | T.Material[]) {
     if (Array.isArray(material)) material.forEach(m => materials.add(m))
     else materials.add(material)
   }
-  for (const glb of [annex, gardener, fountain, cloth, coach, donkey, person]) {
+  for (const glb of [annex, gardener, fountain, cloth, coach, donkey, person, truck]) {
     glb?.scene.traverse(node => {
       if (node instanceof T.Mesh) collect(node.material)
     })
   }
   world.tracks = railPaths(world.tracks)
   const { sky: updateLandscape, groundMaterial, textures } = landscape(scene, terrain)
-  const wall = structures(scene, terrain, annex.scene, cloth?.scene)
+  const daily = new T.Group()
+  const wall = structures(scene, daily, terrain, annex.scene, cloth?.scene)
   const { floor, main, route } = railway(scene, world, height, groundMaterial)
   const { obstacle, gravel } = planting(scene, terrain, gardener?.scene, fountain.scene, cloth?.scene.position, main)
   function sky(lens: T.PerspectiveCamera) {
@@ -111,13 +114,12 @@ export async function createEraLayer(renderer: T.WebGLRenderer, era: string) {
     for (const tile of gravel)
       tile.visible = lens.view?.enabled || !tile.boundingSphere || tile.boundingSphere.distanceToPoint(lens.position) < reach
   }
-  const daily = new T.Group()
   if (gardener) daily.add(gardener.scene)
   if (cloth) daily.add(cloth.scene)
-  const parked = carriage(daily, terrain, coach?.scene, donkey?.scene)
+  const parked = carriage(daily, terrain, coach?.scene, donkey?.scene, truck?.scene)
   const stalls = street(daily, terrain)
   const ground = (x: number, z: number) => floor(x, z, height(x, z))
-  const residents = person && pedestrians(daily, ground, world.config.scenery, person)
+  const residents = person && pedestrians(daily, ground, world.config.scenery, person, era === '1930' ? height : undefined)
   const trains = service(daily, route, world)
   scene.add(daily)
   if (!renderer.shadowMap.enabled) {

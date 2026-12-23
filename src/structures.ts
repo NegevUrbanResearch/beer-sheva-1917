@@ -34,7 +34,7 @@ export class Batch {
     this.colors.push(new T.Color(color))
   }
 
-  draw(scene: T.Scene, cast = true) {
+  draw(scene: T.Object3D, cast = true) {
     const batch = new T.InstancedMesh(this.geometry, this.material, this.matrices.length)
     this.matrices.forEach((matrix, i) => {
       batch.setMatrixAt(i, matrix)
@@ -66,7 +66,7 @@ function local(parts: Batch, x: number, y: number, z: number, a: number) {
 const stone = [0xc1a282, 0xbba084, 0xe0cdae, 0xc9ac85, 0xd7ba97, 0xd3b994]
 const wood = [0x80634a, 0x8d7050, 0x566863, 0x855f47, 0x61513e]
 
-function buildingParts() {
+function buildingParts(era: string) {
   const masonry = surface('stone')
   const solid = (shape: T.Shape) =>
     new T.ExtrudeGeometry(shape, { depth: 1, bevelEnabled: false }).translate(0, 0, -0.5)
@@ -76,6 +76,7 @@ function buildingParts() {
   spandrel.absarc(0, 0, 0.5, Math.PI, 0, true)
   spandrel.lineTo(0.5, 0.5).lineTo(-0.5, 0.5)
   return {
+    shelves: era === '1930' ? new Batch() : undefined,
     walls: new Batch(new T.BoxGeometry(), masonry),
     gables: new Batch(solid(gable).rotateY(Math.PI / 2), masonry),
     spandrels: new Batch(solid(spandrel), masonry),
@@ -245,6 +246,29 @@ function clothShelves(face: Face, boards: Face, edge: number) {
     for (let j = 0; j < 4 - i % 3; j++)
       face(dyes[(i * 2 + j) % dyes.length], -0.48 + 0.013 * j, y + 0.065 + 0.084 * j, edge - 0.5,
         0.44 - 0.012 * j, 0.086, 0.31)
+  }
+}
+
+function shopShelves(shelf: Face, { u, edge, top, width, shutter }: Bay, bay: number) {
+  for (let i = -2; i <= 2; i++) {
+    const angle = i * Math.PI / 6
+    shelf(shutter, u - Math.sin(angle) * width / 4, top + Math.cos(angle) * width / 4,
+      edge - 0.28, 0.045, width / 2, 0.09, angle)
+  }
+  const cloth = [0xb6905d, 0x8d4737, 0x425855, 0x784337, 0xb6a383, 0x776040]
+  for (const side of [-1, 1])
+    shelf(0x644733, u + side * 0.79, 1.02, edge - 0.47, 0.065, 2.19, 0.41)
+  for (let row = 0; row < 4; row++) {
+    const y = 0.39 + row * 0.49
+    shelf(0x8a6544, u, y, edge - 0.47, 1.53, 0.046, 0.4)
+    for (let col = -1; col <= 1; col++) {
+      const n = 1 + col + bay * 5 + row * 3
+      const x = u + col * 0.49
+      if (n % 5 === 0) continue
+      for (let i = 0; i < 2 + n % 3; i++)
+        shelf(cloth[(n + i) % cloth.length], x + 0.012 * i, y + 0.072 + i * 0.096, edge - 0.46 + 0.015 * i,
+          0.44 - 0.014 * i, 0.096, 0.34)
+    }
   }
 }
 
@@ -541,7 +565,11 @@ function build(b: Building, y: number, parts: Parts, scenery: Scenery) {
         kind: frontage ? shopKind : door ? 'door' : 'window',
       }
       const openShop = joinery(face, boards, bay, rng)
-      if (!openShop || shopfront) continue
+      if (!openShop) continue
+      if (shopfront) {
+        if (parts.shelves) shopShelves(local(parts.shelves, x, baseY, z, angle), bay, i)
+        continue
+      }
       if (firstShop) shopBrackets(face, bay)
       if (bay.kind === 'cloth') {
         clothShelves(face, boards, edge)
@@ -699,10 +727,10 @@ function enclosure(
   }
 }
 
-export function structures(scene: T.Scene, { world, height }: Terrain, annex: T.Group, cloth?: T.Group) {
+export function structures(scene: T.Scene, daily: T.Group, { world, height }: Terrain, annex: T.Group, cloth?: T.Group) {
   const { scenery } = world.config
   const { annex: plan, clothShop, counterOffset } = scenery
-  const parts = buildingParts()
+  const parts = buildingParts(world.era)
   const { walls, detail, timber, sacks, limestone } = parts
   const footprints: ((x: number, z: number) => boolean)[] = []
   for (const b of world.buildings) {
@@ -792,5 +820,6 @@ export function structures(scene: T.Scene, { world, height }: Terrain, annex: T.
   detail.draw(scene)
   parts.gables.draw(scene)
   parts.spandrels.draw(scene)
+  parts.shelves?.draw(daily)
   return (x: number, z: number) => footprints.some((hit) => hit(x, z))
 }

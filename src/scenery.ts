@@ -3,9 +3,10 @@ import { z } from 'zod'
 const point = z.tuple([z.number(), z.number()])
 const segment = z.tuple([point, point])
 const color = z.string().regex(/^#[a-f0-9]{6}$/i)
+export const model = z.string().regex(/^[a-zA-Z0-9_/-]+\.glb$/)
 const outfit = z.object({
-  coat: z.enum(['robe', 'cloak', 'vest', 'shirt']),
-  hat: z.enum(['fez', 'turban', 'keffiyeh']),
+  coat: z.enum(['robe', 'cloak', 'vest', 'shirt', 'uniform-shorts', 'uniform-trousers', 'suit', 'dress', 'patterned-dress']),
+  hat: z.enum(['fez', 'turban', 'keffiyeh', 'pith', 'felt', 'headscarf']),
   hair: z.enum(['beard', 'mustache', 'shaven']),
   hairColor: color, cloth: color, trousers: color, sash: color, skin: color, linen: color,
   carry: z.enum(['parcel', 'jug']).optional(),
@@ -57,10 +58,12 @@ export const scenerySchema = z.object({
   courtBeds: z.array(point),
   courtShrubs: z.array(z.number()),
   carriage: z.object({ at: point, angle: z.number() }).optional(),
+  lorry: z.object({ at: point, angle: z.number(), model }).optional(),
   donkey: z.object({ at: point, angle: z.number() }).optional(),
   stalls: z.array(z.object({
-    kind: z.enum(['grain', 'cafe', 'fruit', 'rugs', 'crates', 'potter', 'bundles', 'rolls', 'produce']),
+    kind: z.enum(['grain', 'cafe', 'fruit', 'rugs', 'crates', 'potter', 'bundles', 'rolls', 'produce', 'scales']),
     building: z.string(), offset: z.number(),
+    yard: z.object({ depth: z.number(), turn: z.int().min(0).max(3) }).optional(),
   })),
   outfits: z.record(z.string(), outfit),
   groups: z.array(z.object({ district: z.string(), people: z.array(actor).min(1) })),

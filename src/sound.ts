@@ -7,7 +7,7 @@ type Voice = { source: AudioBufferSourceNode; panner: PannerNode; gain: GainNode
 
 function play(camera: Camera, { world, height }: Terrain, locomotive?: Object3D) {
   const context = new AudioContext({ sampleRate: 24000 })
-  const { gardenBirds, scenery } = world.config
+  const { gardenBirds, marketVoices, scenery } = world.config
   const volume = new GainNode(context, { gain: 0 })
   volume.connect(context.destination)
   const voices = new Map<Recording, Voice[]>()
@@ -66,7 +66,10 @@ function play(camera: Camera, { world, height }: Terrain, locomotive?: Object3D)
     const z = points.reduce((sum, p) => sum + p[1], 0) / points.length
     loop('garden', near, far).locate(x, height(x, z) + perch, z)
   }
-  if (scenery.stalls.length) {
+  if (marketVoices) {
+    for (const [i, { at: [x, z], height: voiceHeight, near, far }] of marketVoices.entries())
+      loop('market', near, far, 1, i / marketVoices.length).locate(x, height(x, z) + voiceHeight, z)
+  } else if (scenery.stalls.length) {
     const { points } = byId(world.roads, scenery.marketRoad)
     const stalls = points.slice(1, 5)
     for (const [i, [x, z]] of stalls.entries())

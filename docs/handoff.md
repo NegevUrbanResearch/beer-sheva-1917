@@ -4,7 +4,7 @@ Entry points: [AGENTS.md](../AGENTS.md) (guardrails & thread-stop rules) · [roa
 
 ## Current State Summary
 
-Milestone 4A-1b is complete locally on `codex/spring-1917`. The timeline switches between Spring 1917 and British Mandate Beer Sheva around 1930. Open `?era=1930` for Allenby Garden. The 1930 town has 345 building records, 40 roads, 15 Places, and six dated photo comparisons. It has no train, street activity, or sound. Early 1948 and Today remain disabled.
+Milestone 4A-2 is complete locally on `codex/spring-1917`. The timeline switches between Spring 1917 and British Mandate Beer Sheva around 1930. Open `?era=1930` for Allenby Garden. The 1930 town has 345 building records, 40 roads, 15 Places, and six dated photo comparisons. It now has 78 people, a parked lorry and opt-in sound. The railway stays closed. Early 1948 and Today remain disabled.
 
 Spring 1917 retains its 4 km square terrain, 34 roads, 16 scans, running train, 54 people, nine market displays, loaded donkey, and five field recordings. The mosque faces south. The Serai retains the 15 m garden cut based on the May 1918 aerial. The Governor's Residence and the gabled house across the garden are separate buildings.
 
@@ -12,11 +12,27 @@ The [published viewer](https://negevurbanresearch.github.io/beer-sheva-1917/) re
 
 ## Immediate Next Steps
 
-Start **Milestone 4A-2** with the [kickoff prompt](next-thread.md) and [roadmap](roadmap.md). Add 1930 activity, wardrobe, market displays, vehicles, and sound. Keep the post-1942 Tegart aerials and 1947 garden for 4B. See `archives/mandate/README.md`. Preserve `output/phase3b-listening`, `output/4a1-final`, and `output/4a1b-final`. Write to `output/4a2-final`.
+Start **Milestone 4B-1** with the [kickoff prompt](next-thread.md) and [roadmap](roadmap.md). Model the physical town before the British withdrawal in May 1948. Keep the 1948 market crowd, vehicles and sound for 4B-2. Leave Today disabled. Preserve the earlier evidence folders, including `output/4a2-final`. Write to `output/4b1-final`.
 
 ## Important Context
 
 The survey controls the main line. The 200 m east-west registration gap remains.
+
+### Milestone 4A-2 evidence
+
+Open the [local gallery](../output/4a2-final/index.html) or enter `?era=1930`. In **Map**, choose **Market khan** for the street frontage or **Inside the khan** for the canopy. Turn on **Town sounds** to hear the market or ride to the wells for hoofbeats.
+
+**Street life.** The [1930 scene](../data/eras/1930.json) places 23 people at the khan, 18 on Market Street and nine in Allenby Garden. The mosque, civic quarter and railway-side blocks each have eight. Four more approach the wells. The 78 figures share the CC0 human rig and five clips. The two seated customers wear suits. The long skirts can cross the boots in the unused seated pose. Exact colors, garment patterns, identities, routes and market density are illustrative.
+
+**Market.** Nine street displays and 22 khan displays share one mesh. The shop bays have recessed shelves and timber fanlights. The yard includes a balance, produce baskets, ceramic jars, sacks, crates and carpets. The [Matson market photograph](https://www.loc.gov/item/2019710779/) of 18 January 1940 guided the dark drapery and balance. The scene borrows those details from a later market day. The model uses no post-1942 fortress or 1947 garden imagery.
+
+**Lorry.** The period models checked had unsuitable or unverifiable licenses. [The Blender generator](../tools/lorry.py) builds an original CC0 late-1920s commercial lorry. Its dimensions are 5.41 × 2.28 × 2.42 m. The make, color and location are conjectural. The [credits](../public/THIRD_PARTY.txt) give the build command, sources, rights and hashes. The six tire contacts lie on one plane beside the khan. Tests check the road boundary, pedestrian clearance, building footprints and exported mesh in the viewer.
+
+**Sound.** Six market sources, one garden source and Ride share three existing CC0 recordings. Sound starts off. The 1930 viewer hides train controls and loads no train, steam or whistle. The former station is quiet. Chrome verified mute, movement and disposal at 1440 × 900 and in 390 × 844 touch emulation. Each size completed ten live switches and ten fixture switches. No outgoing scene buffers, vertex arrays, uploaded textures or audio objects remained. The renderer shared five textures, three framebuffers and twelve programs.
+
+**Geometry and comparisons.** The goods yard has irregular rubble and scrub. Stone courses cover the existing dock face between its supports. The courses and rubble use the ground-detail layer, which the structural pass omits. The crowd, lorry, displays and shelf contents use the activity layer. All six structural PNGs, overlays and score files match `output/4a1b-final/1930` byte for byte. All 16 Spring sets match `output/phase3b-listening`. The four Spring bundle hashes are unchanged. Only two garden-mosque pixels and three fountain pixels varied in the final Spring normal captures, each by one channel level. See [the comparison report](../output/4a2-final/parity.txt).
+
+**Checks.** Generation, 1930 thumbnails, production build, both npm suites, standalone era switching, sound, both life and wardrobe runs, the eight-stop khan walk and both photo runs passed. The 1930 life check probes 24 courtyard gates. It checks routes at intervals of at most 20 cm and tests for outstretched arms and ground contact in sampled poses. The lowest shoe and all tire contacts are within 1 mm of the road. Culling keeps the 140 m limit. All 22 visible actors moved at the khan approach and none moved at the remote test point. See [the verification notes](../output/4a2-final/verification.md).
 
 ### Milestone 4A-1b evidence
 
@@ -261,6 +277,8 @@ The photo overlays and station views show the local 2F baseline preserved in Pha
 
 ## Known Open Items
 
+- **Allenby Garden.** The optional timber pergola remains unmodeled. Check its footprint against the garden paths and cameras before adding it.
+
 - **1930 photos.** The bust likeness and orientation, southern approach and near edge of the Hebron road remain approximate. Keep the 1938 livestock fence separate from the 1930 plan.
 - **1930 layout.** A4, individual roof outlines, and the two warehouse identities remain uncertain.
 - **1938 aerial.** The road fork and market foreground still differ. Avoid backdating later construction to improve the score.
@@ -295,9 +313,10 @@ The photo overlays and station views show the local 2F baseline preserved in Pha
 - `npm run test:browser` builds and checks both eras, Places, overlays, and switching. Set `BR7_OUTPUT` to a fresh directory for screenshots.
 - Run `npm run generate` to compile both bundles. The two existing plan overlays are in `output/4a1-final/plans`. The default `tools/mandate_plan.py` output would overwrite them.
 - After building, run `node tools/exploration.mjs` for draw calls and memory. Use `node tools/thumbnails.mjs 1930` after visible changes to that era, then rebuild.
-- `node tools/walk.mjs --mandate dist output/4a2-final/1930/walk` checks the khan arch, posts, and yard.
-- `python tools/photo_diff.py --era 1930 --out output/4a2-final/1930 --baseline output/4a1b-final/1930 --activity` checks the six Mandate views.
+- `node tools/walk.mjs --mandate dist output/check/1930/walk` checks the khan arch, posts, and yard.
+- `python tools/photo_diff.py --era 1930 --out output/check/1930 --baseline output/4a2-final/1930` checks the six Mandate views.
 
+- `node tools/life.mjs --mandate output/check/1930/life` checks 1930 routes, movement, heights and tire contacts. Run `node tools/wardrobe.mjs --era 1930 output/check/1930/wardrobe` for the 12 outfits and pose sheets.
 - `node tools/eras.mjs` reruns the production timeline and disposal checks included in `npm run test:browser`.
 - `python tools/photo_diff.py --era 1917 --out output/listening-repeat --baseline output/phase3b-listening` checks unchanged views. It requires identical structural PNGs, overlays, and scores and allows one color level of normal render variation. Add `--activity` only for intentional activity changes. It writes difference masks while still requiring identical structural renders, overlays and scores.
 - `node tools/walk.mjs --breeze` checks the civic walk, cloth motion, pause and resume, and reduced motion. `node tools/walk.mjs --edges` checks collision sliding.

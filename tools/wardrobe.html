@@ -1,0 +1,72 @@
+<!doctype html>
+<base href="/">
+<link rel="icon" href="data:,">
+<canvas></canvas>
+<script type="module">
+  import * as T from 'three'
+  import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
+  import { clone } from 'three/addons/utils/SkeletonUtils.js'
+  import { dress } from '/src/wardrobe.ts'
+  import { createRenderer } from '/src/scene.ts'
+  import spring from '/data/eras/1917.json'
+  import mandate from '/data/eras/1930.json'
+
+  const era = new URLSearchParams(location.search).get('era') ?? '1917'
+  const outfits = era === '1930' ? mandate.scenery.outfits : spring.scenery.outfits
+  const model = await new GLTFLoader().loadAsync('/person.glb')
+  const base = model.scene.getObjectByName('Body')
+  const canvas = document.querySelector('canvas')
+  const renderer = createRenderer(canvas)
+  const stage = new T.Scene()
+  stage.background = new T.Color('#c3bbad')
+  const light = new T.DirectionalLight(0xffecd3, 2.5)
+  light.position.set(-4, 5, 5)
+  stage.add(light, new T.HemisphereLight(0xf2f7ff, 0xf1c3a2, 1.75))
+  const material = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, side: T.DoubleSide })
+  const actors = Object.entries(outfits).map(([name, outfit]) => {
+    const root = clone(model.scene)
+    const body = root.getObjectByName('Body')
+    body.geometry = dress(base, outfit)
+    body.material = material
+    const mixer = new T.AnimationMixer(root)
+    const clips = Object.fromEntries(model.animations.map(clip => [clip.name, mixer.clipAction(clip)]))
+    stage.add(root)
+    return { name, root, body, mixer, clips }
+  })
+
+  window.wardrobe = (angle, portrait, clip = 'idle', time = 0.47) => {
+    const width = portrait ? 0.52 : 1.25
+    const height = portrait ? 0.52 : 2.14
+    const h = Math.round(320 * height / width)
+    const rows = Math.ceil(actors.length / 4)
+    const lens = new T.OrthographicCamera(-width / 2, width / 2, height / 2, -height / 2, 0.01, 20)
+    lens.position.z = 5
+    renderer.setSize(1280, rows * h)
+    renderer.setScissorTest(true)
+    actors.forEach(({ root }) => root.visible = false)
+    actors.forEach(({ root, mixer, clips }, i) => {
+      root.position.set(0, 0, 0)
+      root.rotation.set(0, 0, 0)
+      root.visible = true
+      mixer.stopAllAction()
+      clips[clip].reset().play()
+      mixer.setTime(time)
+      root.updateMatrixWorld(true)
+      const chin = root.getObjectByName('head').getWorldPosition(new T.Vector3())
+      if (portrait) root.position.set(0, -chin.y - 0.10, -chin.z)
+      else root.position.set(0, -0.87, 0)
+      root.rotation.y = angle
+      renderer.setViewport(320 * (i % 4), h * (rows - 1 - Math.floor(i / 4)), 320, h)
+      renderer.setScissor(renderer.getViewport(new T.Vector4()))
+      renderer.render(stage, lens)
+      root.visible = false
+    })
+    renderer.setScissorTest(false)
+    return canvas.toDataURL()
+  }
+  window.wardrobeInfo = {
+    era,
+    presets: actors.map(({ name, body }) => ({ name, triangles: body.geometry.index.count / 3 })),
+    clips: model.animations.map(clip => clip.name),
+  }
+</script>
