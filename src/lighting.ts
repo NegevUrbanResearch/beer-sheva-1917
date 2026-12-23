@@ -267,7 +267,7 @@ function lanterns({ world, height }: Terrain) {
     }
   }
   if (world.era === '1930' || world.era === '1948') {
-      addSpill(35, 290, 2.7, 7.5, 10)
+    addSpill(35, 290, 2.7, 7.5, 10)
   }
   if (world.config.tegart) {
     const { at: [x, z], bearing, depth } = world.config.tegart

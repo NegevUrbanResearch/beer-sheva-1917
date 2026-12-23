@@ -288,8 +288,9 @@ function direction(ctx: CanvasRenderingContext2D, x: number, y: number, yaw: num
 
 type Leader = { x: number; y: number; bx: number; by: number }
 
-function arrangeLabels(w: number, h: number, width: number, anchors: Point[], route: Point[]) {
-  const placed: Leader[] = []
+function arrangeLabels(
+  w: number, h: number, width: number, anchors: Point[], route: Point[], items: { dx: number; dy: number }[],
+) {
   const inset = width / 2 + 6
   const offset = width / 2 - 16
   function crosses({ x, y, bx, by }: Leader, u: number, v: number) {
@@ -298,16 +299,35 @@ function arrangeLabels(w: number, h: number, width: number, anchors: Point[], ro
     const dx = bx - x, dy = by - y
     return Math.abs((u - x) * dy - (v - y) * dx) <= inset * Math.abs(dy) + 25 * Math.abs(dx)
   }
-  return ([x, y]: Point, dx: number, dy: number) => {
-    let best = Infinity, bx = x + dx, by = y + dy
+  function straddles({ x, y, bx, by }: Leader, other: Leader) {
+    const side = (a: number, b: number) => (bx - x) * (b - y) - (by - y) * (a - x)
+    return side(other.x, other.y) * side(other.bx, other.by) <= 0
+  }
+  function intersects(a: Leader, b: Leader) {
+    return Math.max(a.x, a.bx) >= Math.min(b.x, b.bx) && Math.max(b.x, b.bx) >= Math.min(a.x, a.bx) &&
+      Math.max(a.y, a.by) >= Math.min(b.y, b.by) && Math.max(b.y, b.by) >= Math.min(a.y, a.by) &&
+      straddles(a, b) && straddles(b, a)
+  }
+  function position(i: number, placed: Leader[]) {
+    const { dx, dy } = items[i]
+    const anchor = anchors[i]
+    const [x, y] = anchor
+    const others = anchors.filter(point => point !== anchor).map(([a, b]) =>
+      ({ a, b, radius: Math.min(16, Math.hypot(a - x, b - y)) }))
+    let best = Infinity, bx = x + dx, by = y + dy, blocked = false
     for (let u = inset; u <= w - inset; u += 8) {
       for (let v = 28; v <= h - 28; v += 8) {
         const score = (u - x - dx) ** 2 + (v - y - dy) ** 2
         if (score >= best) continue
         if (placed.some(p => Math.abs(p.bx - u) < width + 6 && Math.abs(p.by - v) < 50)) continue
         const covered = anchors.some(([a, b]) => Math.abs(a - u) < inset + 4 && Math.abs(b - v) < 32)
-        const crossing = placed.some(p => crosses(p, u, v) || crosses({ x, y, bx: u, by: v }, p.bx, p.by))
-        const penalty = (covered ? 1e6 : 0) + (crossing ? 1e5 : 0)
+        const candidate = { x, y, bx: u, by: v }
+        const segment = [anchor, [u, v]]
+        const grazes = others.some(({ a, b, radius }) => streetDistance(segment, a, b) < radius)
+        const crossing = placed.some(p => crosses(p, u, v) || crosses(candidate, p.bx, p.by))
+        const intersectsLeader = placed.some(p => intersects(candidate, p))
+        const penalty = (covered ? 1e6 : 0) + (grazes ? 1e6 : 0) +
+          (crossing ? 1e5 : 0) + (intersectsLeader ? 1e5 : 0)
         if (score + penalty >= best) continue
         const clearance = Math.min(streetDistance(route, u - offset, v), streetDistance(route, u + offset, v))
         const cost = score + penalty + 100 * Math.max(0, 46 - clearance) ** 2
@@ -315,12 +335,28 @@ function arrangeLabels(w: number, h: number, width: number, anchors: Point[], ro
           bx = u
           by = v
           best = cost
+          blocked = penalty > 0
         }
       }
     }
-    placed.push({ x, y, bx, by })
-    return { x, y, bx, by }
+    return { line: { x, y, bx, by }, cost: best, blocked }
   }
+  function layout(order: number[]) {
+    const lines: Leader[] = []
+    let cost = 0, retry = -1
+    for (const i of order) {
+      const result = position(i, lines)
+      lines[i] = result.line
+      cost += result.cost
+      if (result.blocked && retry < 0) retry = i
+    }
+    return { lines, cost, retry }
+  }
+  const order = items.map((_, i) => i)
+  const initial = layout(order)
+  if (initial.retry < 0) return initial.lines
+  const alternate = layout([initial.retry, ...order.filter(i => i !== initial.retry)])
+  return alternate.cost < initial.cost ? alternate.lines : initial.lines
 }
 
 type MapControls = { signal: AbortSignal; eras: string[]; select: (era: string) => Promise<boolean> }
@@ -486,6 +522,7 @@ export function townMap(
       paint.fillText('↑ ' + t('north'), w - 27, 26)
       const metres = scale > 0.25 ? 200 : 500
       paint.fillRect(16, h - 14, metres * scale, 2)
+      paint.direction = document.dir === 'rtl' ? 'rtl' : 'ltr'
       paint.fillText(metres + ' ' + t('metres'), 16 + metres * scale / 2, h - 21)
       direction(paint, left + x * scale, top + z * scale, yaw, 0.72)
       return { data, canvas }
@@ -538,9 +575,8 @@ export function townMap(
       let layout = layouts.get(data)
       if (!layout) {
         const locations = items.map(item => project(item.at))
-        const position = arrangeLabels(w, h, items[0]?.button.offsetWidth ?? 0, [...locations, project([x, z])],
-          data.config.railway.lifted ? [] : route)
-        layout = items.map(({ dx, dy }, i) => position(locations[i], dx, dy))
+        layout = arrangeLabels(w, h, items[0]?.button.offsetWidth ?? 0, [...locations, project([x, z])],
+          data.config.railway.lifted ? [] : route, items)
         layouts.set(data, layout)
       }
       return layout.map((line, i) => {
