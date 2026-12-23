@@ -79,7 +79,7 @@ Run as two parallel waves off `main` using isolated `git worktree` branches (`1`
   - [x] Add 3-card **first-visit Walkthrough** (auto-opens once via `localStorage`, replayable, disabled `guided-tour` slot) and 2-tab **`?` Guide & Sources** dialog (moving permanent OSM credit off the main 3D HUD into Sources + Map footer).
   - [x] Rewrite all 47 Place descriptions and 29 photo captions into concise 1–2 sentence human-readable historical stories (stored in `data/i18n/{he,en}.json`).
 
-### Wave 2 (Built & Verified in Local Worktrees — Pending User Review & Merge)
+### Wave 2 (Complete & Merged on `main`, `c0d289a`)
 - **PR 3 · `feat/seamless-eras-evolution` (`ac3fc86`):**
   - [x] Stay-in-place instant era switching (keep `(x, z, yaw, pitch, mode)`, AGL in `fly`, lighting preset, collision nudge, preloaded GLBs/era payloads, persistent crossfading single `AudioContext` with 350 ms ramps, zero `#loading` flash).
   - [x] Live 60 FPS full-screen Map era scrubber (`1917 ↔ 1930 ↔ 1948`) and color-coded **"Changes / Evolution"** mode (Map + 3D Aerial with bilingual *"What changed & why"* story pins in `data/i18n/evolution-{he,en}.json`).
