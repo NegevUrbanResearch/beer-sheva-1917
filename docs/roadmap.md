@@ -100,6 +100,7 @@ Run as two parallel waves off `main` using isolated `git worktree` branches (`1`
 
 - [x] Add an optional carrot on a stick in Ride. T or the touch button raises the riding speed to 36 km/h and the sprint speed to 90 km/h. The horse catches the carrot when Turbo ends after at least 12 seconds of movement.
 - [x] Keep Turbo and earned riding time across era changes. Move the carrot into view from the horse's right eye, use recorded reactions and give the two sprints distinct hoofbeats.
+- [x] Keep moving across eras while a key or joystick is held. Preserve the horse’s stride and shorten the crossfade as speed increases.
 - [x] Build and publish the viewer automatically through GitHub Actions on pushes to `main`.
 
 ## Next development phase · Photo collaboration and spatial accuracy (planned)

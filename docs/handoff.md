@@ -16,7 +16,7 @@ Total calibrated archival comparisons: **33** (`16` / `8` / `9`). All three eras
 
 Full Phase 4 overnight logs and audit verdicts live in [overnight-report.md](overnight-report.md). Detailed Phase 1–3 measurements and verification logs are archived verbatim in [archive-phase1-3.md](archive-phase1-3.md).
 
-## Local viewer startup
+## Viewer startup
 
 The viewer downloads the three terrain datasets together, then builds and renders each era in order before entry. An era link still opens the requested year. Photo links and diagnostic captures prepare only that scene. If a secondary era fails, the viewer retries when the visitor selects it.
 
@@ -27,6 +27,8 @@ Use `npm run test:browser` to check language changes during loading, entry after
 ## Horse Turbo and publishing
 
 Horse Turbo is on `main`. In spring 1917, choose Market Street on the map. Press R, then T, and ride straight with W. Shift sprints. On touchscreens, tap the carrot while mounted.
+
+Keep holding W or the joystick while switching years. On touchscreens, tap a year with a second finger. Walking, running, riding and flying continue across prepared eras. The horse keeps its stride. The crossfade lasts 250 ms at rest, about 111 ms at 36 km/h and 61 ms at 90 km/h. Reduced motion skips the fade.
 
 The carrot hangs ahead and to the horse's right. Turn Turbo off early to see the horse follow it and snort. After 12 seconds of movement in Turbo, the horse gets the carrot and the empty string swings back. Standing still and pushing against a wall do not count. Switching eras preserves Turbo and the time earned. Reduced motion uses still poses.
 

@@ -7,6 +7,13 @@ export const endings = {
 } as const
 export type Turbo = { phase: 'off' | 'offer' | keyof typeof endings; time: number; ridden: number }
 
+export function ridingMotion() {
+  return {
+    stride: 0, time: 0, lean: 0, lastYaw: undefined as number | undefined,
+    phase: 'off' as Turbo['phase'], extension: 0, start: 0, drag: 0, swing: 0,
+  }
+}
+
 type Section = [x: number, y: number, distance: number, halfWidth: number, radius: number]
 
 export function mount(camera: T.PerspectiveCamera) {
@@ -121,30 +128,30 @@ export function mount(camera: T.PerspectiveCamera) {
   root.name = 'mount'
   const ears = position.array.slice(firstEar * 3)
   const muzzle = new T.Vector3(), grip = new T.Vector3()
-  let time = 0, lean = 0, lastYaw = camera.rotation.y
-
-  let phase: Turbo['phase'] = 'off', extension = 0, start = 0, drag = 0, swing = 0
-  function update(dt: number, stride: number, speed: number, yaw: number, reduced: boolean, turbo: Turbo) {
+  function update(dt: number, ride: ReturnType<typeof ridingMotion>, speed: number, yaw: number, reduced: boolean, turbo: Turbo) {
+    const { stride } = ride
     const pace = reduced ? 0 : Math.min(speed / 5, 1)
-    const turn = T.MathUtils.clamp((yaw - lastYaw) / Math.max(dt, 0.001), -2, 2)
-    lastYaw = yaw
-    lean = reduced ? 0 : T.MathUtils.damp(lean, turn * 0.032, 6, dt)
+    const turn = T.MathUtils.clamp((yaw - (ride.lastYaw ?? yaw)) / Math.max(dt, 0.001), -2, 2)
+    ride.lastYaw = yaw
+    ride.lean = reduced ? 0 : T.MathUtils.damp(ride.lean, turn * 0.032, 6, dt)
     const gallop = T.MathUtils.smoothstep(speed, 6, 13)
     head.rotation.x = pace * T.MathUtils.lerp(0.011 * Math.sin(stride - 0.6), 0.017 * Math.sin(stride * 0.5), gallop)
     const framing = Math.tan(camera.fov * Math.PI / 360) / Math.tan(65 * Math.PI / 360)
     root.scale.set(1, framing, 1).multiplyScalar(0.0025)
 
     const t = turbo.time
-    if (phase !== turbo.phase) {
-      start = extension
-      phase = turbo.phase
+    if (ride.phase !== turbo.phase) {
+      ride.start = ride.extension
+      ride.phase = turbo.phase
     }
+    const { phase, start, lean } = ride
     const { smoothstep } = T.MathUtils
     const offer = phase === 'offer', bite = phase === 'bite'
-    if (offer) extension = T.MathUtils.lerp(start, 1, smoothstep(t, 0, 0.66))
-    else if (bite) extension = 1 - smoothstep(t, 0.71, endings.bite.duration)
-    else if (phase === 'withdraw') extension = start * (1 - smoothstep(t, 0, 0.68))
-    else extension = 0
+    if (offer) ride.extension = T.MathUtils.lerp(start, 1, smoothstep(t, 0, 0.66))
+    else if (bite) ride.extension = 1 - smoothstep(t, 0.71, endings.bite.duration)
+    else if (phase === 'withdraw') ride.extension = start * (1 - smoothstep(t, 0, 0.68))
+    else ride.extension = 0
+    const { extension } = ride
     const bitten = t - endings.bite.cue
     const catchUp = bite && !reduced ? smoothstep(bitten, -0.28, 0) * (1 - smoothstep(bitten, 0, 0.21)) : 0
     const attempt = offer && !reduced ? Math.max(0, Math.cos((t - 0.82) * 1.3)) ** 20 : 0
@@ -157,20 +164,20 @@ export function mount(camera: T.PerspectiveCamera) {
     head.rotation.y = tilt * 0.75 - 0.043 * attention - 0.035 * reach - 0.11 * loss - 0.084 * catchUp
     head.position.z = -6 * reach
     stick.visible = reduced ? offer || bite : extension > 0
-    time = reduced ? 0 : time + dt
-    drag = reduced ? 0 : T.MathUtils.damp(drag, speed, 3.8, dt)
+    ride.time = reduced ? 0 : ride.time + dt
+    ride.drag = reduced ? 0 : T.MathUtils.damp(ride.drag, speed, 3.8, dt)
     if (stick.visible) {
       const away = reduced ? 0 : 1 - extension
-      const sway = 0.075 * Math.sin(time * 4.7) - 1.3 * lean
+      const sway = 0.075 * Math.sin(ride.time * 4.7) - 1.3 * lean
       const bob = pace * Math.sin(stride * 0.5)
       const tug = bite && bitten >= 0 && !reduced ? Math.sin(bitten * 20) * Math.exp(-bitten * 5) : 0
       const sweep = Math.min(147, 76 + 43 * camera.aspect)
       stick.position.set(49 + sweep * away + 5 * attempt,
         -17 - 126 * away ** 2 + bob + 8 * tug + 6 * attempt, -208 - 3 * attempt)
       const pull = (offer ? 0.38 : -0.58) * Math.sin(away * Math.PI)
-      swing = reduced ? 0 : T.MathUtils.damp(swing, pull, 12, dt)
-      string.rotation.z = reduced ? 0 : (sway + tug * 0.45 + swing) * (1 - catchUp)
-      string.rotation.x = reduced ? 0 : -0.012 * (speed - drag) - 0.005 * drag + 0.044 * bob
+      ride.swing = reduced ? 0 : T.MathUtils.damp(ride.swing, pull, 12, dt)
+      string.rotation.z = reduced ? 0 : (sway + tug * 0.45 + ride.swing) * (1 - catchUp)
+      string.rotation.x = reduced ? 0 : -0.012 * (speed - ride.drag) - 0.005 * ride.drag + 0.044 * bob
       carrot.visible = !bite || bitten < 0
       carrot.rotation.z = -0.17 + sway * 0.42
       if (catchUp) {
@@ -178,8 +185,8 @@ export function mount(camera: T.PerspectiveCamera) {
         grip.set(0, -17, 0).applyQuaternion(carrot.quaternion).add(carrot.position).applyQuaternion(string.quaternion)
         stick.position.lerp(muzzle.sub(grip), catchUp)
       }
-    } else swing = 0
-    const flick = Math.sin(time * 2.1)
+    } else ride.swing = 0
+    const flick = Math.sin(ride.time * 2.1)
     const sway = 0.023 * pace * Math.cos(stride * 0.5)
     const left = 0.21 * Math.max(0, flick) ** 12 + sway
     const right = 0.21 * Math.max(0, -flick) ** 12 + sway

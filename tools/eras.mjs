@@ -717,7 +717,78 @@ async function journeys(browser, url, mobile) {
   assert.ok(await page.locator('#exit-changes').evaluate(button => button.hidden))
   await press('#tour-exit')
   assert.ok(await page.locator('#exit-changes').isHidden())
+  await press('.lighting input[value=day]')
+  await press('#open-map')
+  await press('#list [data-place=market]')
+  await press('#ride')
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await rideThroughEras(page, mobile)
+  await shot('turbo-across-eras')
   assert.equal(await page.evaluate(() => window.flashed), false)
-  console.log(viewport, 'Passed tour, pose, lighting, map previews, story pins and aerial overlays')
+  console.log(viewport, 'Passed tour, pose, lighting, map previews, story pins, aerial overlays and continuous Turbo riding')
   await page.close()
+}
+
+async function rideThroughEras(page, mobile) {
+  const position = () => page.locator('#scene').evaluate(el => JSON.parse(el.dataset.view))
+  const advance = async metres => {
+    const [x, , z] = await position()
+    await page.waitForFunction(([x, z, metres]) => {
+      const [a, , b] = JSON.parse(document.querySelector('#scene').dataset.view)
+      return Math.hypot(a - x, b - z) > metres
+    }, [x, z, metres], { timeout: 5000 })
+  }
+  await page.evaluate(() => {
+    window.fades = []
+    new MutationObserver(() => {
+      const fade = document.querySelector('#era-fade')?.getAnimations()[0]
+      if (fade) window.fades.push(fade.effect.getTiming().duration)
+    }).observe(document.querySelector('#timeline'), { childList: true })
+  })
+
+  const cdp = await page.context().newCDPSession(page)
+  const touch = (type, ...touchPoints) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints })
+  const center = async (selector, id) => {
+    const { x, y, width, height } = await page.locator(selector).boundingBox()
+    return { x: x + width / 2, y: y + height / 2, id }
+  }
+  const pad = mobile && await center('#stick', 1)
+  async function secondFinger(selector) {
+    const tap = await center(selector, 2)
+    await touch('touchStart', pad, tap)
+    await touch('touchEnd', tap)
+  }
+  if (mobile) {
+    await touch('touchStart', pad)
+    pad.y -= 45
+    await touch('touchMove', pad)
+    await secondFinger('#turbo')
+  } else {
+    await page.keyboard.press('t')
+    await page.keyboard.down('Shift')
+    await page.keyboard.down('w')
+  }
+  await advance(mobile ? 11 : 26)
+  for (const year of ['1930', '1948']) {
+    const selector = '#timeline button:text-is("' + year + '")'
+    if (mobile) await secondFinger(selector)
+    else await page.locator(selector).click()
+    await waitForEra(page, year)
+    assert.equal(await page.locator('#turbo').getAttribute('aria-pressed'), 'true')
+    await advance(5)
+  }
+  if (mobile) await touch('touchEnd')
+  else {
+    await page.keyboard.up('w')
+    await page.keyboard.up('Shift')
+  }
+  const fades = await page.evaluate(() => window.fades)
+  assert.equal(fades.length, 2)
+  for (const ms of fades) assert.ok(ms > 0 && ms < (mobile ? 150 : 90), 'Turbo fade in ms: ' + ms)
+  await page.locator('#era-fade').waitFor({ state: 'detached' })
+  await page.waitForTimeout(1200)
+  const [x, , z] = await position()
+  await page.waitForTimeout(250)
+  const [a, , b] = await position()
+  assert.ok(Math.hypot(a - x, b - z) < .1, 'Releasing the held control stops the horse')
 }

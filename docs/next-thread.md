@@ -1,11 +1,11 @@
-# Next session · Local viewer review
+# Next session · Phone review
 
-The local viewer now prepares all three eras before entry and shows a bilingual NUR loading screen. Physical phone testing remains open. Every push to `main` publishes the viewer through [GitHub Actions](../.github/workflows/pages.yml). Get explicit approval before pushing. The photo pilot still awaits approval.
+The bilingual NUR loading screen shows the city growing as the viewer prepares all three eras. Holding a movement control keeps the player moving across years, and the crossfade shortens with speed. Physical phone testing remains open. Every push to `main` publishes the viewer through [GitHub Actions](../.github/workflows/pages.yml). Get explicit approval before pushing. The photo pilot still awaits approval.
 
 ### Viewer review kickoff
 
 ```text
-Review the local NUR loader on main with me. Keep all changes local. No push or publication.
+Review the live NUR loading screen and Turbo era switches with me on a physical phone.
 ```
 
 ## 1917 photo collaboration status
