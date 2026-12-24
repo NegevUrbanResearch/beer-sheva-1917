@@ -831,11 +831,23 @@ try {
   assert.ok(await mobile.locator('#walkthrough').isHidden())
   assert.ok(await mobile.locator('html[lang="en"][dir="ltr"]').count(), 'Stored English without a URL override')
   await checkMount(mobile, true)
-  for (const query of ['?capture', '?photo=station&lang=he']) {
-    await mobile.goto(url + query)
-    await mobile.waitForSelector('#scene[data-view]')
-    assert.ok(await mobile.locator('#walkthrough').isHidden())
-  }
+  await mobile.goto(url + '?capture')
+  await mobile.waitForSelector('#scene[data-view]')
+  assert.ok(await mobile.locator('#walkthrough').isHidden())
+
+  const lastEra = Promise.withResolvers()
+  await mobile.route('**/eras/1948/ground.bin', async route => {
+    await lastEra.promise
+    await route.continue()
+  })
+  await mobile.goto(url + '?photo=station&lang=he')
+  await mobile.waitForSelector('#loading[data-era="1948"], #scene[data-view]')
+  assert.ok(await mobile.locator('#loading[data-era="1948"] #miniature').isVisible())
+  assert.ok(await mobile.locator('#loading .language').isVisible())
+  lastEra.resolve()
+  await mobile.waitForSelector('#scene[data-view]')
+  assert.equal(await mobile.locator('#scene').getAttribute('data-warm-eras'), '1917,1930,1948')
+  assert.ok(await mobile.locator('#walkthrough').isHidden())
   assert.ok(await mobile.locator('html[lang="he"][dir="rtl"]').count(), 'URL overrides storage')
   await checkScan(mobile, album.find(photo => photo.id === 'station'), he)
   await checkOverlay(mobile)
