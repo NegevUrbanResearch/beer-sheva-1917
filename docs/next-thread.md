@@ -1,6 +1,12 @@
-# Next session · 1917 photo collaboration
+# Next session · Local viewer review
 
-Horse Turbo is on `main`. Every push to `main` publishes the viewer through [GitHub Actions](../.github/workflows/pages.yml). The photo pilot still awaits approval.
+The local viewer now prepares all three eras before entry and shows a bilingual NUR loading screen. Physical phone testing remains open. Every push to `main` publishes the viewer through [GitHub Actions](../.github/workflows/pages.yml). Get explicit approval before pushing. The photo pilot still awaits approval.
+
+### Viewer review kickoff
+
+```text
+Review the local NUR loader on main with me. Keep all changes local. No push or publication.
+```
 
 ## 1917 photo collaboration status
 

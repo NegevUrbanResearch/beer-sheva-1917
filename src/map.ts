@@ -3,7 +3,8 @@ import { civicGarden } from './garden.ts'
 import { streetDistance } from './spatial.ts'
 import { tegartPlan } from './tegartPlan.ts'
 import { snapshot, type Point, type World } from './world.ts'
-import { colors, origin, renderLegend, storyPins } from './evolution.ts'
+import { renderLegend, storyPins } from './evolution.ts'
+import { colors, origin } from './eraColors.ts'
 
 export function destinations(world: World) {
   return world.config.atlas.places
@@ -140,17 +141,10 @@ function drawPlan(
     ctx.save()
     ctx.translate(...tegart.at)
     ctx.rotate(tegart.bearing)
-    const { width, depth } = tegart
-    const { passage, wing, towers, rear } = tegartPlan(tegart)
-    const w = width / 2, d = depth / 2
+    const { blocks, towers } = tegartPlan(tegart)
     ctx.fillStyle = changes ? colors.late : '#ffffff45'
     ctx.beginPath()
-    ctx.rect(-w, -d, w - passage, wing)
-    ctx.rect(passage, -d, w - passage, wing)
-    ctx.rect(-w, -d + wing, wing, depth - 2 * wing)
-    ctx.rect(w - wing, -d + wing, wing, depth - 2 * wing)
-    ctx.rect(-w, d - wing, width, wing)
-    for (const [u, v, a, b] of rear) ctx.rect(u - a / 2, v - b / 2, a, b)
+    for (const [u, v, a, b] of blocks) ctx.rect(u - a / 2, v - b / 2, a, b)
     ctx.fill()
     for (const [u, v, a] of towers) ctx.fillRect(u - a / 2, v - a / 2, a, a)
     ctx.restore()

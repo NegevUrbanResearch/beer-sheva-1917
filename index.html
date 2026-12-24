@@ -31,7 +31,7 @@
     ></canvas>
     <header>
       <div class="identity">
-        <h1 data-text="city">באר שבע</h1>
+        <h1 class="city-title"><span data-text="city">באר שבע</span></h1>
         <ol class="timeline" id="timeline" data-aria="timeline"></ol>
       </div>
       <nav data-aria="nav">
@@ -207,8 +207,15 @@
           <p id="train-help" data-text="trainHelp"></p>
           <p data-text="photoHelp"></p>
           <button id="replay" data-text="replay"></button>
+          <p class="guide-credit"><span data-text="project"></span>
+            <a href="https://www.nurlab.org/" target="_blank" rel="noopener" lang="en" dir="ltr">Negev Urban Research</a>
+          </p>
         </section>
         <section id="sources" role="tabpanel" aria-labelledby="sources-tab" hidden>
+          <a class="lab-credit" href="https://www.nurlab.org/" target="_blank" rel="noopener">
+            <img src="/nur.svg" alt="" width="108" />
+            <span><strong data-text="research"></strong><span lang="en" dir="ltr">Negev Urban Research</span></span>
+          </a>
           <div data-era="1917">
             <h3 data-text="ottoman"></h3>
             <a href="https://commons.wikimedia.org/wiki/File:Beersheba_1917.JPG" target="_blank" rel="noopener" data-text="map1917"></a> ·
@@ -239,9 +246,6 @@
           <p><span data-text="archive"></span> <span id="sound-help" data-text="audio"></span>
             <a href="./THIRD_PARTY.txt" target="_blank" rel="noopener" data-text="licenses"></a>
           </p>
-          <p><span data-text="project"></span>
-            <a href="https://github.com/NegevUrbanResearch" target="_blank" rel="noopener">Negev Urban Research</a>
-          </p>
         </section>
       </section>
     </dialog>
@@ -250,6 +254,7 @@
         <button class="language" dir="ltr" data-aria="language"><span lang="he">עב</span> / <span lang="en">EN</span></button>
         <form method="dialog"><button data-aria="close">×</button></form>
       </div>
+      <img class="nur-symbol" src="/nur.svg" alt="Negev Urban Research" lang="en" />
       <h2 id="welcome" data-text="welcome"></h2>
       <div class="cards">
         <article>
@@ -270,12 +275,26 @@
         <button data-slot="guided-tour" data-text="tour"></button>
       </footer>
     </dialog>
-    <div id="loading" role="status">
+    <div id="loading" data-era="1917">
+      <img class="loader-logo" src="/nur.svg" alt="Negev Urban Research" lang="en" />
+      <button class="language" dir="ltr" data-aria="language" aria-label="Switch to English"><span lang="he">עב</span> / <span lang="en">EN</span></button>
+      <div class="loader-heading">
+        <div class="city-title"><span data-text="city">באר שבע</span></div>
+        <div class="loader-years" dir="ltr">
+          <span class="era-1917">1917</span><span class="era-1930">1930</span><span class="era-1948">1948</span>
+        </div>
+      </div>
+      <canvas id="miniature" width="1610" height="822" aria-hidden="true"></canvas>
       <div class="loader-box">
-        <p class="loader-text" data-text="loading">העיר נטענת…</p>
-        <div class="loader-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+        <div class="loader-period">
+          <span class="era-1917" data-text="period1917">מלחמת העולם הראשונה · השלטון העות׳מאני</span>
+          <span class="era-1930" data-text="period1930">תקופת המנדט הבריטי</span>
+          <span class="era-1948" data-text="period1948">ערב קום המדינה</span>
+        </div>
+        <div class="loader-track" role="progressbar" aria-labelledby="loading-status" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
           <div class="loader-fill"></div>
         </div>
+        <p class="loader-text" id="loading-status" role="status" data-text="loading">בטעינה…</p>
       </div>
     </div>
     <script type="module" src="/src/main.ts"></script>

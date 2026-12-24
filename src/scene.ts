@@ -1,6 +1,6 @@
 import * as T from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
-import { load, type World } from './world'
+import { load, type Terrain, type World } from './world'
 import { byId } from './scenery'
 import { soundscape } from './sound'
 import { createPostPipeline, lightEra } from './lighting'
@@ -95,15 +95,16 @@ export type EraLayer = Awaited<ReturnType<typeof createEraLayer>>
 
 export async function createEraLayer(
   { renderer, post, mode, reversedDepth }: ReturnType<typeof createRenderer>,
-  era: string,
-  step: (fraction: number) => Promise<void>,
+  source: string | Terrain,
+  step: (fraction: number) => Promise<void> = async () => {},
 ) {
   const camera = new T.PerspectiveCamera(65, 1, 0.14, 9700)
   const scene = new T.Scene()
   const loader = new GLTFLoader()
-  const terrain = await load(era)
-  await step(0.1)
+  const terrain = typeof source === 'string' ? await load(source) : source
+  await step(0.04)
   const { height, world } = terrain
+  const { era } = world
   const { models } = world.config
   const model = (path: string) => loader.loadAsync('./' + path)
   const { lorry, saloon, square } = world.config.scenery
@@ -117,7 +118,7 @@ export async function createEraLayer(
     saloon ? model(saloon.model) : undefined,
     square ? model(square.sheepModel) : undefined,
   ])
-  await step(0.3)
+  await step(0.08)
   const materials = new Set<T.Material>()
   function collect(material: T.Material | T.Material[]) {
     if (Array.isArray(material)) material.forEach(m => materials.add(m))
@@ -129,19 +130,19 @@ export async function createEraLayer(
     })
   }
   world.tracks = railPaths(world.tracks)
-  await step(0.4)
-  const { sky: updateLandscape, groundMaterial, textures } = landscape(scene, terrain)
+  await step(0.1)
+  const { sky: updateLandscape, groundMaterial, textures } = await landscape(scene, terrain, () => step(0.2))
   const pass = mode && capturePass(mode, scene, terrain)
   pass?.mark('terrain')
   const daily = new T.Group()
-  await step(0.55)
+  await step(0.36)
   const wall = structures(scene, daily, terrain, annex.scene, cloth?.scene)
   const fort = world.config.tegart && policeStation(scene, height, world.config.tegart)
   pass?.mark('building_wall')
-  await step(0.65)
+  await step(0.47)
   const { floor, main, route } = railway(scene, world, height, groundMaterial)
   pass?.mark('railway_bridge')
-  await step(0.75)
+  await step(0.5)
   const { obstacle, gravel } = planting(scene, terrain, gardener?.scene, fountain?.scene, cloth?.scene.position, main)
   pass?.mark('fence_wall')
   function sky(lens: T.PerspectiveCamera) {
@@ -152,7 +153,7 @@ export async function createEraLayer(
   }
   if (gardener) daily.add(gardener.scene)
   if (cloth) daily.add(cloth.scene)
-  await step(0.85)
+  await step(0.58)
   const parked = carriage(daily, terrain, {
     coach: coach?.scene, donkey: donkey?.scene, truck: truck?.scene, car: car?.scene, sheep: sheep?.scene,
   })

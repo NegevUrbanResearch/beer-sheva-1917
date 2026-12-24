@@ -3,7 +3,7 @@ import { createRenderer, createEraLayer, type EraLayer } from './scene'
 import { mountLighting } from './lighting'
 import { endings, type Turbo } from './mount'
 import { strideRate } from './gaits'
-import { eras, type View } from './world'
+import { eras, load, type Terrain, type View } from './world'
 import { streets } from '../data/streets.json'
 import streetUrl from '../data/streets.json?url'
 import { album } from './album'
@@ -13,11 +13,12 @@ import { eraLabel, initLanguage, onLanguageChange, placeText, t } from './i18n'
 import { walkthrough } from './walkthrough'
 import { aerial } from './evolution'
 import { guidedTour } from './tour'
+import { setLoaderProgress, startLoading } from './loading'
+import { historicalYears } from './eraColors'
 
 const canvas = document.querySelector<HTMLCanvasElement>('#scene')!
 const loading = document.querySelector<HTMLElement>('#loading')!
 const loadingText = loading.querySelector<HTMLElement>('.loader-text')!
-const loadingBar = loading.querySelector<HTMLElement>('[role="progressbar"]')!
 const walkthroughDialog = document.querySelector<HTMLDialogElement>('#walkthrough')!
 const menu = document.querySelector<HTMLDialogElement>('#menu')!
 const hint = document.querySelector<HTMLElement>('#hint')!
@@ -25,16 +26,9 @@ const $ = (id: string) => document.getElementById(id)!
 
 type Time = 'day' | 'golden' | 'night'
 
-function setLoaderProgress(fraction: number) {
-  const pct = Math.round(T.MathUtils.clamp(fraction, 0, 1) * 100)
-  loadingBar.style.setProperty('--progress', pct + '%')
-  loadingBar.setAttribute('aria-valuenow', String(pct))
-}
-
-function showLoader(fraction = 0) {
-  loading.classList.remove('failed')
-  loadingText.textContent = t('loading')
-  setLoaderProgress(fraction)
+function showLoader() {
+  loading.classList.add('simple')
+  setLoaderProgress(0)
   loading.hidden = false
   if (menu.open && typeof loading.showPopover === 'function' && !loading.hasAttribute('popover')) {
     loading.setAttribute('popover', 'manual')
@@ -67,8 +61,9 @@ export async function warmLayer(
   }
   layer.sky(layer.camera)
   layer.animate(0)
+  await step(0.7)
   await layer.lighting.warm?.(time)
-  await step(0.95)
+  await step(0.8)
   graphics.post.offscreen(() => graphics.renderer.render(layer.scene, layer.camera))
   await step(1)
 }
@@ -126,6 +121,10 @@ function targetDensity(w: number, h: number) {
   return base * Math.max(resolutionScale, Math.min(1, 1 / base))
 }
 
+function bearing({ at, target }: Place) {
+  return Math.atan2(at[0] - target[0], at[1] - target[1])
+}
+
 type Pose = { x: number; z: number; agl: number; yaw: number; pitch: number; mode: Mode; turbo: Turbo }
 
 function explore(renderer: T.WebGLRenderer, layer: EraLayer, options: {
@@ -137,7 +136,7 @@ function explore(renderer: T.WebGLRenderer, layer: EraLayer, options: {
   const { height, world } = terrain
   const toggle = document.querySelector<HTMLInputElement>('#sound')!
   const speaker = $('speaker')
-  for (const section of document.querySelectorAll<HTMLElement>('[data-era]'))
+  for (const section of document.querySelectorAll<HTMLElement>('#sources [data-era]'))
     section.hidden = section.dataset.era !== world.era
   $('sound-option').hidden = Boolean(world.config.silent)
   $('sound-help').hidden = Boolean(world.config.silent)
@@ -265,9 +264,6 @@ function explore(renderer: T.WebGLRenderer, layer: EraLayer, options: {
     hint.textContent = t(modes[mode].hint)
     hint.style.opacity = '1'
     hideAt = performance.now() + 7800
-  }
-  function bearing({ at, target }: Place) {
-    return Math.atan2(at[0] - target[0], at[1] - target[1])
   }
   function visit(place: Place) {
     const { at, altitude, tilt } = place
@@ -905,14 +901,26 @@ function explore(renderer: T.WebGLRenderer, layer: EraLayer, options: {
   }
 }
 
+let animation: ReturnType<typeof startLoading> | undefined
+
+function stopLoading() {
+  animation?.stop()
+  animation = undefined
+}
+
 async function start() {
   initLanguage()
+  const ordinaryVisit = !structural && !capture && !params.has('photo')
+  const viewer = document.querySelectorAll<HTMLElement>('body > :not(#loading, script, [inert])')
+  for (const element of viewer) element.inert = true
+  if (ordinaryVisit) animation = startLoading()
+  else loading.classList.add('simple')
   $('street-data').setAttribute('href', streetUrl)
-  const graphics = createRenderer(canvas, structural, capture)
   const catalog = await eras()
   const available = catalog.filter(item => item.available)
   const initial = available.find(item => item.id === params.get('era')) ?? available[0]
   if (!initial) throw Error('No available town')
+  const graphics = createRenderer(canvas, structural, capture)
   const timeline = $('timeline')
   let current: EraLayer | undefined
   let controls: ReturnType<typeof explore> | undefined
@@ -921,142 +929,63 @@ async function start() {
   const requestedTime = params.get('time')
   const initialTime: Time = requestedTime === 'golden' || requestedTime === 'night' ? requestedTime : 'day'
   const cache = new Map<string, EraLayer>()
-  const warmed = new Set<string>()
-  const pending = new Map<string, Promise<EraLayer>>()
-  const warming = new Map<string, Promise<void>>()
-  const foreground = new Set<string>()
-  const progress = new Map<string, number>()
-  const wakeQueue = new Set<() => void>()
-  const historical = years.filter(id => ['1917', '1930', '1948'].includes(id))
+  const historical = historicalYears.filter(id => years.includes(id))
   let activeSession: AbortController | undefined
   let closed = false
 
-  const quiet = () => foreground.size === 0 && (walkthroughDialog.open || menu.open || document.hidden)
-
-  function wakeAllQuiet() {
-    for (const check of Array.from(wakeQueue)) check()
-  }
-
-  function idle(id?: string) {
-    return new Promise<void>(resolve => {
-      let done = false
-      let timer: ReturnType<typeof setTimeout> | undefined
-      let ric: number | undefined
-      const finish = () => {
-        if (done) return
-        done = true
-        if (timer !== undefined) clearTimeout(timer)
-        if (ric !== undefined && window.cancelIdleCallback) window.cancelIdleCallback(ric)
-        if (id) wakeQueue.delete(check)
-        resolve()
-      }
-      const check = () => {
-        if (closed || (id && foreground.has(id))) finish()
-      }
-      if (id) wakeQueue.add(check)
-      if (window.requestIdleCallback) ric = window.requestIdleCallback(finish, { timeout: 1000 })
-      else timer = setTimeout(finish, 32)
-    })
-  }
-
-  function waitQuietOrForeground(id: string) {
-    if (closed || foreground.has(id) || quiet()) return Promise.resolve()
-    return new Promise<void>(resolve => {
-      const listeners = new AbortController()
-      const { signal } = listeners
-      const timer = setInterval(check, 200)
-      function check() {
-        if (closed || foreground.has(id) || quiet()) {
-          clearInterval(timer)
-          listeners.abort()
-          resolve()
-        }
-      }
-      walkthroughDialog.addEventListener('close', check, { signal })
-      menu.addEventListener('close', check, { signal })
-      document.addEventListener('visibilitychange', check, { signal })
-      wakeQueue.add(check)
-      signal.addEventListener('abort', () => wakeQueue.delete(check), { once: true })
-    })
-  }
-
-  function makeStep(id: string) {
-    return async (fraction: number) => {
-      progress.set(id, fraction)
-      if (foreground.has(id)) {
-        setLoaderProgress(fraction)
-        await paint()
-        return
-      }
-      await waitQuietOrForeground(id)
-      if (closed) return
-      if (foreground.has(id)) {
-        setLoaderProgress(fraction)
-        await paint()
-        return
-      }
-      await idle(id)
-      if (closed) return
-      if (foreground.has(id)) {
-        setLoaderProgress(fraction)
-        await paint()
-        return
-      }
-      await waitQuietOrForeground(id)
-      if (foreground.has(id)) {
-        setLoaderProgress(fraction)
-        await paint()
-      }
+  async function prepare(terrain: Terrain, report: (fraction: number) => void) {
+    if (closed) return
+    const step = async (fraction: number) => {
+      if (closed) throw new DOMException('Viewer closed', 'AbortError')
+      report(fraction)
+      await paint()
     }
-  }
-
-  function markWarmed(id: string) {
-    if (!historical.includes(id) || warmed.has(id)) return
-    warmed.add(id)
-    canvas.dataset.warmEras = Array.from(warmed).join(',')
-  }
-
-  function acquire(id: string) {
-    const existing = pending.get(id)
-    if (existing) return existing
-    const request = createEraLayer(graphics, id, makeStep(id)).then(layer => {
-      if (closed) layer.dispose()
-      else if (historical.includes(id)) cache.set(id, layer)
-      return layer
-    }).finally(() => pending.delete(id))
-    pending.set(id, request)
-    return request
-  }
-
-  function warmEra(id: string, layer: EraLayer) {
-    if (warmed.has(id)) return Promise.resolve()
-    const existing = warming.get(id)
-    if (existing) return existing
-    if (current && current !== layer) {
-      layer.camera.copy(current.camera, false)
-      layer.camera.clearViewOffset()
+    const layer = await createEraLayer(graphics, terrain, step)
+    try {
+      if (current) {
+        layer.camera.copy(current.camera, false)
+        layer.camera.clearViewOffset()
+      } else if (ordinaryVisit) {
+        const places = destinations(terrain.world)
+        const view = places.find(place => place.id === 'overview') ?? places[0]
+        const [x, z] = view.at
+        layer.camera.position.set(x, terrain.height(x, z) + (view.altitude ?? modes.walk.eye), z)
+        layer.camera.rotation.set(view.tilt, bearing(view), 0, 'YXZ')
+      }
+      await warmLayer(layer, graphics, controls?.time ?? initialTime, step)
+    } catch (error) {
+      layer.dispose()
+      throw error
     }
-    const task = warmLayer(layer, graphics, controls?.time ?? initialTime, makeStep(id)).then(() => {
-      if (!closed) markWarmed(id)
-    }).finally(() => warming.delete(id))
-    warming.set(id, task)
-    return task
+    if (closed) {
+      layer.dispose()
+      return
+    }
+    const id = terrain.world.era
+    if (historical.includes(id)) {
+      cache.set(id, layer)
+      if (!structural && !capture) canvas.dataset.warmEras = [...cache.keys()].join(',')
+    }
+    return layer
   }
 
-  async function prewarm() {
-    const remaining = historical.filter(id => id !== initial.id)
-    for (const id of remaining) {
+  async function prepareHistory(requested: string) {
+    // Download together, then use the shared WebGL renderer one era at a time.
+    const downloads = historical.map(id => load(id).then(terrain => ({ terrain }), error => ({ error })))
+    for (const [index, id] of historical.entries()) {
       if (closed) return
-      if (warmed.has(id)) continue
+      const era = historicalYears.indexOf(id)
+      const report = (fraction: number) => animation?.progress(era, fraction)
+      report(0)
       try {
-        await waitQuietOrForeground(id)
-        if (closed) return
-        if (warmed.has(id)) continue
-        const layer = await acquire(id)
-        if (closed || current === layer) continue
-        await warmEra(id, layer)
+        const result = await downloads[index]
+        if ('error' in result) throw result.error
+        await prepare(result.terrain, report)
       } catch (error) {
-        console.warn('Unable to prewarm era ' + id, error)
+        if (closed) return
+        if (id === requested) throw error
+        console.warn('Unable to prepare era ' + id, error)
+        report(1)
       }
     }
   }
@@ -1064,6 +993,7 @@ async function start() {
   function shutdown() {
     if (closed) return
     closed = true
+    stopLoading()
     activeSession?.abort()
     if (current && !cache.has(current.terrain.world.era)) current.dispose()
     for (const layer of cache.values()) layer.dispose()
@@ -1084,23 +1014,15 @@ async function start() {
     const focus = menu.open ? document.activeElement : null
     const first = !current
     let next = cache.get(id)
-    const needsLoad = !next || (!structural && !capture && !warmed.has(id))
-    if (needsLoad) {
+    const needsLoad = !next
+    if (!next) {
       document.body.inert = true
       menu.inert = menu.open
-      foreground.add(id)
-      wakeAllQuiet()
-      showLoader(progress.get(id) ?? 0)
+      showLoader()
       try {
-        if (!next) {
-          next = await acquire(id)
-          if (closed) return false
-        }
-        if (!structural && !capture && !warmed.has(id)) {
-          await warmEra(id, next)
-          if (closed) return false
-        }
+        next = await prepare(await load(id), setLoaderProgress)
       } catch (error) {
+        if (closed) return false
         if (!current) throw error
         hideLoader()
         hint.textContent = t('switchFailed')
@@ -1108,8 +1030,6 @@ async function start() {
         console.error(error)
         return false
       } finally {
-        foreground.delete(id)
-        wakeAllQuiet()
         menu.inert = false
         document.body.inert = false
       }
@@ -1149,7 +1069,7 @@ async function start() {
     translateTimeline()
     onLanguageChange(translateTimeline, signal)
     controls = explore(graphics.renderer, next, {
-      signal, pose, intro: first && !structural && !capture && !params.has('photo'), eras: years, select,
+      signal, pose, intro: first && ordinaryVisit, eras: years, select,
     })
     if (overlay) {
       const fade = overlay.animate({ opacity: [1, 0] }, 250)
@@ -1164,19 +1084,27 @@ async function start() {
     if (!first && needsLoad) hideLoader()
     return true
   }
-  await select(initial.id)
-  const tour = guidedTour(async stop => await select(stop.era) && Boolean(controls?.guide(stop.place, stop.view)), () => {
-    controls?.finish()
-    canvas.focus()
-  })
-  walkthrough(menu, params, tour)
-  hideLoader()
-  if (!structural && !capture && !params.has('photo')) void prewarm()
+  try {
+    if (ordinaryVisit) await prepareHistory(initial.id)
+    if (closed) return
+    for (const element of viewer) element.inert = false
+    if (!await select(initial.id)) return
+    const tour = guidedTour(async stop => await select(stop.era) && Boolean(controls?.guide(stop.place, stop.view)), () => {
+      controls?.finish()
+      canvas.focus()
+    })
+    walkthrough(menu, params, tour)
+    hideLoader()
+  } catch (error) {
+    shutdown()
+    throw error
+  }
 }
 
 start().catch((error) => {
   loading.hidden = false
   loading.classList.add('failed')
+  loadingText.dataset.text = 'loadFailed'
   loadingText.textContent = t('loadFailed')
   console.error(error)
-})
+}).finally(stopLoading)

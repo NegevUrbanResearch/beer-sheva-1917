@@ -426,6 +426,15 @@ https://openfontlicense.org/open-font-license-official-text/
 Unmodified WOFF2 subsets from Google Fonts via Fontsource 5.3.1.
 The package paths below identify the files in each source archive.
 
+Rubik, Google Fonts v31 (2025-09-10)
+Hebrew and Latin subsets, variable weight 300 to 900, normal style
+Copyright 2015 The Rubik Project Authors (https://github.com/googlefonts/rubik)
+https://registry.npmjs.org/@fontsource-variable/rubik/-/rubik-5.3.1.tgz
+  package/files/rubik-hebrew-wght-normal.woff2
+  SHA-256 197b6dbe5c6bec7276c59b02d70a16ee6acd44322fc2f8d0226c07f8d57976c2  fonts/rubik-hebrew.woff2
+  package/files/rubik-latin-wght-normal.woff2
+  SHA-256 691cd1d9b4c0cdf31a1dcf04259c86f92c85e69f6622abab7964d81e36890691  fonts/rubik-latin.woff2
+
 IBM Plex Sans Hebrew, Google Fonts v12 (2025-09-05)
 Hebrew subset, 400, 500, 600, 700, normal style
 Copyright 2019 IBM Corp. All rights reserved.

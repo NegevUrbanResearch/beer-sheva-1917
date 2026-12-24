@@ -108,9 +108,10 @@ const atmosphere = `
   gl_FragColor.rgb = mix(gl_FragColor.rgb,mist,air);
 `
 
-export function landscape(scene: T.Scene, { world, heights, surface, landforms }: Terrain) {
+export async function landscape(scene: T.Scene, { world, heights, surface, landforms }: Terrain, onTextures: () => Promise<void>) {
   const grain = noiseTexture()
   const detail = groundUniforms(world)
+  await onTextures()
   const axis = world.axis,
     n = axis.length
   const mesh = new T.PlaneGeometry(1, 1, n - 1, n - 1)

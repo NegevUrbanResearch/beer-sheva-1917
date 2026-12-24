@@ -89,9 +89,10 @@ Run as two parallel waves off `main` using isolated `git worktree` branches (`1`
   - [x] Optional Tier 2 local GPU vision runner (`tools/gpu_vision.py`) targeting RTX 5070 Ti in gitignored `.venv-cv` (`--check`, `geocalib`, `depth`, `sam2`).
   - [x] Added **4 street-level Mandate anchors** (33 total: `16 / 8 / 9`) with verified SHA-256 provenance & bilingual stories, and refined Serai shutters, Market Road shop/counter/trees, and covered well (`16.25 px → 4.92 px` Chamfer).
 
-## Performance & smooth start (`feat/perf-smooth-start`, pending merge & device check)
+## Startup and rendering performance
 
-- [x] Full-screen progress-bar loader compiles and renders the first era before hiding or starting the intro flight; remaining eras warm quietly behind `#walkthrough` / `#menu` / `document.hidden`, with foreground takeover + progress bar on uncached switches.
+- [x] Prepare all three historical eras before the walkthrough or intro flight. Retry an unavailable secondary era when the visitor selects it.
+- [x] Animate the city from the three era plans in the Changes colors. Show Hebrew and English titles, period labels, a progress bar and NUR credits. With reduced motion, show a still plan for each era.
 - [x] Reversed depth buffer (`EXT_clip_control`), `ShaderMaterial` contact shading, `CSM` reversed-depth frustum bounds, 4× MSAA `EffectComposer` target (`alpha: false` live view, byte-exact `?capture`), `3.7M`-pixel resolution budget with one-way adaptive fallback, `?perf` readout, and `tools/perf.mjs`.
 - [ ] Verify real-device FPS on GTX 970 (`1440p`) and Samsung A73 (`?perf`), then decide on follow-up shadow/LUT/lantern tuning.
 

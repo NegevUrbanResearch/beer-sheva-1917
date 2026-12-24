@@ -49,7 +49,10 @@
     "in": "Zoom in",
     "explore": "Explore from here",
     "close": "Close",
-    "loading": "Preparing the town…",
+    "loading": "Loading…",
+    "period1917": "First World War · Late Ottoman rule",
+    "period1930": "British Mandate",
+    "period1948": "Early 1948 · Before Israeli independence",
     "loadFailed": "Unable to load the town. Check WebGL and reload the page.",
     "switchFailed": "Unable to switch eras. Try again.",
     "photoLoading": "Loading photograph…",
@@ -109,7 +112,8 @@
     "golden": "Golden",
     "night": "Night",
     "licenses": "Asset credits and licenses",
-    "project": "A research project by"
+    "project": "A research project by",
+    "research": "Research and 3D reconstruction"
   },
   "places": {
     "1917": {

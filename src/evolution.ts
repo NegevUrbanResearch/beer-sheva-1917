@@ -2,14 +2,7 @@ import * as T from 'three'
 import { onLanguageChange, placeText, story, t, type Story } from './i18n.ts'
 import type { EraLayer } from './scene'
 import type { Point, Terrain, World } from './world'
-
-export const colors = { core: '#ffbd64', infill: '#55dccc', late: '#ff8490', lifted: '#c5a7ff' }
-
-export function origin(id: string) {
-  if (id.startsWith('late-')) return colors.late
-  if (id.startsWith('mandate-')) return colors.infill
-  return colors.core
-}
+import { colors, origin } from './eraColors.ts'
 
 export function renderLegend(element: HTMLElement) {
   const labels = { core: t('core'), infill: t('infill'), late: t('lateGrowth'), lifted: t('lifted') }

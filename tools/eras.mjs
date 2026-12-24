@@ -228,11 +228,9 @@ async function waitForEra(page, label, allowLoading = false) {
   else assert.equal(await page.evaluate(() => window.flashed), false, 'Loading screen appeared during a switch')
 }
 
-async function waitForWarmEras(page, ids) {
-  await page.waitForFunction(expected => {
-    const warm = (document.querySelector('#scene')?.dataset.warmEras ?? '').split(',').filter(Boolean)
-    return expected.every(id => warm.includes(id))
-  }, ids)
+async function checkReady(page) {
+  assert.ok(await page.locator('#loading').isHidden())
+  assert.equal(await page.locator('#scene').getAttribute('data-warm-eras'), '1917,1930,1948')
 }
 
 async function settledAudio(page, count) {
@@ -278,12 +276,7 @@ async function check(browser, url, mobile, fixture) {
   assert.deepEqual(await page.evaluate(() => window.audio), silentGraph)
   assert.ok(await page.locator('#speaker[aria-pressed=true]').isVisible())
   assert.equal(await page.locator('#evolution, header [data-slot=evolution]').count(), 0)
-  if (!fixture) {
-    await page.keyboard.press('m')
-    await waitForWarmEras(page, available.map(({ id }) => id))
-    await page.keyboard.press('Escape')
-    await page.locator('#menu').waitFor({ state: 'hidden' })
-  }
+  if (!fixture) await checkReady(page)
   await watchLoading(page)
   if (!fixture) {
     const textures = available.flatMap(({ id }) => ['landforms', 'surface'].map(name => '/eras/' + id + '/' + name + '.png'))
@@ -544,6 +537,11 @@ async function journeys(browser, url, mobile) {
   const errors = []
   page.on('pageerror', error => errors.push(error.message))
   await page.addInitScript(observe)
+  const lastEra = Promise.withResolvers()
+  await page.route('**/eras/1948/ground.bin', async route => {
+    await lastEra.promise
+    await route.continue()
+  })
   await page.goto(url)
   const press = selector => mobile ? page.locator(selector).tap() : page.locator(selector).click()
   const frame = () => page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))))
@@ -556,10 +554,22 @@ async function journeys(browser, url, mobile) {
     await page.screenshot({ path: views + name + '-' + viewport.width + '.png' })
     assert.deepEqual(errors, [])
   }
-  await page.waitForSelector('#scene[data-view]')
-  await waitForWarmEras(page, available.map(({ id }) => id))
+  const loading = page.locator('#loading')
+  await page.locator('#loading[data-era="1948"]').waitFor()
+  assert.ok(await page.locator('#walkthrough').isHidden())
+  assert.ok(await loading.locator('#miniature').isVisible())
+  assert.equal(await loading.locator('[role=progressbar]').getAttribute('aria-valuenow'), '67')
+  assert.equal(await loading.locator('.loader-text').innerText(), 'בטעינה…')
+  await press('#loading .language')
+  assert.equal(await loading.locator('.loader-text').innerText(), 'Loading…')
+  assert.equal(await loading.locator('.loader-period span:visible').innerText(), en.ui.period1948)
+  await shot('loading-1948')
+  lastEra.resolve()
+  await page.waitForSelector('#walkthrough[open]')
+  await checkReady(page)
+  assert.equal(await page.locator('#start-exploring').innerText(), en.ui.start)
   await watchLoading(page)
-  if (!mobile) await press('#walkthrough .language')
+  if (mobile) await press('#walkthrough .language')
   await press('[data-slot=guided-tour]')
   for (const [i, era] of ['1917', '1917', '1930', '1930', '1948', '1948'].entries()) {
     if (i) await press('#tour-next')
