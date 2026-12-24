@@ -120,6 +120,7 @@ export function mount(camera: T.PerspectiveCamera) {
   root.add(head, stick)
   root.name = 'mount'
   const ears = position.array.slice(firstEar * 3)
+  const muzzle = new T.Vector3(), grip = new T.Vector3()
   let time = 0, lean = 0, lastYaw = camera.rotation.y
 
   let phase: Turbo['phase'] = 'off', extension = 0, start = 0, drag = 0, swing = 0
@@ -145,34 +146,38 @@ export function mount(camera: T.PerspectiveCamera) {
     else if (phase === 'withdraw') extension = start * (1 - smoothstep(t, 0, 0.68))
     else extension = 0
     const bitten = t - endings.bite.cue
-    const catchUp = bite ? smoothstep(bitten, -0.28, 0) * (1 - smoothstep(bitten, 0, 0.21)) : 0
-    const attempt = offer ? Math.max(0, Math.cos((t - 0.82) * 1.3)) ** 20 : 0
+    const catchUp = bite && !reduced ? smoothstep(bitten, -0.28, 0) * (1 - smoothstep(bitten, 0, 0.21)) : 0
+    const attempt = offer && !reduced ? Math.max(0, Math.cos((t - 0.82) * 1.3)) ** 20 : 0
     const loss = !reduced && phase === 'withdraw' ? Math.sin(Math.PI * t / endings.withdraw.duration) * start : 0
     const attention = reduced ? 0 : bite ? 1 - smoothstep(t, 0.47, 1.05) : extension
     const reach = reduced ? 0 : bite ? smoothstep(t, 0, endings.bite.cue) * (1 - smoothstep(t, 0.43, 0.83)) : attempt
-    head.rotation.x += 0.029 * attention + 0.072 * reach
+    head.rotation.x += 0.021 * attention + 0.072 * reach
     const tilt = lean * (1 - catchUp)
     head.rotation.z = tilt + 0.009 * pace * Math.sin(stride * 0.5)
-    head.rotation.y = tilt * 0.75 - 0.034 * attention - 0.04 * reach - 0.11 * loss
-    head.position.z = -5 * reach
+    head.rotation.y = tilt * 0.75 - 0.043 * attention - 0.035 * reach - 0.11 * loss - 0.084 * catchUp
+    head.position.z = -6 * reach
     stick.visible = reduced ? offer || bite : extension > 0
     time = reduced ? 0 : time + dt
     drag = reduced ? 0 : T.MathUtils.damp(drag, speed, 3.8, dt)
     if (stick.visible) {
       const away = reduced ? 0 : 1 - extension
-      const sway = 0.09 * Math.sin(time * 4.7) - lean * 3
+      const sway = 0.075 * Math.sin(time * 4.7) - 1.3 * lean
       const bob = pace * Math.sin(stride * 0.5)
-      const tug = bite && bitten >= 0 ? Math.sin(bitten * 20) * Math.exp(-bitten * 5) : 0
+      const tug = bite && bitten >= 0 && !reduced ? Math.sin(bitten * 20) * Math.exp(-bitten * 5) : 0
       const sweep = Math.min(147, 76 + 43 * camera.aspect)
-      if (reduced) stick.position.set(21, 12, -158)
-      else stick.position.set(21 + sweep * away - 13 * catchUp + 3 * reach,
-        12 - 126 * away ** 2 + bob - 31 * catchUp + 7 * tug + (offer ? 8 * reach : 0), -158)
+      stick.position.set(49 + sweep * away + 5 * attempt,
+        -17 - 126 * away ** 2 + bob + 8 * tug + 6 * attempt, -208 - 3 * attempt)
       const pull = (offer ? 0.38 : -0.58) * Math.sin(away * Math.PI)
       swing = reduced ? 0 : T.MathUtils.damp(swing, pull, 12, dt)
       string.rotation.z = reduced ? 0 : (sway + tug * 0.45 + swing) * (1 - catchUp)
       string.rotation.x = reduced ? 0 : -0.012 * (speed - drag) - 0.005 * drag + 0.044 * bob
       carrot.visible = !bite || bitten < 0
-      carrot.rotation.z = -0.21 + sway * 0.58
+      carrot.rotation.z = -0.17 + sway * 0.42
+      if (catchUp) {
+        muzzle.set(4, -89, -139).applyQuaternion(head.quaternion).add(head.position)
+        grip.set(0, -17, 0).applyQuaternion(carrot.quaternion).add(carrot.position).applyQuaternion(string.quaternion)
+        stick.position.lerp(muzzle.sub(grip), catchUp)
+      }
     } else swing = 0
     const flick = Math.sin(time * 2.1)
     const sway = 0.023 * pace * Math.cos(stride * 0.5)
