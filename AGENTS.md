@@ -16,7 +16,8 @@ Start every session by reading [docs/roadmap.md](docs/roadmap.md), [docs/handoff
 
 - `main` is the integration branch (tagged `v0.4-three-eras`).
 - Develop Phase 5 features on focused branches (`feat/*`) in isolated `git worktree` checkouts (two parallel non-overlapping worktrees per wave, **1 fresh Neon orchestrator per wave**).
-- Never force-push `main`, and **never push/publish/deploy to `gh-pages` (GitHub Pages) without explicit user approval**. Keep `main` pushes deliberate and approved.
+- Every push or merge to `main` triggers a live GitHub Pages deployment. Get explicit user approval before pushing or merging to the remote `main`. Never force-push `main`.
+- [The Pages workflow](.github/workflows/pages.yml) builds and publishes `dist/`. Do not update the legacy `gh-pages` branch. After a release, verify the workflow for the pushed commit and open the live viewer.
 
 ## Guardrails (Prevent Drift & Research Creep)
 
@@ -45,5 +46,5 @@ Close-outs stay concise: 3–5 bullets on what visibly changed, open items (1 li
 
 - Do not edit or delete historical research docs (`docs/serai.md`, `docs/aerial.md`, `docs/mandate-evidence.md`, `docs/photographs.md`, `docs/archive-phase1-3.md`, etc.) unless adding a brief, directly verified correction.
 - Keep `archives/`, `output/`, `dist/`, `node_modules/`, and `.venv-cv/` out of Git.
-- Current published site (`https://negevurbanresearch.github.io/beer-sheva-old-city/`) is live with Phase 5 (Wave 1 + Wave 2 + UX polish, 33 photo comparisons). Do not push/redeploy without explicit user approval.
+- [Live viewer](https://negevurbanresearch.github.io/beer-sheva-old-city/) · [Pages deployments](https://github.com/NegevUrbanResearch/beer-sheva-old-city/actions/workflows/pages.yml)
 - **Expand street-level photo anchors when useful.** Mine unused archival street-level photographs so both users and automated CV diffs get architectural ground truth, not only aerial footprints.

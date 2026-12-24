@@ -44,11 +44,18 @@ Open the local URL Vite prints (typically `http://localhost:5173/`).
 | Walk, ride, or fly | `WASD` (`Shift` faster) | Left circular pad |
 | Look around | Drag, arrow keys, or double-click (`Esc` releases) | Drag the scene |
 | Change mode | `R` horse · `F` fly/land | Mode buttons |
+| Toggle Turbo while riding | `T` · hold `Shift` to sprint | Tap the carrot |
 | Altitude in flight | `E` up · `Q` down | `↑` / `↓` buttons |
 | Compare photos | **Photos** (adjust opacity, zoom, pan, `×` returns) | Tap **Photos** |
 | Map, eras & Changes | **Map · M** | Tap **Map** |
 | Follow train (`1917`) | Select locomotive on Map (`Esc`/`WASD` stops) | Tap locomotive |
 | Hide / restore UI | `H` | — |
+
+## Publishing
+
+Every push to `main`, including a merged pull request, starts the [Pages workflow](https://github.com/NegevUrbanResearch/beer-sheva-old-city/actions/workflows/pages.yml). It runs `npm ci` and `npm run build`, then publishes only `dist/` to the [live viewer](https://negevurbanresearch.github.io/beer-sheva-old-city/). GitHub Pages uses GitHub Actions as its source. The old `gh-pages` branch is inactive.
+
+After a release, check the workflow for the pushed commit and open the live viewer in a fresh browser.
 
 ## Verification & CV Tools
 

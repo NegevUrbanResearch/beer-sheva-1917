@@ -34,4 +34,4 @@ With the archived files in place, run `python tools/local_photos.py` to reproduc
 
 ## Publishing
 
-The [NUR repository](https://github.com/NegevUrbanResearch/beer-sheva-1917) holds source on `main`. GitHub Pages serves the root of `gh-pages`. To publish a revision, run `npm run test:browser`, inspect `dist` including the image inventory, and sync just its contents into a checkout of `gh-pages`. Keep `.nojekyll` and the third-party notices. Remove superseded hashed assets from that checkout. Check the public page in a fresh browser after deployment.
+Before publishing photo changes, run `npm run test:browser` and check the images and third-party notices in `dist/`. The [Pages workflow](../.github/workflows/pages.yml) publishes that directory automatically on pushes to `main`. See [Publishing](../README.md#publishing).

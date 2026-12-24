@@ -16,15 +16,17 @@ Total calibrated archival comparisons: **33** (`16` / `8` / `9`). All three eras
 
 Full Phase 4 overnight logs and audit verdicts live in [overnight-report.md](overnight-report.md). Detailed Phase 1–3 measurements and verification logs are archived verbatim in [archive-phase1-3.md](archive-phase1-3.md).
 
-## Immediate Next Steps
+## Horse Turbo and publishing
 
-Horse Turbo is ready for local review on `feat/horse-turbo` in `.scratch/turbo`. Run `npm run dev` there. In spring 1917, choose Market Street on the map. Press R, then T, and ride straight with W. Shift sprints. On touchscreens, tap the carrot while mounted.
+Horse Turbo is on `main`. In spring 1917, choose Market Street on the map. Press R, then T, and ride straight with W. Shift sprints. On touchscreens, tap the carrot while mounted.
 
 The carrot hangs ahead and to the horse's right. Turn Turbo off early to see the horse follow it and snort. After 12 seconds of movement in Turbo, the horse gets the carrot and the empty string swings back. Standing still and pushing against a wall do not count. Switching eras preserves Turbo and the time earned. Reduced motion uses still poses.
 
 Hold Shift while riding and press T to compare the two sprint recordings. Their strides are 469 ms and 394 ms apart. The snort and breaths come from horse recordings. A person biting and chewing a carrot provides the crunch. All effects respect mute. See `public/THIRD_PARTY.txt` for credits and `tools/recordings.py` for the edits.
 
-Local checks covered desktop Chrome, emulated touch, the view from the horse's estimated eye, both endings, speeds, era changes, wall collisions, dismounting, and the opening flight. A physical phone check remains open. No push or deployment.
+Local checks covered desktop Chrome, emulated touch, the view from the horse's estimated eye, both endings, speeds, era changes, wall collisions, dismounting, and the opening flight. A physical phone check remains open.
+
+Every push to `main` triggers the [Pages workflow](../.github/workflows/pages.yml). See [Publishing](../README.md#publishing) for the release checks.
 
 The [photo collaboration pilot](photo-collaboration.md) is planned. Wait for explicit approval to start development. The owner and agents will try the tool together on the 1917 civic garden and nearby blocks before any saved camera or reconstruction changes. See the [kickoff prompt](next-thread.md).
 

@@ -1,14 +1,6 @@
-# Next session · Horse Turbo review
+# Next session · 1917 photo collaboration
 
-The local build is in `.scratch/turbo` on `feat/horse-turbo`. The photo pilot below remains separate and awaits approval.
-
-Compare the sprint sounds by holding Shift while riding and toggling T. Switch eras mid-ride to check the carrot and the 12-second reward.
-
-### Kickoff prompt for a new thread
-
-```text
-Continue the local Horse Turbo playtest on feat/horse-turbo in .scratch/turbo. Keep changes local.
-```
+Horse Turbo is on `main`. Every push to `main` publishes the viewer through [GitHub Actions](../.github/workflows/pages.yml). The photo pilot still awaits approval.
 
 ## 1917 photo collaboration status
 
