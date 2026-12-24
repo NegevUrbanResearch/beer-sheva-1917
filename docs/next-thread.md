@@ -2,6 +2,8 @@
 
 The local build is in `.scratch/turbo` on `feat/horse-turbo`. The photo pilot below remains separate and awaits approval.
 
+Compare the sprint sounds by holding Shift while riding and toggling T. Switch eras mid-ride to check the carrot and the 12-second reward.
+
 ### Kickoff prompt for a new thread
 
 ```text
