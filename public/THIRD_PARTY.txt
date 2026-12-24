@@ -80,8 +80,8 @@ https://www.awm.gov.au/collection/C330709
 D. Macaulay, Australian War Memorial, P01668.004 (November 1917)
 https://www.awm.gov.au/collection/C254306
 
-Sound recordings for Spring 1917 and circa 1930
-Only hooves, market and garden play in the 1930 scene.
+Sound recordings for all three eras
+The train plays only in spring 1917.
 
 These modern recordings suggest activities in the reconstruction. None is
 archival audio of Beer Sheva. The voices do not identify historical residents,
@@ -113,15 +113,6 @@ Trimmed the wind around the whistle and spaced out repetitions.
 CC0 1.0 Universal
 https://creativecommons.org/publicdomain/zero/1.0/
 
-sounds/hooves.mp3
-Horse Clip Clopping Downhill (stereo) by swiftoid
-https://freesound.org/people/swiftoid/sounds/182504/
-https://cdn.freesound.org/previews/182/182504_854782-hq.mp3
-Freesound listing dated March 30th, 2013
-Source MP3 SHA-256 1954351fbb9e9faaffc95c42df7ed476a2af5117a952125235ffe63beeebd5c0
-Edited MP3 SHA-256 2995a5dcb4628622326396a981045b2788282ad41ed9629f4cf80f1bc514579d
-Isolated the passing horse and reduced peak levels of the nearest steps.
-
 sounds/market.mp3
 market ext clothing covered alley Palestine busy crowd arabic walla and
 sandy steps1 Gaza 2016.wav by kyles
@@ -141,9 +132,73 @@ Source MP3 SHA-256 5eeb3ee9d4414e330008214358a7699bce880b43e0b78f3b1c407cbb3583d
 Edited MP3 SHA-256 bbcd979344b8271174b2b74b64ba9ec9c2a2f21952b3b2c768e0bf4d383a37ed
 Spaced four excerpts of sparrow calls with silence between them.
 
+Riding in all three eras
+
+CC BY 4.0
+https://creativecommons.org/licenses/by/4.0/
+Surrounded by horse by Diegolar
+https://freesound.org/people/Diegolar/sounds/505272/
+https://cdn.freesound.org/previews/505/505272_1910728-hq.mp3
+Freesound listing dated February 6th, 2020
+Source MP3 SHA-256 60ea3d5b9ab222c321623f3e43cf1d931c4c572c92dd4ebcb10c64bcaa050820
+Horse on gravel in Puerto Natales, Chile. Filtered the walk and trot.
+Selected and spaced individual strides for the canter and both sprints.
+sounds/hooves.mp3 SHA-256 147926bf4d169338b22401376e09825cefc4fdd25eb57ae1bc26ee2980e80d16
+sounds/trot.mp3 SHA-256 fac69d4a60c17dce296ad7b4fce612628e81c340506b10b08dd3a5e95dd9a417
+sounds/canter.mp3 SHA-256 0fad350a6e3eb35ee3dd0a42b5bc997b20664055d5f3e27b0cd4feee5b328615
+sounds/gallop.mp3 SHA-256 0fb015f6d4c055d3d6b8bc594464fbaceabfb590ba4ed846a03818c19a6f7479
+
+CC0 1.0 Universal
+https://creativecommons.org/publicdomain/zero/1.0/
+Horse gallop with breaths POV processed by mondofred
+https://freesound.org/people/mondofred/sounds/336701/
+https://cdn.freesound.org/previews/336/336701_2279089-hq.mp3
+Freesound listing dated February 16th, 2016
+Source MP3 SHA-256 58b7dd053731a2efaa8fa122f23aab79e8f6d375128f67cf662cc678d7f25d66
+Filtered and aligned each stride with Diegolar's hoofbeats for the Turbo
+sprint. The combined edit is CC BY 4.0.
+sounds/turbo.mp3 SHA-256 ae91d4a64db282d2e3148fd514472ef855607e9432824b2ba1cc05c138845067
+
+Riding reactions for all three eras
+
+CC0 1.0 Universal
+https://creativecommons.org/publicdomain/zero/1.0/
+
+sounds/snort.mp3
+horse snort breathe eat recording by Garuda1982
+https://freesound.org/people/Garuda1982/sounds/531429/
+https://cdn.freesound.org/previews/531/531429_2061858-hq.mp3
+Freesound listing dated August 19th, 2020
+Source MP3 SHA-256 f84cb21270e1b6f154057d6d4064d380cd62dd6dc13587970027be9c857b4934
+Edited MP3 SHA-256 0300ac1133f2eb04391f983a33e7542e2279a2aec38be87d95a9c5ec03d568d3
+Isolated the first snort. Filtered low rumble and limited the peaks.
+
+sounds/crunch.mp3
+Eating a Raw Carrot by Erbsland-Music
+https://freesound.org/people/Erbsland-Music/sounds/634123/
+https://cdn.freesound.org/previews/634/634123_522747-hq.mp3
+Freesound listing dated May 15th, 2022
+Source MP3 SHA-256 626515afe33e2bbe9e3cde450bb25ca30ab2189b302e5ac90cc9f6ca4d0465d8
+Edited MP3 SHA-256 ab57ab1512d0f527823dcf6eeb90f7edff4a4f867e516b890eab40f536ddb3b6
+Trimmed the bite and two chews at 12.04 to 13.57 seconds. Filtered low
+rumble, adjusted the chewing level and limited the peaks. A person ate
+the carrot in this recording.
+
+sounds/breath.mp3
+Barn farm interior soundscape, a horse breathing close,
+a cow at times, birds and road hum outside by felix.blume
+https://freesound.org/people/felix.blume/sounds/655521/
+https://cdn.freesound.org/previews/655/655521_1661766-hq.mp3
+Freesound listing dated October 27th, 2022
+Source MP3 SHA-256 37001de706d3777fb59d640ec48d12e2cc6be9838a84abdc6f4bff899edd0fdc
+Edited MP3 SHA-256 3b73b085a3e57573f84f1677304f52792e024e954ce96d9e81ad00879072aae1
+Recorded in Arizona in May 2013. Cut nine horse breaths from the barn
+recording, filtered background noise and spaced the breaths for a loop.
+Their timing during a sprint is an interpretation.
+
 All edits use filtered, level-adjusted excerpts with fades, converted to
-24 kHz mono MP3 for positional playback. Ride and the moving engine vary
-playback speed. Source checksums, cuts and levels are in tools/recordings.py.
+24 kHz mono MP3. Ride crossfades between recorded gaits. The moving engine
+varies playback speed. Source checksums, cuts and levels are in tools/recordings.py.
 
 British Mandate comparison photographs
 
@@ -346,8 +401,7 @@ donkey above, source date unknown. Normalized with tools/normalize_equids.py.
 donkey.glb SHA-256 6f8e87c3f71ecf0fb479f3bf25bb18cac56b0e0c4fc41a3bc593069fadc2787a
 The CC0 late-1920s lorry credited above represents an older truck still
 in service. Both vehicle locations are inferred. The market, garden and
-hoofbeat MP3s use the three credited CC0 recordings above. The recording
-days are unknown. The sounds illustrate the activity in the reconstruction.
+riding recordings are credited above. The sounds illustrate the activity in the reconstruction.
 
 models/saloon.glb
 Original procedural reconstruction, 23 December 2026, CC0 1.0 Universal.

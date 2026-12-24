@@ -2,6 +2,7 @@ import * as T from 'three'
 import { createRenderer, createEraLayer, type EraLayer } from './scene'
 import { mountLighting } from './lighting'
 import { endings, type Turbo } from './mount'
+import { strideRate } from './gaits'
 import { eras, type View } from './world'
 import { streets } from '../data/streets.json'
 import streetUrl from '../data/streets.json?url'
@@ -498,7 +499,7 @@ function explore(renderer: T.WebGLRenderer, layer: EraLayer, options: {
     let target = modes[mode].eye
     if (mode === 'ride' && !reduced.matches && dt > 0) {
       const distance = Math.hypot(p.x - fromX, p.z - fromZ)
-      stride += Math.min(distance, dt * modes.ride.fast) * 2.4
+      stride += dt * strideRate(distance / dt)
       target += Math.sin(stride) * 0.045 * Math.min(1, distance / (dt * 4))
     }
     eye = reduced.matches || Math.abs(eye - target) < 0.0001 ? target : T.MathUtils.damp(eye, target, 10, dt)
@@ -811,7 +812,7 @@ function explore(renderer: T.WebGLRenderer, layer: EraLayer, options: {
       mapDirty = true
     }
     const riding = mode === 'ride' && !transition
-    sound.listen(dt, rideSpeed)
+    sound.listen(dt, rideSpeed, riding)
     if (horse) {
       horse.root.visible = riding
       if (riding) horse.update(dt, stride, rideSpeed, yaw, reduced.matches, turbo)

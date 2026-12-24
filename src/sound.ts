@@ -1,10 +1,12 @@
-import { type Camera, type Object3D, Vector3 } from 'three'
+import { type Camera, MathUtils, type Object3D, Vector3 } from 'three'
+import { gait } from './gaits'
 import { readPreference, savePreference } from './i18n'
 import { byId } from './scenery'
 import type { Terrain } from './world'
 
-type Recording = 'garden' | 'market' | 'hooves' | 'steam' | 'whistle'
+type Loop = 'garden' | 'market' | 'hooves' | 'trot' | 'canter' | 'gallop' | 'turbo' | 'breath' | 'steam' | 'whistle'
 type Reaction = 'snort' | 'crunch'
+type Recording = Loop | Reaction
 type Voice = { source: AudioBufferSourceNode; panner: PannerNode; gain: GainNode; phase: number }
 
 const fadeSeconds = 0.35
@@ -24,52 +26,15 @@ function recording(context: AudioContext, name: Recording) {
   return pending
 }
 
-function horseReaction(context: AudioContext, cue: Reaction) {
-  const rate = context.sampleRate
-  const duration = cue === 'crunch' ? 0.55 : 0.68
-  const buffer = context.createBuffer(1, Math.round(rate * duration), rate)
-  const samples = buffer.getChannelData(0)
-  if (cue === 'crunch') {
-    for (const [start, level, tone] of [[0, 0.4, 0.72], [0.035, 0.34, 0.61], [0.073, 0.26, 0.5],
-      [0.13, 0.18, 0.22], [0.315, 0.23, 0.23], [0.359, 0.19, 0.15], [0.418, 0.12, 0.28]]) {
-      let pulp = 0, crack = 1
-      const first = Math.round(start * rate)
-      for (let i = first; i < (start + 0.11) * rate; i++) {
-        const t = (i - first) / rate
-        if (Math.random() < 0.012) crack = Math.exp(-20 * t)
-        crack *= 0.989
-        pulp += tone * (Math.random() * 2 - 1 - pulp)
-        const snap = Math.sin(2 * Math.PI * t * (590 * tone + 135)) * Math.exp(-166 * t)
-        samples[i] += level * (0.34 * snap + pulp * (crack + 0.22 * Math.exp(-22 * t)))
-      }
-    }
-  } else {
-    let breath = 0, low = 0, band = 0
-    for (let i = 0; i < samples.length; i++) {
-      const t = i / rate
-      const fade = 1 - t / duration
-      const flutter = 0.5 + 0.5 * Math.sin(2 * Math.PI * t * (25 - 10 * t) + 0.37 * Math.sin(54 * t))
-      const noise = Math.random() * 2 - 1
-      breath += 0.24 * (noise - breath)
-      const resonance = 2 * Math.PI * (130 + 232 * fade) / rate
-      low += resonance * band
-      band += resonance * (noise - low - 0.26 * band)
-      const snort = 0.28 * breath * (0.72 + flutter) + 0.58 * low * (0.1 + flutter)
-      samples[i] = Math.min(1, t * 22) * fade * Math.tanh(snort)
-    }
-  }
-  return buffer
-}
-
 function play(context: AudioContext, camera: Camera, { world, height }: Terrain, locomotive?: Object3D) {
   const { gardenBirds, marketVoices, scenery } = world.config
   const volume = new GainNode(context, { gain: 0 })
   volume.connect(context.destination)
-  const voices = new Map<Recording, Voice[]>()
-  const pending = new Set<Recording>()
+  const voices = new Map<Loop, Voice[]>()
+  const pending = new Set<Loop>()
   let retired = false
 
-  async function load(name: Recording, group: Voice[]) {
+  async function load(name: Loop, group: Voice[]) {
     if (pending.has(name) || group[0].source.buffer) return
     pending.add(name)
     try {
@@ -87,7 +52,7 @@ function play(context: AudioContext, camera: Camera, { world, height }: Terrain,
     }
   }
 
-  function loop(name: Recording, near: number, far: number, level = 1, phase = 0) {
+  function loop(name: Loop, near: number, far: number, level = 1, phase = 0) {
     const source = new AudioBufferSourceNode(context, { loop: true })
     const gain = new GainNode(context, { gain: level })
     const panner = new PannerNode(context, { distanceModel: 'linear', refDistance: near, maxDistance: far })
@@ -100,16 +65,14 @@ function play(context: AudioContext, camera: Camera, { world, height }: Terrain,
       panner.positionY.value = y
       panner.positionZ.value = z
     }
-    function pace(speed: number, maxRate = 1.16) {
-      const rate = Math.min(maxRate, Math.max(0.84, speed))
+    function mix(target: number, rate = 1) {
       source.playbackRate.value = rate
-      const target = Math.min(1, speed)
       if (target !== level) {
         gain.gain.setTargetAtTime(target, context.currentTime, 0.035)
         level = target
       }
     }
-    return { locate, pace }
+    return { locate, mix }
   }
 
   if (gardenBirds) {
@@ -128,7 +91,30 @@ function play(context: AudioContext, camera: Camera, { world, height }: Terrain,
     for (const [i, [x, z]] of stalls.entries())
       loop('market', 12, 48, 1, i / stalls.length).locate(x, height(x, z) + 1.5, z)
   }
-  const horse = loop('hooves', 3, 8, 0)
+  const walk = loop('hooves', 3, 8, 0)
+  const trot = loop('trot', 3, 8, 0)
+  const canter = loop('canter', 3, 8, 0)
+  const gallop = loop('gallop', 3, 8, 0)
+  const turbo = loop('turbo', 3, 8, 0)
+  const breath = loop('breath', 3, 8, 0)
+  const horse = [walk, trot, canter, gallop, turbo, breath]
+  let mounted = false
+  function ride(speed: number, riding: boolean) {
+    if (riding && !mounted) {
+      recording(context, 'snort')
+      recording(context, 'crunch')
+    }
+    mounted = riding
+    const { x, y, z } = camera.position
+    for (const voice of horse) voice.locate(x, y - 2, z)
+    const levels = gait(speed)
+    walk.mix(levels.walk)
+    trot.mix(levels.trot)
+    canter.mix(levels.canter)
+    gallop.mix(levels.gallop)
+    turbo.mix(levels.turbo)
+    breath.mix(levels.breath)
+  }
   function railway(engine: Object3D) {
     const exhaust = loop('steam', 18, 175, 0)
     const whistle = loop('whistle', 22, 420)
@@ -137,14 +123,14 @@ function play(context: AudioContext, camera: Camera, { world, height }: Terrain,
       const { x, y, z } = engine.position
       exhaust.locate(x, y + 2, z)
       whistle.locate(x, y + 3, z)
-      const speed = dt ? previous.distanceTo(engine.position) / dt : 0
-      exhaust.pace(speed / 7)
+      const pace = dt ? previous.distanceTo(engine.position) / (dt * 7) : 0
+      exhaust.mix(Math.min(1, pace), MathUtils.clamp(pace, 0.84, 1.16))
       previous.copy(engine.position)
     }
   }
   const train = locomotive && railway(locomotive)
   const forward = new Vector3(), up = new Vector3()
-  function listen(dt: number, rideSpeed: number) {
+  function listen(dt: number, rideSpeed: number, riding: boolean) {
     const { listener } = context
     forward.set(0, 0, -1).applyQuaternion(camera.quaternion)
     up.set(0, 1, 0).applyQuaternion(camera.quaternion)
@@ -157,13 +143,28 @@ function play(context: AudioContext, camera: Camera, { world, height }: Terrain,
     listener.upX.value = up.x
     listener.upY.value = up.y
     listener.upZ.value = up.z
-    horse.locate(camera.position.x, camera.position.y - 2, camera.position.z)
-    horse.pace(rideSpeed / 5, 1.16 + Math.min(0.25, Math.max(0, rideSpeed - 15.25) * 0.025))
+    ride(rideSpeed, riding)
     train?.(dt)
   }
+  let reaction: { source: AudioBufferSourceNode; gain: GainNode } | undefined
+  function silenceReaction() {
+    if (!reaction) return
+    const { source, gain } = reaction
+    source.onended = null
+    source.stop()
+    source.disconnect()
+    gain.disconnect()
+    reaction = undefined
+  }
   function react(cue: Reaction) {
-    const source = new AudioBufferSourceNode(context, { buffer: horseReaction(context, cue) })
-    source.connect(volume)
+    const buffer = recordings.get(cue)
+    if (!(buffer instanceof AudioBuffer) || context.state !== 'running') return
+    silenceReaction()
+    const source = new AudioBufferSourceNode(context, { buffer })
+    const gain = new GainNode(context, { gain: cue === 'snort' ? 0.65 : 1 })
+    reaction = { source, gain }
+    source.onended = silenceReaction
+    source.connect(gain).connect(volume)
     source.start()
   }
   function resume() {
@@ -192,27 +193,31 @@ function play(context: AudioContext, camera: Camera, { world, height }: Terrain,
   }
   function dispose() {
     retired = true
+    silenceReaction()
     if (context.state !== 'running') return disconnect()
     fade(0)
     setTimeout(disconnect, fadeSeconds * 1000)
   }
   fade(1)
-  return { resume, listen, react, dispose }
+  return { resume, listen, react, silenceReaction, dispose }
 }
 
 export function soundscape(camera: Camera, terrain: Terrain, locomotive?: Object3D) {
   let toggle: HTMLInputElement | undefined
   let mix: ReturnType<typeof play> | undefined
   let activity = true
-  function listen(dt: number, rideSpeed: number) {
-    if (activity && toggle?.checked) mix?.listen(dt, rideSpeed)
+  function listen(dt: number, rideSpeed: number, riding = false) {
+    if (activity && toggle?.checked) mix?.listen(dt, rideSpeed, riding)
   }
   function react(cue: Reaction) {
     if (activity && toggle?.checked && !document.hidden) mix?.react(cue)
   }
   function sync() {
     if (!toggle || !sharedContext) return
-    if (!activity || !toggle.checked || document.hidden) return sharedContext.suspend()
+    if (!activity || !toggle.checked || document.hidden) {
+      mix?.silenceReaction()
+      return sharedContext.suspend()
+    }
     mix ??= play(sharedContext, camera, terrain, locomotive)
     listen(0, 0)
     return mix.resume()

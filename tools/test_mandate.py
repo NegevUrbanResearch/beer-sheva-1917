@@ -79,7 +79,9 @@ class MandateTest(unittest.TestCase):
         credits = (OUTPUT / "THIRD_PARTY.txt").read_text("utf8")
         config = self.world["config"]
         for path in [config["models"]["person"], config["scenery"]["lorry"]["model"],
-                     "sounds/market.mp3", "sounds/hooves.mp3", "sounds/garden.mp3"]:
+                     "sounds/market.mp3", "sounds/hooves.mp3", "sounds/garden.mp3",
+                     "sounds/trot.mp3", "sounds/canter.mp3", "sounds/gallop.mp3", "sounds/turbo.mp3",
+                     "sounds/breath.mp3", "sounds/snort.mp3", "sounds/crunch.mp3"]:
             self.assertIn(hashlib.sha256((OUTPUT / path).read_bytes()).hexdigest(), credits, path)
 
     def test_closed_railway_and_civic_quarter(self):

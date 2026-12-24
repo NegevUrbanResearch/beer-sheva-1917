@@ -22,6 +22,7 @@ for (const world of [town, late]) {
 assert.ok(late.config.gardenBirds && late.config.marketVoices?.length)
 assert.ok(!late.config.silent)
 const silentGraph = { contexts: 0, sources: 0, connectedSources: 0, panners: 0, gains: 0 }
+const horseLoops = ['hooves.mp3', 'trot.mp3', 'canter.mp3', 'gallop.mp3', 'turbo.mp3', 'breath.mp3']
 const views = (process.env.BR7_OUTPUT ?? 'output') + '/views/'
 const base = 'dist/eras/' + spring.id + '/'
 const local = structuredClone(original)
@@ -306,7 +307,7 @@ async function check(browser, url, mobile, fixture) {
     const name = place => en.places[era]?.[place.id].name ?? place.name
     const marketVoices = config.marketVoices?.length ?? (config.scenery.stalls.length ? 4 : 0)
     const trainSounds = config.train ? 2 : 0
-    const count = marketVoices + trainSounds + Number(!!config.gardenBirds) + 1
+    const count = marketVoices + trainSounds + Number(!!config.gardenBirds) + horseLoops.length
     if (i === 1 && !fixture) {
       const payloads = available.flatMap(({ id }) =>
         ['world.json', 'ground.bin', 'surface.png', 'landforms.png'].map(file => 'eras/' + id + '/' + file))
@@ -385,7 +386,8 @@ async function check(browser, url, mobile, fixture) {
     await press('#guide-tab')
     assert.ok(await page.locator('#sound').isEnabled())
     await settledAudio(page, count)
-    assert.deepEqual(recordings.sort(), ['garden.mp3', 'hooves.mp3', 'market.mp3', 'steam.mp3', 'whistle.mp3'],
+    assert.deepEqual(recordings.sort(), [...horseLoops, 'crunch.mp3', 'snort.mp3', 'garden.mp3',
+      'market.mp3', 'steam.mp3', 'whistle.mp3'].sort(),
       'Recordings should only be fetched once per session')
     const audio = await page.evaluate(() => ({ ...window.audio, sampleBytes: window.sampleBytes() }))
     if (voices.has(era)) assert.deepEqual(audio, voices.get(era))
@@ -486,7 +488,9 @@ async function check(browser, url, mobile, fixture) {
   })
   await page.keyboard.press('Shift')
   await page.waitForFunction(() => window.finishDecode !== undefined)
-  assert.deepEqual(await page.evaluate(() => window.audio), { contexts: 1, sources: 0, connectedSources: 1, panners: 1, gains: 2 })
+  assert.deepEqual(await page.evaluate(() => window.audio), {
+    contexts: 1, sources: 0, connectedSources: horseLoops.length, panners: horseLoops.length, gains: horseLoops.length + 1,
+  })
   await press('#timeline button')
   await waitForEra(page, spring.label)
   await settledAudio(page, 0)
@@ -499,7 +503,7 @@ async function check(browser, url, mobile, fixture) {
   await press('#timeline button')
   await waitForEra(page, 'Test', true)
   assert.equal(await page.locator('#speaker').getAttribute('aria-pressed'), 'true')
-  await settledAudio(page, 1)
+  await settledAudio(page, horseLoops.length)
   await page.evaluate(() => window.beginSwitch())
   await press('#timeline button')
   await waitForEra(page, spring.label)
@@ -508,7 +512,7 @@ async function check(browser, url, mobile, fixture) {
   assert.ok(fade.envelopes.some(({ value }) => value === 0))
   await press('#timeline button')
   await waitForEra(page, 'Test', true)
-  await settledAudio(page, 1)
+  await settledAudio(page, horseLoops.length)
   await press('#speaker')
   await page.waitForFunction(() => audioStates()[0] === 'suspended')
   for (const label of [spring.label, 'Test']) {

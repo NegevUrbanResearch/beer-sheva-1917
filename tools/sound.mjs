@@ -3,6 +3,8 @@ import { mkdir } from 'node:fs/promises'
 import { chromium } from 'playwright-core'
 import { preview } from 'vite'
 
+const riding = ['hooves.mp3', 'trot.mp3', 'canter.mp3', 'gallop.mp3', 'turbo.mp3', 'breath.mp3', 'snort.mp3', 'crunch.mp3']
+
 function measure() {
   const panners = []
   function meter(node) {
@@ -137,7 +139,7 @@ async function checkMandate(browser, url, mobile, era) {
   await press('#speaker')
   await page.waitForFunction(() => audio.state === 'running' && level() > 0.001)
   assert.equal(await page.locator('#speaker').getAttribute('aria-pressed'), 'true')
-  assert.deepEqual(recordings.sort(), ['garden.mp3', 'hooves.mp3', 'market.mp3'])
+  assert.deepEqual(recordings.sort(), [...riding, 'garden.mp3', 'market.mp3'].sort())
   const evidence = process.env.BR7_OUTPUT
   if (evidence) {
     await mkdir(evidence, { recursive: true })
@@ -209,9 +211,21 @@ async function checkSpring(browser, url) {
   await visit('well')
   await page.waitForFunction(() => level() === 0 && audio.state === 'running')
   await tap('#ride')
-  await page.keyboard.down('w')
-  await page.waitForFunction(() => level() > 0.001 && atView())
-  await page.keyboard.up('w')
+  await page.keyboard.down('s')
+  await page.keyboard.down('Shift')
+  const sprintSource = async () => {
+    await page.waitForTimeout(1300)
+    return (await page.waitForFunction(() => {
+      const index = sources().findIndex(s => s.level > 0.015 &&
+        Math.hypot(s.x - audio.listener.positionX.value, s.z - audio.listener.positionZ.value) < 0.1)
+      return atView() && index >= 0 && index + 1
+    }, null, { timeout: 5000 })).jsonValue()
+  }
+  const ordinary = await sprintSource()
+  await tap('#turbo')
+  assert.notEqual(await sprintSource(), ordinary, 'Turbo sprint has its own audible hoofbeats')
+  await page.keyboard.up('Shift')
+  await page.keyboard.up('s')
   await page.waitForFunction(() => level() === 0)
   await tap('#walk')
   const start = await page.evaluate(() => audio.listener.positionZ.value)
@@ -242,7 +256,7 @@ async function checkSpring(browser, url) {
   assert.equal(await page.evaluate(() => localStorage.getItem('br7-sound')), '1')
   await speaker.tap()
   await page.waitForFunction(() => audio.state === 'suspended')
-  assert.deepEqual(recordings.sort(), ['garden.mp3', 'hooves.mp3', 'market.mp3', 'steam.mp3', 'whistle.mp3'])
+  assert.deepEqual(recordings.sort(), [...riding, 'garden.mp3', 'market.mp3', 'steam.mp3', 'whistle.mp3'].sort())
   for (const year of ['1930', '1948', '1917']) {
     await page.locator('#timeline button').filter({ hasText: year }).tap()
     await page.locator('#timeline [aria-current=date]').filter({ hasText: year }).waitFor()
