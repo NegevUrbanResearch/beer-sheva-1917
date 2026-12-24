@@ -91,7 +91,7 @@ Run as two parallel waves off `main` using isolated `git worktree` branches (`1`
 
 ## Startup and rendering performance
 
-- [x] Prepare all three historical eras before the walkthrough or intro flight. Retry an unavailable secondary era when the visitor selects it.
+- [x] Prepare all three historical eras before the walkthrough, opening flight or shared photo comparison. Retry an unavailable secondary era when the visitor selects it.
 - [x] Animate the city from the three era plans in the Changes colors. Show Hebrew and English titles, period labels, a progress bar and NUR credits. With reduced motion, show a still plan for each era.
 - [x] Reversed depth buffer (`EXT_clip_control`), `ShaderMaterial` contact shading, `CSM` reversed-depth frustum bounds, 4× MSAA `EffectComposer` target (`alpha: false` live view, byte-exact `?capture`), `3.7M`-pixel resolution budget with one-way adaptive fallback, `?perf` readout, and `tools/perf.mjs`.
 - [ ] Verify real-device FPS on GTX 970 (`1440p`) and Samsung A73 (`?perf`), then decide on follow-up shadow/LUT/lantern tuning.

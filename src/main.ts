@@ -937,10 +937,10 @@ function stopLoading() {
 
 async function start() {
   initLanguage()
-  const ordinaryVisit = !structural && !capture && !params.has('photo')
+  const publicVisit = !structural && !capture
   const viewer = document.querySelectorAll<HTMLElement>('body > :not(#loading, script, [inert])')
   for (const element of viewer) element.inert = true
-  if (ordinaryVisit) animation = startLoading()
+  if (publicVisit) animation = startLoading()
   else loading.classList.add('simple')
   $('street-data').setAttribute('href', streetUrl)
   const catalog = await eras()
@@ -972,7 +972,7 @@ async function start() {
       if (current) {
         layer.camera.copy(current.camera, false)
         layer.camera.clearViewOffset()
-      } else if (ordinaryVisit) {
+      } else if (publicVisit) {
         const places = destinations(terrain.world)
         const view = places.find(place => place.id === 'overview') ?? places[0]
         const [x, z] = view.at
@@ -991,7 +991,7 @@ async function start() {
     const id = terrain.world.era
     if (historical.includes(id)) {
       cache.set(id, layer)
-      if (!structural && !capture) canvas.dataset.warmEras = [...cache.keys()].join(',')
+      if (publicVisit) canvas.dataset.warmEras = [...cache.keys()].join(',')
     }
     return layer
   }
@@ -1100,7 +1100,7 @@ async function start() {
     translateTimeline()
     onLanguageChange(translateTimeline, signal)
     controls = explore(graphics.renderer, next, {
-      signal, pose, intro: first && ordinaryVisit, eras: years, select,
+      signal, pose, intro: first && publicVisit && !params.has('photo'), eras: years, select,
     })
     if (overlay && pose) {
       // Keep the frozen frame visible for less than two metres of travel.
@@ -1118,7 +1118,7 @@ async function start() {
     return true
   }
   try {
-    if (ordinaryVisit) await prepareHistory(initial.id)
+    if (publicVisit) await prepareHistory(initial.id)
     if (closed) return
     for (const element of viewer) element.inert = false
     if (!await select(initial.id)) return

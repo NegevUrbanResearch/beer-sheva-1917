@@ -18,7 +18,7 @@ Full Phase 4 overnight logs and audit verdicts live in [overnight-report.md](ove
 
 ## Viewer startup
 
-The viewer downloads the three terrain datasets together, then builds and renders each era in order before entry. An era link still opens the requested year. Photo links and diagnostic captures prepare only that scene. If a secondary era fails, the viewer retries when the visitor selects it.
+The homepage, era links and shared photo links show the same NUR loading screen. The viewer downloads the three terrain datasets together, then builds and renders each era in order. Era links open the requested year. Photo links open the comparison directly and skip the walkthrough and opening flight. Diagnostic captures and structural views prepare only the requested scene. If a secondary era fails, the viewer retries when the visitor selects it.
 
 Vite extracts the [miniature plans](../src/miniature/plan.ts) from each era’s `world.json`. The [loading screen](../src/loading.ts) uses the Changes colors. Building heights and roofs are simplified for the illustration. Scene milestones update the bar and adjust the pace of new buildings. The animation never delays entry.
 

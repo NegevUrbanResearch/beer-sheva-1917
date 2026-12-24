@@ -1,11 +1,13 @@
 # Next session · Phone review
 
-The bilingual NUR loading screen shows the city growing as the viewer prepares all three eras. Holding a movement control keeps the player moving across years, and the crossfade shortens with speed. Physical phone testing remains open. Every push to `main` publishes the viewer through [GitHub Actions](../.github/workflows/pages.yml). Get explicit approval before pushing. The photo pilot still awaits approval.
+On `feat/photo-loader`, shared photo links show the same bilingual NUR loading screen as the homepage. After all three eras load, the comparison opens without the walkthrough or opening flight. Desktop and emulated phone checks passed for `?photo=palace`.
+
+Holding a movement control keeps the player moving across years, and the crossfade shortens with speed. Physical phone testing remains open. Every push to `main` publishes the viewer through [GitHub Actions](../.github/workflows/pages.yml). Get explicit approval before pushing. The photo pilot still awaits approval.
 
 ### Viewer review kickoff
 
 ```text
-Review the live NUR loading screen and Turbo era switches with me on a physical phone.
+Review the local homepage and ?photo=palace on feat/photo-loader with me. Check the loading screen and the first year switch after leaving the photo.
 ```
 
 ## 1917 photo collaboration status
