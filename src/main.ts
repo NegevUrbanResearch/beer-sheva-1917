@@ -125,7 +125,7 @@ function targetDensity(w: number, h: number) {
   return base * Math.max(resolutionScale, Math.min(1, 1 / base))
 }
 
-type Pose = { x: number; z: number; agl: number; yaw: number; pitch: number; mode: Mode }
+type Pose = { x: number; z: number; agl: number; yaw: number; pitch: number; mode: Mode; turbo: Turbo }
 
 function explore(renderer: T.WebGLRenderer, layer: EraLayer, options: {
   signal: AbortSignal; pose?: Pose; intro?: boolean; eras: string[]; select: (id: string) => Promise<boolean>
@@ -196,8 +196,8 @@ function explore(renderer: T.WebGLRenderer, layer: EraLayer, options: {
   const p = new T.Vector3()
   let horse: ReturnType<typeof layer.ridingHorse> | undefined
   const turboButton = $('turbo')
-  let turbo: Turbo = { phase: 'off', time: 0, ridden: 0 }
-  let mode: Mode = 'walk'
+  let turbo: Turbo = options.pose?.turbo ?? { phase: 'off', time: 0, ridden: 0 }
+  let mode: Mode = options.pose?.mode ?? 'walk'
   let eye: number = modes.walk.eye
   let stride = 0
   const keys = new Set<string>()
@@ -887,7 +887,7 @@ function explore(renderer: T.WebGLRenderer, layer: EraLayer, options: {
     },
     pose(): Pose {
       stop()
-      return { x: p.x, z: p.z, agl: p.y - height(p.x, p.z), yaw, pitch, mode }
+      return { x: p.x, z: p.z, agl: p.y - height(p.x, p.z), yaw, pitch, mode, turbo: { ...turbo } }
     },
     guide(id: string, view?: Partial<Place>) {
       const place = places.find(site => site.id === id)
